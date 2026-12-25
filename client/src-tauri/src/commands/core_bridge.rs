@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::notification_ipc_guard::{check_direct_notification_ipc, require_weixin_access, MAX_DIRECT_NOTIFICATION_TITLE_BYTES, MAX_DIRECT_NOTIFICATION_CONTENT_BYTES};
 use tauri::{Manager, State};
 
+use maapetit_account::ScanReport;
 use maapetit_aggregator::{
     AggregatorCacheStatus, AggregatorError, AggregatorFetchRequest, AggregatorFetchResponse,
     AggregatorMutateRequest, AggregatorMutateResponse, AggregatorState,
@@ -85,17 +86,22 @@ pub async fn get_account_state() -> Result<Value, String> {
 }
 
 #[tauri::command]
-pub async fn read_album_sync(session: String) -> Result<Option<Value>, String> {
-    maapetit_account::read_album_sync(session)
+pub async fn read_scan_report(report: ScanReport, session: String) -> Result<Option<Value>, String> {
+    maapetit_account::read_scan_report(report, session)
         .await
         .map_err(|e| e.to_string())
 }
 
+// 早先发布过的名字，读的是同一份报告；新的报告不再另起
+
+#[tauri::command]
+pub async fn read_album_sync(session: String) -> Result<Option<Value>, String> {
+    read_scan_report(ScanReport::AlbumSync, session).await
+}
+
 #[tauri::command]
 pub async fn read_bag_scan(session: String) -> Result<Option<Value>, String> {
-    maapetit_account::read_bag_scan(session)
-        .await
-        .map_err(|e| e.to_string())
+    read_scan_report(ScanReport::BagScan, session).await
 }
 
 #[tauri::command]

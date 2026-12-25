@@ -63,6 +63,7 @@ import maapetit.agent.next.wiring.cooking_inventory_scan  # refactored edition (
 import maapetit.agent.next.wiring.cooking_recipe_scan  # refactored edition (maapetit.agent.next)
 import maapetit.agent.next.wiring.cooking_auto_cook  # refactored edition (maapetit.agent.next)
 import maapetit.agent.next.wiring.cooking_value_cook  # refactored edition (maapetit.agent.next)
+import maapetit.agent.next.wiring.craft_queue  # refactored edition (maapetit.agent.next)
 import maapetit.agent.recognition.ui_template
 
 

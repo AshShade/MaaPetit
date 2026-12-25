@@ -710,6 +710,7 @@ protected_routes! {
     get "/runs" => project::history,
     get "/interface" => project::get_interface,
     get "/account-state" => account::get_account_state,
+    get "/scan-report" => account::read_scan_report,
     get "/album-sync" => account::read_album_sync,
     get "/bag-scan" => account::read_bag_scan,
     get "/living-icons" => living_icons::get_status,

@@ -34,6 +34,8 @@ export interface BagShelf {
   unknown: number;
   /** 物品 id → 件数；null 是在背包里但没看清数量 */
   counts: Readonly<Record<string, number | null>>;
+  /** 一共几件说不准的（counts 里是 null），其中数到了几件；一件也没数到的不写 */
+  read?: Readonly<Record<string, number>>;
   /** 这次没看到、但不能断定用完了的物品：沿用之前的件数，`at` 是其中最早的扫描时间 */
   carried?: { at: number; counts: Readonly<Record<string, number | null>> };
 }
@@ -43,6 +45,8 @@ export type BagShelves = Partial<Record<BagSectionId | 'ingredients', BagShelf>>
 /** 一件物品的件数和它是什么时候读到的；`old` 是沿用的旧数 */
 export interface BagEntry {
   count: number | null;
+  /** 一共几件说不准时，其中数到了几件；一件也没数到的不写 */
+  read?: number;
   at: number;
   old: boolean;
 }
@@ -60,12 +64,14 @@ function validTab(value: unknown): value is BagTabResult {
       && (item.count === null || isCount(item.count)));
 }
 
-/** 能看全这种食材的页签：鱼和海岸生物在「生物」，其余都在「种植及材料」（一部分在「消耗品」里又显示一遍） */
-type IngredientTab = 'creatures' | 'planting';
-const INGREDIENT_TABS: ReadonlyMap<string, IngredientTab> = new Map(
-  MATERIAL_PRICES.filter(({ cookingTags }) => cookingTags?.length).map(({ id, category }) => [
-    String(id), category === 'aquatic' || category === 'coastal' ? 'creatures' : 'planting',
-  ]),
+/** 能看全这种材料的页签：鱼、海岸生物和虫在「生物」，其余都在「种植及材料」（一部分在「消耗品」里又显示一遍） */
+type MaterialTab = 'creatures' | 'planting';
+const CREATURE_CATEGORIES: ReadonlySet<string | undefined> = new Set(['aquatic', 'coastal', 'terrestrial']);
+const materialTab = (category: string | undefined): MaterialTab => (CREATURE_CATEGORIES.has(category) ? 'creatures' : 'planting');
+
+/** 能做菜的材料，它们的数量在料理「库存」里 */
+const INGREDIENT_TABS: ReadonlyMap<string, MaterialTab> = new Map(
+  MATERIAL_PRICES.filter(({ cookingTags }) => cookingTags?.length).map(({ id, category }) => [String(id), materialTab(category)]),
 );
 
 /** 一种食材在一个页签里的格子：读到的各星级数量，和没读全的格子 */
@@ -89,7 +95,7 @@ function addStack(stocks: Map<string, Stock>, id: string, count: number | null, 
 
 function mergeIngredients(tabs: ReadonlyMap<BagSectionId, Map<string, Stock>>, sections: BackpackScans): ScannedIngredients {
   const found: ScannedIngredients = { items: {}, unresolved: [], gone: [], doubtful: [], full: false };
-  const complete = (tab: IngredientTab) => sections[tab]?.unknown === 0;
+  const complete = (tab: MaterialTab) => sections[tab]?.unknown === 0;
   for (const [id, tab] of INGREDIENT_TABS) {
     // 同一份库存可能在两个页签里都有，只算一次：先看能看全的那一页，那里没读全就看另一页
     const seen = [tabs.get(tab)?.get(id), ...[...tabs.values()].map((stocks) => stocks.get(id))].filter((stock) => stock !== undefined);
@@ -151,12 +157,15 @@ export function collectedInBag({ sections, ingredients }: { sections: BackpackSc
 /** 食材库存换成和页签一样的样子：各星级加起来，有一格没读清就不知道总数 */
 function ingredientShelf(inventory: CuisineInventory): BagShelf {
   const counts: Record<string, number | null> = {};
+  const read: Record<string, number> = {};
   const carried: Record<string, number> = {};
   for (const [id, levels] of stockLevels(inventory)) {
     const sum = levels.counts.reduce((total, count) => total + count, 0);
     const old = levels.carried.reduce((total, count) => total + count, 0);
-    if (levels.unknownStars || levels.unknown.some(Boolean)) counts[id] = null;
-    else if (sum) counts[id] = sum;
+    if (levels.unknownStars || levels.unknown.some(Boolean)) {
+      counts[id] = null;
+      if (sum) read[id] = sum;
+    } else if (sum) counts[id] = sum;
     else if (old) carried[id] = old;
   }
   const at = Date.parse(inventory.updated_at ?? '');
@@ -164,6 +173,7 @@ function ingredientShelf(inventory: CuisineInventory): BagShelf {
     at,
     unknown: unresolvedStacks(inventory).filter(({ material }) => !material).length,
     counts,
+    ...(Object.keys(read).length ? { read } : {}),
     ...(Object.keys(carried).length ? { carried: { at: Date.parse(inventory.carried_at ?? '') || at, counts: carried } } : {}),
   };
 }
@@ -190,7 +200,10 @@ export function bagShelves(sections: BackpackSections, ingredients: CuisineInven
 /** 一类物品里的一件。背包里没有时为 null */
 export function bagEntry(shelf: BagShelf | undefined, id: string): BagEntry | null {
   if (!shelf) return null;
-  if (id in shelf.counts) return { count: shelf.counts[id], at: shelf.at, old: false };
+  if (id in shelf.counts) {
+    const read = shelf.read?.[id];
+    return { count: shelf.counts[id], ...(read === undefined ? {} : { read }), at: shelf.at, old: false };
+  }
   if (shelf.carried && id in shelf.carried.counts) return { count: shelf.carried.counts[id], at: shelf.carried.at, old: true };
   return null;
 }
@@ -200,3 +213,27 @@ export function findInBag(shelves: BagShelves, id: string): BagEntry | null {
   const entries = Object.values(shelves).map((shelf) => bagEntry(shelf, id)).filter((entry) => entry !== null);
   return entries.sort((a, b) => Number(a.old) - Number(b.old) || b.at - a.at)[0] ?? null;
 }
+
+/**
+ * 有几件：`known` 是肯定有的，`possible` 把没看清、没看到的也算上，没有上限时是 Infinity。两个一样就是准数。
+ * `known` 够就是够，`possible` 都不够才是不够，其余的谁也说不准：`known` 是 0 不代表没有，`possible` 是 0 才是
+ */
+export interface HeldCount {
+  known: number;
+  possible: number;
+}
+
+/**
+ * 背包里现在有几件这种材料。说不准的有：没扫描过能看到它的页签，没看清，只有以前的旧数，
+ * 或者那个页签有格子没认准、可能就是它
+ */
+export function heldCount(shelves: BagShelves, id: string): HeldCount {
+  const entry = findInBag(shelves, id);
+  // 在背包里但没看清件数的，至少有一件
+  if (entry && !entry.old) return { known: entry.count ?? entry.read ?? 1, possible: entry.count ?? Infinity };
+  const none = !entry && shelves[materialTab(getMaterialById(Number(id))?.category)]?.unknown === 0;
+  return { known: 0, possible: none ? 0 : Infinity };
+}
+
+/** 准数，肯定没有是 0；说不准时是 null */
+export const certainCount = ({ known, possible }: HeldCount): number | null => (known === possible ? known : null);

@@ -1,10 +1,19 @@
-/** 「家具」页面：第一个页签是家具图鉴。家具自己的功能以后作为页签加在这里（extraTabs） */
+/** 「家具」页面：第一个页签是家具图鉴，家具自己的功能作为页签加在这里（extraTabs） */
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { furnitureCatalog } from '@/features/furniture/catalog';
+import { resumeCraftQueue } from '@/services/craftQueueService';
+import { useCraftQueueStore } from '@/stores/craftQueueStore';
+import { CraftQueuePanel } from './living/CraftQueuePanel';
 import { LivingHandbook, type LivingPageProps } from './living/LivingHandbook';
 
 export function FurnitureWorkbenchModal(props: LivingPageProps) {
   const { t } = useTranslation();
+  useEffect(() => {
+    if (props.open) void resumeCraftQueue(furnitureCatalog);
+  }, [props.open]);
+  const queued = useCraftQueueStore((state) => state.entries.length);
+  const craftLabel = t('craftQueue.tab');
   return (
     <LivingHandbook
       {...props}
@@ -12,6 +21,11 @@ export function FurnitureWorkbenchModal(props: LivingPageProps) {
       title={t('handbook.living.furniture')}
       browseLabel={t('handbook.living.furnitureTab')}
       pillLabel={t('handbook.living.furniturePill')}
+      extraTabs={[{
+        id: 'craft',
+        label: queued ? `${craftLabel} · ${queued}` : craftLabel,
+        content: (onOpen) => <CraftQueuePanel catalog={furnitureCatalog} onOpen={onOpen} />,
+      }]}
     />
   );
 }

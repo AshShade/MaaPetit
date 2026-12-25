@@ -208,7 +208,7 @@ import maapetit.agent.recognition.demo_badge
 
 ### 3. 解耦游戏键位与兼容 16:9 / 16:10 坐标
 
-- **逻辑按键优先**：打开手机、地图、背包、交互、跳跃和对话推进时，统一调用 `runtime.press_key("phone")`、`"map"`、`"backpack"`、`"interact"`、`"skip"` 等逻辑动作或读取 `game_keys.py`，不要将默认键 `'m'`、`'e'`、`'f'` 硬编码进业务逻辑。
+- **逻辑按键优先**：打开手机、地图、背包、交互、跳跃和对话推进时，统一调用 `runtime.press_key("phone")`、`"map"`、`"backpack"`、`"interact"`、`"skip"` 等逻辑动作或读取 `game_keys.py`，不要将默认键 `'m'`、`'e'`、`'f'` 硬编码进业务逻辑。画面上写着「[Esc] 跳过」的动画用 `"skip_cutscene"`：它在游戏里不能改键，和推进对话的 `"skip"` 不是同一个键。
 - **分辨率与视口基准**：`petit_windows` 控制器的 `display_short_side` 为 `720`。在 `Windowed16x9` 下截图尺寸固定为 `1280x720`；在 `Fullscreen16x10` 下截图保留原生分辨率（如 `1920x1200` 或 `2560x1600`）。计算 HUD 裁剪框或点击点时，应使用 `game_view.py` 提供的视口换算工具或基于 `frame.shape` 按锚点比例映射，不要在代码里假定帧高度永远等于 `720`。
 
 ### 4. 复用 `navigation/` 寻路与定位组件

@@ -28,6 +28,7 @@ pub(super) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         core_bridge::aggregator_cache_status,
         core_bridge::aggregator_clear_cache,
         core_bridge::get_account_state,
+        core_bridge::read_scan_report,
         core_bridge::read_album_sync,
         core_bridge::read_bag_scan,
         core_bridge::living_icons_status,

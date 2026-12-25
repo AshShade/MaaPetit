@@ -140,6 +140,7 @@ Never send raw Win32 `SetCursorPos`, `SendInput`, or `PostMessage` calls outside
 1. **Cooperative pause & stop**: `task_control.ForegroundSession` tracks `MaaPetit_FocusLost` (`pause`, `return`, `background`). Long waits must poll `runtime.stopped` (or `session.wait()`) in short intervals (`<= 0.05 s`) and allow `TaskStopped` to unwind cleanly instead of swallowing `Exception` broadly without re-raising `TaskStopped`.
 2. **Single controller proxy**: Do not repeatedly access `context.tasker.controller` inside tight loops. `ForegroundSession.controller` caches one proxy per active root task because repeated queries replace the native proxy and invalidate handles held by input adapters.
 3. **Background cursor borrowing**: In `background` focus mode, cursor clicks acquire a `450 ms` shared-memory lease from `mouse_guard.py` (`WH_MOUSE_LL` hook in Rust). The guard waits for user mouse buttons and movement to settle, blocks hand motion from deflecting the game click, accumulates physical `(accum_dx, accum_dy)` deltas, and restores the cursor to `saved + delta`. Bypassing `Runtime` / `mouse_guard` breaks this protection.
+4. **Logical keys**: Press a key by what it does, for example `runtime.press_key("interact")`, `"map"`, or `"skip"` (moves a dialogue on), never by a hardcoded key or key code; the names are in `game_keys.py`. An animation that offers `[Esc]` to skip it takes `"skip_cutscene"`: the game does not let the player change that key, and it is not the one of `"skip"`.
 
 ## Reusing `navigation/`
 

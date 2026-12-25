@@ -1,5 +1,6 @@
 //! Account HTTP endpoints.
 use super::*;
+use maapetit_account::{ScanReport, ScanReportError};
 
 pub(super) async fn get_account_state() -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     maapetit_account::get_account_state()
@@ -291,32 +292,46 @@ pub(super) async fn get_harvest_stats(
 
 #[derive(serde::Deserialize)]
 pub(super) struct ScanReportQuery {
+    report: ScanReport,
+    session: String,
+}
+
+#[derive(serde::Deserialize)]
+pub(super) struct ScanSessionQuery {
     session: String,
 }
 
 type ScanReportResponse = Result<Json<Option<serde_json::Value>>, (StatusCode, String)>;
 
-fn scan_report_error(error: maapetit_account::ScanReportError) -> (StatusCode, String) {
+fn scan_report_error(error: ScanReportError) -> (StatusCode, String) {
     let status = match error {
-        maapetit_account::ScanReportError::InvalidSession => StatusCode::BAD_REQUEST,
-        maapetit_account::ScanReportError::Io(_)
-        | maapetit_account::ScanReportError::InvalidData(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        ScanReportError::InvalidSession => StatusCode::BAD_REQUEST,
+        ScanReportError::Io(_) | ScanReportError::InvalidData(_) => {
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
     };
     (status, error.to_string())
 }
 
-pub(super) async fn read_album_sync(Query(query): Query<ScanReportQuery>) -> ScanReportResponse {
-    maapetit_account::read_album_sync(query.session)
+async fn scan_report(report: ScanReport, session: String) -> ScanReportResponse {
+    maapetit_account::read_scan_report(report, session)
         .await
         .map(Json)
         .map_err(scan_report_error)
 }
 
-pub(super) async fn read_bag_scan(Query(query): Query<ScanReportQuery>) -> ScanReportResponse {
-    maapetit_account::read_bag_scan(query.session)
-        .await
-        .map(Json)
-        .map_err(scan_report_error)
+pub(super) async fn read_scan_report(Query(query): Query<ScanReportQuery>) -> ScanReportResponse {
+    scan_report(query.report, query.session).await
+}
+
+// 早先发布过的名字，读的是同一份报告；新的报告不再另起
+
+pub(super) async fn read_album_sync(Query(query): Query<ScanSessionQuery>) -> ScanReportResponse {
+    scan_report(ScanReport::AlbumSync, query.session).await
+}
+
+pub(super) async fn read_bag_scan(Query(query): Query<ScanSessionQuery>) -> ScanReportResponse {
+    scan_report(ScanReport::BagScan, query.session).await
 }
 
 pub(super) async fn clear_harvest_stats(
@@ -361,4 +376,30 @@ pub(super) async fn delete_stats_account(
     .await
     .map(Json)
     .map_err(|e| (StatusCode::BAD_REQUEST, e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_scan_report_is_asked_for_by_name_and_nothing_else_can_be() {
+        let asked = |query: &str| {
+            let uri = format!("/scan-report?{query}").parse().unwrap();
+            Query::<ScanReportQuery>::try_from_uri(&uri)
+        };
+        for report in ["album-sync", "bag-scan", "craft-queue"] {
+            // No scan has this session, so it is refused before a file is read.
+            let query = asked(&format!("report={report}&session=none")).unwrap();
+            let refused = (StatusCode::BAD_REQUEST, "扫描会话无效".to_string());
+            assert_eq!(read_scan_report(query).await.unwrap_err(), refused);
+        }
+        for query in [
+            "report=config&session=none",
+            "report=..%2Falbum-sync&session=none",
+            "session=none",
+        ] {
+            assert!(asked(query).is_err(), "{query}");
+        }
+    }
 }

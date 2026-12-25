@@ -133,6 +133,17 @@ The agent side is built in layers in `maapetit.agent.next`, next to the existing
 
 A name counts only when it is certain. When the icons and an earlier picture disagree, the cell is selected and its card decides. Items with the same icon (marked `shared` in `bag_items.json`) are never named by a picture. Each tab is only compared with the items it can show (`cooking_resources.TAB_OF_GROUP`), and a closer likeness is required while many of their icons are missing. With goods other than furniture and clothing, every small spot of the cell has to fit the icon. When a cell looks like several items, it is compared only where their icons differ. A name on a card that is not in the list is recorded as it was read, without an item `id`, when three enlargements read the same. When it differs from a listed name in one character, it counts as misread. For the number, everything at the lower right that has the shape and the colors of a digit is found first. Clear digits where the game draws them are the number, and a cell without any holds one item. In all other cases OCR looks twice and has to fit the digits that were found. When that is not certain either, the number is recorded as not read.
 
+Furniture **Auto-Craft** uses the same layers, too:
+
+| Layer | What furniture crafting keeps in it |
+| --- | --- |
+| Assembly entry | `next/wiring/craft_queue.py`: puts together the lists of furniture and materials and one L1 adapter |
+| L4 | `l4/craft_queue.py`: works the queue from the top, decides when to skip and when to stop, and sets the format of the report |
+| L3 | `l3/crafting.py`: finds a piece in the list and remembers which row every name it saw is in and which cards were marked as crafted before or in the backpack; makes a piece once and checks the result |
+| L2 | `l2/crafting.py`: reads the text of a whole page once and tells the list, the detail, and the result apart; tells the check (crafted before) and the small bag (in the backpack) on a card by their shapes, where a mark not seen means nothing; single actions such as opening a card, setting the count with minus and plus, confirming, and scrolling |
+
+Confirming uses up materials. The button is therefore pressed only when two looks in a row show the detail of this very piece with the same count, and the count is no more than the one to make. Only `quantity` in L2 says what the count is: the number on the quantity bar, or one when the materials are enough for only one piece and the detail has no bar. When the page is not recognized, or is no longer the detail of this piece, not seeing a bar means nothing, and the run stops without pressing. When the count cannot be set that high, as many are made as it allows. The button is never pressed again afterwards, whatever happens. Without a result page that names the same piece and the same count, the outcome is recorded as unclear and the run stops.
+
 Constraints:
 
 - Each layer imports only itself and the layer below, and no layer imports the assembly entries; existing code never imports the new package, and `main.py` imports only the assembly entries. Only the assembly entries may import the L1 adapter's construction module, and the `l1` package does not re-export it. The new package and its tests do not depend on the old cooking modules that are to be deleted, not even through a shared module. `tests/test_next_layers.py` checks all of this.

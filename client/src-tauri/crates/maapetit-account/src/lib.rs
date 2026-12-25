@@ -17,7 +17,7 @@ mod sessions;
 mod stats_query;
 mod wishlist;
 
-pub use account_state::{ScanReportError, get_account_state, read_album_sync, read_bag_scan};
+pub use account_state::{ScanReport, ScanReportError, get_account_state, read_scan_report};
 pub use backpack_counts::{get_backpack, save_backpack_scan};
 pub use bot_stats::{
     read_today_fishing_summary, resolve_bot_stats_account, BotStatsAccount, TodayFishingSummary,

@@ -1,6 +1,6 @@
 # 桌面和浏览器的业务能力
 
-入口清单来自 [Tauri 注册表](src/lib.rs)、[HTTP 路由表](crates/maapetit-web/src/lib.rs) 和 [前端服务](../src/services)。当前列出 163 个 IPC 命令、80 个 HTTP 方法与路径组合以及 23 个服务模块。HTTP 路径省略 `/api` 前缀。每行按能力分组，同一行中的调用并不逐项对应。桌面可以把一项操作拆成多个系统调用，浏览器提交业务参数，由宿主决定路径和进程。
+入口清单来自 [Tauri 注册表](src/lib.rs)、[HTTP 路由表](crates/maapetit-web/src/lib.rs) 和 [前端服务](../src/services)。当前列出 164 个 IPC 命令、81 个 HTTP 方法与路径组合以及 23 个服务模块。HTTP 路径省略 `/api` 前缀。每行按能力分组，同一行中的调用并不逐项对应。桌面可以把一项操作拆成多个系统调用，浏览器提交业务参数，由宿主决定路径和进程。
 
 | 功能 | 客户端服务 | 宿主行为 |
 | --- | --- | --- |
@@ -47,12 +47,14 @@
 
 ### 账号与统计
 
-- IPC　`get_fertilizer_timer`、`clear_fertilizer_timer`、`get_account_state`、`get_redeem_codes_state`、`set_redeem_code_status`、`get_fishing_stats`、`clear_fishing_stats`、`get_harvest_stats`、`clear_harvest_stats`、`get_backpack`、`save_backpack_scan`、`read_bag_scan`、`living_icons_status`、`download_living_icons`、`stop_living_icons`、`get_wishlist`、`update_wishlist`
-- HTTP　`GET /fertilizer-timer`、`POST /fertilizer-timer/clear`、`GET /account-state`、`GET /redeem-codes`、`POST /redeem-codes/status`、`GET /fishing-stats`、`POST /fishing-stats/clear`、`GET /harvest-stats`、`POST /harvest-stats/clear`、`GET /backpack`、`POST /backpack/scan`、`GET /bag-scan`、`GET /living-icons`、`POST /living-icons/download`、`POST /living-icons/stop`、`GET /wishlist`、`POST /wishlist`
+- IPC　`get_fertilizer_timer`、`clear_fertilizer_timer`、`get_account_state`、`get_redeem_codes_state`、`set_redeem_code_status`、`get_fishing_stats`、`clear_fishing_stats`、`get_harvest_stats`、`clear_harvest_stats`、`get_backpack`、`save_backpack_scan`、`read_scan_report`、`read_bag_scan`、`living_icons_status`、`download_living_icons`、`stop_living_icons`、`get_wishlist`、`update_wishlist`
+- HTTP　`GET /fertilizer-timer`、`POST /fertilizer-timer/clear`、`GET /account-state`、`GET /redeem-codes`、`POST /redeem-codes/status`、`GET /fishing-stats`、`POST /fishing-stats/clear`、`GET /harvest-stats`、`POST /harvest-stats/clear`、`GET /backpack`、`POST /backpack/scan`、`GET /scan-report`、`GET /bag-scan`、`GET /living-icons`、`POST /living-icons/download`、`POST /living-icons/stop`、`GET /wishlist`、`POST /wishlist`
 
 配肥计时查询返回当前记录或 `null`。`hostNow`、`startedAt` 和 `dueAt` 均为 Unix 毫秒时间戳。客户端按宿主时间显示倒计时，收到 `fertilizer-timer-changed` 后重新查询，只有 `handled` 为真时才直接清除完成记录。取消计时或清除记录均需传入对应的 `id`。
 
 `get_backpack` 和 `GET /backpack` 返回背包六个页签的件数 `sections`，以及食材库存 `ingredients`（没有记录或读不出来时为 `null`）。`save_backpack_scan` 和 `POST /backpack/scan` 接收扫到的 `sections`，可以另带 `ingredients`：`items` 是读到的各星级数量，`unresolved` 是没读全的格子，`gone` 是确定用完的编号，`doubtful` 是所在页签有格子没认准、不能断定还有没有的编号，`full` 表示这就是完整的库存。两部分一次写入，有一部分存不了就都不变；其余页签和食材保持不变。
+
+`read_scan_report` 和 `GET /scan-report` 返回一次扫描或制作的进度和结果：`report` 是 `album-sync`、`bag-scan` 或 `craft-queue`，`session` 是发起时给的编号，还没有这一次的报告时返回 `null`。`read_album_sync`、`read_bag_scan` 和它们的路由是早先发布的名字，读的是同一份报告；新的报告不再另起。
 
 ### 项目与媒体
 

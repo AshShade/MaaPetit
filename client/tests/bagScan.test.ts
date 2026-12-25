@@ -364,7 +364,7 @@ describe('running a scan', () => {
     expect(run.entry).toBe('MaaPetit_BagScanNext');
     expect(run.params.tabs).toEqual(['clothing', 'furniture']);
     expect(run.params.session).toMatch(/^[a-f0-9]{32}$/);
-    expect(mocks.apiGet).toHaveBeenCalledWith(`/bag-scan?session=${run.params.session}`);
+    expect(mocks.apiGet).toHaveBeenCalledWith(`/scan-report?report=bag-scan&session=${run.params.session}`);
     const { sections: scans } = countBag({ furniture: FURNITURE, clothing: CLOTHING })!;
     expect(mocks.saveBackpackScan.mock.calls).toEqual([[ACCOUNT, scans, NO_INGREDIENTS]]);
     expect(useBag.getState()).toMatchObject({ busy: false, shelves: bagShelves(saved(scans)) });
@@ -429,6 +429,19 @@ describe('running a scan', () => {
     expect(useBag.getState().lines.at(-1)).toBe('bag.stopped');
     expect(mocks.saveBackpackScan).not.toHaveBeenCalled();
     expect(owned('furniture')).toEqual([]);
+  });
+
+  it('stores nothing when stopped between the last look at the report and storing it', async () => {
+    report('succeeded', { furniture: FURNITURE });
+    mocks.runWorkbenchTask.mockImplementation((run: Run) => run.onSuccess()
+      .catch((error: Error) => run.onError(error.message, run.signal.aborted)));
+    const unsubscribe = useBag.subscribe(({ lines, stopping }) => {
+      if (lines.at(-1) === 'last line' && !stopping) stopBagScan();
+    });
+    await startBagScan();
+    unsubscribe();
+    expect(mocks.saveBackpackScan).not.toHaveBeenCalled();
+    expect(useBag.getState().lines.at(-1)).toBe('bag.stopped');
   });
 
   it('says so when the counts cannot be saved, and keeps showing the old ones', async () => {

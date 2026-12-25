@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { uiLanguage } from '@/i18n';
 import { CollectIconHint } from './handbook/CollectIcon';
 import { HandbookBatchMarkButton } from './handbook/HandbookBatchMarkButton';
+import { NeighborScanControls } from './handbook/NeighborScanControls';
 import { neighbors } from '@/utils/handbookNeighbors';
 import { NeighborListView, NeighborGridView } from '@/modules/neighbor/NeighborCollection';
 import { NeighborDetail } from '@/modules/neighbor/NeighborDetail';
@@ -76,6 +77,7 @@ export function NeighborWorkbenchModal({
           </>
         ) : undefined
       }
+      actions={isPage ? <NeighborScanControls /> : undefined}
     >
       {!isPage && accountPicker && <div className="mb-3">{accountPicker}</div>}
       {(isPage || !neighbor) && (

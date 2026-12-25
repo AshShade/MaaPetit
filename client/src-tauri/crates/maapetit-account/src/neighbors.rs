@@ -21,6 +21,8 @@ const PARTS: [&str; 1] = ["found"];
 const MAX_NEIGHBORS: usize = 128;
 const MAX_GIFTS: usize = 64;
 const MAX_LEN: usize = 40;
+/// Why a scan was not saved, for the page that tells the player: it goes by the name in front.
+const MISMATCH: &str = "NEIGHBOR_SCAN_MISMATCH: 没有读到 UID，扫描到的喜好和友邻记录对不上。";
 
 fn valid_id(id: &str) -> bool {
     (1..=MAX_LEN).contains(&id.len())
@@ -108,30 +110,44 @@ pub(super) fn read_in(root: &Path, account_key: Option<&str>) -> Result<Value, S
     Ok(response(root, &key, found))
 }
 
+/// Whether one that `known` has as found out is not, according to `found`.
+fn hides_again(found: &Map<String, Value>, known: &Map<String, Value>) -> bool {
+    let kinds = found.iter().flat_map(|(id, kinds)| kinds.as_object().into_iter().flatten().map(move |(kind, gifts)| (id, kind, gifts)));
+    let mut gifts = kinds.flat_map(|(id, kind, gifts)| gifts.as_object().into_iter().flatten().map(move |(gift, found)| (id, kind, gift, found)));
+    gifts.any(|(id, kind, gift, found)| found == false && known.get(id).is_some_and(|known| known[kind][gift] == true))
+}
+
 /// Apply `{"found": {neighbor id: {kind: {thing or tag: true | false | null}}}}`: every one is set or
 /// forgotten on its own, so what a change does not mention stays as it was.
+///
+/// With `"account_certain": false` it comes from a scan that the game did not show the account to. The game
+/// never hides a preference again: when it has one hidden that the record says was found out, somebody else is
+/// signed in, and nothing is changed (`MISMATCH`).
 pub(super) fn update_in(
     root: &Path,
     key: &str,
     changes: &Map<String, Value>,
 ) -> Result<Value, String> {
     let known = |value: &Value| value.is_boolean() || value.is_null();
-    let valid = changes.iter().all(|(part, value)| {
-        let neighbors = value.as_object();
-        neighbors.is_some_and(|neighbors| match part.as_str() {
-            "found" => neighbors
-                .iter()
-                .all(|(id, kinds)| valid_id(id) && valid_found(kinds, known)),
-            _ => false,
-        })
+    let valid = changes.iter().all(|(part, value)| match part.as_str() {
+        "found" => value.as_object().is_some_and(|neighbors| {
+            neighbors.iter().all(|(id, kinds)| valid_id(id) && valid_found(kinds, known))
+        }),
+        "account_certain" => value.is_boolean(),
+        _ => false,
     });
     if !valid {
         return Err("友邻记录的内容无效。".into());
     }
+    let changed = changes.get("found").and_then(Value::as_object);
+    let certain = changes.get("account_certain") != Some(&Value::Bool(false));
     let _lock = FILES.lock(root)?;
     let key = FILES.changed_key(root, key)?;
     let mut found = FILES.load(root, &key, parse)?.unwrap_or_default();
-    for (id, kinds) in changes.get("found").and_then(Value::as_object).into_iter().flatten() {
+    if !certain && changed.is_some_and(|changed| hides_again(changed, &found)) {
+        return Err(MISMATCH.into());
+    }
+    for (id, kinds) in changed.into_iter().flatten() {
         let mut neighbor = found.remove(id).unwrap_or_else(|| json!({}));
         for (kind, gifts) in kinds.as_object().into_iter().flatten() {
             for (gift, value) in gifts.as_object().into_iter().flatten() {
@@ -228,6 +244,46 @@ mod tests {
         // The same after the last mark was taken back.
         update(&root, ACCOUNT, json!({ "heyu": { "love": { "2289": null } } })).unwrap();
         assert_eq!(read(&root)["found"], json!({}));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_scan_that_may_be_of_somebody_else_is_held_against_the_record_it_goes_into() {
+        let root = make_temp_root("neighbors-uncertain");
+        let scan = |certain: bool, found: Value| {
+            update_in(&root, ACCOUNT, json!({ "found": found, "account_certain": certain }).as_object().unwrap())
+        };
+        let hidden = json!({ "heyu": { "love": { "2010075": false, "2289": true } } });
+        // It fits a record that knows nothing of that one, or has it as hidden.
+        assert_eq!(scan(false, hidden.clone()).unwrap()["found"], hidden);
+        assert_eq!(scan(false, hidden.clone()).unwrap()["found"], hidden);
+        let known = json!({ "heyu": { "love": { "2010075": true, "2289": true } } });
+        update(&root, ACCOUNT, known.clone()).unwrap();
+        let more = json!({ "heyu": { "love": { "2010075": false } }, "tika": { "like": { "#白色": true } } });
+        assert_eq!(scan(false, more.clone()).unwrap_err(), MISMATCH);
+        assert_eq!(read(&root)["found"], known);
+        // When the game showed whose it is, the record is wrong.
+        let corrected = scan(true, more).unwrap()["found"].clone();
+        assert_eq!(corrected, json!({ "heyu": { "love": { "2010075": false, "2289": true } }, "tika": { "like": { "#白色": true } } }));
+        assert!(update_in(&root, ACCOUNT, json!({ "account_certain": null }).as_object().unwrap()).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn what_another_page_notes_while_a_scan_waits_to_be_saved_counts() {
+        let root = make_temp_root("neighbors-meanwhile");
+        let hidden = json!({ "found": { "heyu": { "love": { "2010075": false } } }, "account_certain": false });
+        // The other page has the lock already when the scan comes, and has not saved yet.
+        let lock = FILES.lock(&root).unwrap();
+        std::thread::scope(|threads| {
+            let saved = threads.spawn(|| update_in(&root, ACCOUNT, hidden.as_object().unwrap()));
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            let known = json!({ "heyu": { "love": { "2010075": true } } });
+            FILES.save(&root, ACCOUNT, &json!({ "schema_version": SCHEMA_VERSION, "found": known })).unwrap();
+            drop(lock);
+            assert_eq!(saved.join().unwrap().unwrap_err(), MISMATCH);
+            assert_eq!(read(&root)["found"], known);
+        });
         let _ = std::fs::remove_dir_all(&root);
     }
 

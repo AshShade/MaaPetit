@@ -117,6 +117,7 @@ pub enum ScanReport {
     AlbumSync,
     BagScan,
     CraftQueue,
+    NeighborScan,
 }
 
 impl ScanReport {
@@ -126,6 +127,7 @@ impl ScanReport {
             Self::AlbumSync => ("album-sync.json", "图鉴同步"),
             Self::BagScan => ("bag-scan.json", "背包扫描"),
             Self::CraftQueue => ("craft-queue.json", "家具制作"),
+            Self::NeighborScan => ("neighbor-scan.json", "友邻喜好扫描"),
         }
     }
 }

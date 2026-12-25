@@ -363,6 +363,13 @@
     "custom_action_param": {},
     "timeout": 900000
   },
+  "MaaPetit_NeighborScan": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "maapetit.neighbor_scan",
+    "custom_action_param": {},
+    "timeout": 600000
+  },
   "MaaPetit_CraftQueue": {
     "recognition": "DirectHit",
     "action": "Custom",

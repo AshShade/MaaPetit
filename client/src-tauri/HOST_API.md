@@ -54,9 +54,9 @@
 
 `get_backpack` 和 `GET /backpack` 返回背包六个页签的件数 `sections`，以及食材库存 `ingredients`（没有记录或读不出来时为 `null`）；`before_account` 为真表示识别到账号以前记下的还单独留在 `default.json`，没有并进这个账号。`save_backpack_scan` 和 `POST /backpack/scan` 接收扫到的 `sections`，可以另带 `ingredients`：`items` 是读到的各星级数量，`unresolved` 是没读全的格子，`gone` 是确定用完的编号，`doubtful` 是所在页签有格子没认准、不能断定还有没有的编号，`full` 表示这就是完整的库存。两部分一次写入，有一部分存不了就都不变；其余页签和食材保持不变。`edit_backpack` 和 `POST /backpack/edit` 接收手动改的 `changes`：页签名 → 物品编号 → 件数，`ingredients` 下面是食材编号 → 各星级数量（有星级的写三个，没有的写一个），`null` 表示拿掉；某一星级是 `null` 表示没改，保持原样；不完整的库存里还没有这种食材时，没改的星级由主机端按写入时的背包决定：上次扫描「生物」没有认不准的格子，库存里也没有它的旧数量和没读清的格子，就是确定没有，记为 0；否则记为没盘点过（`unread_levels`）。`update_cuisine_record` 的 `inventory_items` 按同样的规则写入。这些修改一次写入，有一处不对就都不改。改过的物品在页签的 `edited` 里记下时间，下次扫描这个页签时整份替换；从没扫描过的页签 `source` 是 `manual`，没写到的物品不代表没有。
 
-`get_account_record` 和 `GET /account-record` 返回一份按账号存的记录，`record` 是它的名字，现在有 `neighbors`（友邻记录，存什么、能改什么写在 `maapetit-account/src/neighbors.rs` 开头）。`accountKey` 省略时是当前账号的，不是账号时 HTTP 返回 400；返回里 `account_key` 是实际读的账号，`accounts` 是能选的账号。`update_account_record` 和 `POST /account-record` 逐项修改，返回同样的内容，并发出 `account-record-changed`。新的记录加一个名字，不再另起命令、路由和事件；愿望单早先发布过自己的名字，照旧。
+`get_account_record` 和 `GET /account-record` 返回一份按账号存的记录，`record` 是它的名字，现在有 `neighbors`（友邻记录，存什么、能改什么写在 `maapetit-account/src/neighbors.rs` 开头）。`accountKey` 省略时是当前账号的，不是账号时 HTTP 返回 400；返回里 `account_key` 是实际读的账号，`accounts` 是能选的账号。`update_account_record` 和 `POST /account-record` 逐项修改，返回同样的内容，并发出 `account-record-changed`。没有读到 UID 的「扫描喜好」在 `changes` 里带 `"account_certain": false`：主机端存之前和记录比，对不上就一条也不存，错误以 `NEIGHBOR_SCAN_MISMATCH` 开头。新的记录加一个名字，不再另起命令、路由和事件；愿望单早先发布过自己的名字，照旧。
 
-`read_scan_report` 和 `GET /scan-report` 返回一次扫描或制作的进度和结果：`report` 是 `album-sync`、`bag-scan` 或 `craft-queue`，`session` 是发起时给的编号，还没有这一次的报告时返回 `null`。`read_album_sync`、`read_bag_scan` 和它们的路由是早先发布的名字，读的是同一份报告；新的报告不再另起。
+`read_scan_report` 和 `GET /scan-report` 返回一次扫描或制作的进度和结果：`report` 是 `album-sync`、`bag-scan`、`craft-queue` 或 `neighbor-scan`，`session` 是发起时给的编号，还没有这一次的报告时返回 `null`。`read_album_sync`、`read_bag_scan` 和它们的路由是早先发布的名字，读的是同一份报告；新的报告不再另起。
 
 ### 项目与媒体
 

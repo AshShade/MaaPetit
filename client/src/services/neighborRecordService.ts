@@ -20,6 +20,8 @@ export type NeighborsFound = Readonly<Record<string, FoundGifts>>;
 /** 只改写到的，null 是改回不知道 */
 export interface NeighborChanges {
   found?: Readonly<Record<string, Partial<Record<GiftReaction, Readonly<Record<GiftKey, boolean | null>>>>>>;
+  /** 扫描没有读到 UID 时是 false：和记录对不上就一条也不存 */
+  account_certain?: boolean;
 }
 
 export interface NeighborRecordView {

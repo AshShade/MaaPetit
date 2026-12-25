@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Map, Value};
 
+use super::account_files::account_path;
 use maapetit_storage::{read_json, write_atomic};
 
 const SCHEMA_VERSION: u64 = 1;
@@ -20,10 +21,7 @@ pub(crate) fn backpack_dir(root: &Path) -> PathBuf {
 }
 
 pub(crate) fn backpack_path(root: &Path, key: &str) -> PathBuf {
-    match key.strip_prefix("CN:") {
-        Some(uid) => backpack_dir(root).join("CN").join(format!("{uid}.json")),
-        None => backpack_dir(root).join("default.json"),
-    }
+    account_path(&backpack_dir(root), key)
 }
 
 /// To change one, read it under the store lock, `set` the sections that change, and `save` them.

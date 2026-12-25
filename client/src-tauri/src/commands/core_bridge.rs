@@ -252,6 +252,34 @@ pub async fn update_ingredient_groups(
 }
 
 #[tauri::command]
+pub async fn get_account_record(
+    record: maapetit_account::AccountRecord,
+    account_key: Option<String>,
+) -> Result<Value, String> {
+    maapetit_account::get_account_record(record, account_key)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn update_account_record(
+    events: State<'_, Arc<EventBus>>,
+    record: maapetit_account::AccountRecord,
+    account_key: String,
+    changes: serde_json::Map<String, Value>,
+) -> Result<Value, String> {
+    maapetit_account::update_account_record(
+        || {
+            events.emit(maapetit_maa::CoreEvent::AccountRecordChanged);
+        },
+        record,
+        account_key,
+        changes,
+    )
+    .await
+}
+
+#[tauri::command]
 pub async fn get_wishlist() -> Result<Value, String> {
     maapetit_account::get_wishlist().await
 }

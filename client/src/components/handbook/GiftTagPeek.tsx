@@ -14,10 +14,12 @@ import { loadBagShelves, useBag } from '@/services/bagService';
 import { findInBag, type BagEntry } from '@/utils/bagLiving';
 import { giftTagCount, giftTagItems } from '@/utils/handbookGiftTags';
 import type { LivingEntries } from '@/utils/livingLookup';
+import type { FoundState } from '@/utils/neighborRecord';
 import { neighborVersionId } from '@/utils/neighborVersion';
 import { BagCount } from '../living/BagControls';
 import { ModalPortal, useModalFocusTrap } from '../ui/Modal';
 import { HandbookItemIcon } from './HandbookItemIcon';
+import { FoundToggle } from './NeighborGifts';
 
 const SOURCE_NOTES = {
   local: 'handbook.itemCount',
@@ -39,9 +41,12 @@ interface Props {
   opener: (name: string) => (() => void) | undefined;
   /** 能跳转聚合站 */
   market?: boolean;
+  /** 这个标签解锁了没有，和点按钮切换；还没读到记录时不能切换 */
+  found: FoundState;
+  onToggleFound: (() => void) | undefined;
 }
 
-export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, market = false }: Props) {
+export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, market = false, found, onToggleFound }: Props) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDivElement>(null);
   // 没有清单的标签不弹浮层，焦点也不该被困住
@@ -93,6 +98,7 @@ export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, m
                 {market && sold && <span data-gift-tag-market> · {t('handbook.giftTagMarket')}</span>}
               </p>
             </div>
+            {onToggleFound && <FoundToggle state={found} label={title} onToggle={onToggleFound} data-gift-tag-found />}
             <button
               type="button"
               onClick={onClose}

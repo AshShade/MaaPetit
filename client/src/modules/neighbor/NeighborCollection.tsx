@@ -1,20 +1,53 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { daysUntilBirthday, handbookName, neighborText } from '@/utils/handbook';
 import type { neighbors } from '@/utils/handbookNeighbors';
 import { CollectIcon } from '@/components/handbook/CollectIcon';
 import { HandbookItemIcon } from '@/components/handbook/HandbookItemIcon';
+import { foundCount } from '@/utils/neighborRecord';
+import type { NeighborsFound } from '@/services/neighborRecordService';
 
 type NeighborItem = (typeof neighbors)[number];
 
 interface NeighborCollectionViewProps {
   items: readonly NeighborItem[];
   owned: ReadonlySet<string>;
+  /** 记录里解锁过喜好的：肯定已经结识，不能取消 */
+  certain: ReadonlySet<string>;
   language: string;
+  found: NeighborsFound;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
 }
 
-export function NeighborListView({ items, owned, language, onSelect, onToggle }: NeighborCollectionViewProps) {
+/** 解锁了几条喜好；没有记录的不写 */
+function FoundBadge({ neighbor, found }: { neighbor: NeighborItem; found: NeighborsFound }) {
+  const { t } = useTranslation();
+  const counted = foundCount(neighbor, found[neighbor.id]);
+  return counted && (
+    <span className="mp-badge mp-badge-neutral shrink-0 font-medium text-text-secondary tabular-nums" data-neighbor-found={neighbor.id}>
+      {t('handbook.giftsFound', counted)}
+    </span>
+  );
+}
+
+/** 头像，点它切换已结识；肯定已经结识的只显示 */
+function MetIcon({ id, label, owned, certain, onToggle, className, children }: Pick<NeighborCollectionViewProps, 'owned' | 'certain' | 'onToggle'> & {
+  id: string;
+  label: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  if (certain.has(id)) return <span role="img" aria-label={`${t('handbook.met')} · ${label}`} className={className}>{children}</span>;
+  return (
+    <CollectIcon checked={owned.has(id)} label={`${t('handbook.markMet')} · ${label}`} onToggle={() => onToggle(id)} className={className}>
+      {children}
+    </CollectIcon>
+  );
+}
+
+export function NeighborListView({ items, owned, certain, language, found, onSelect, onToggle }: NeighborCollectionViewProps) {
   const { t } = useTranslation();
   return (
     <div className="@container w-full" data-neighbor-list-stage="true">
@@ -29,9 +62,7 @@ export function NeighborListView({ items, owned, language, onSelect, onToggle }:
           const displayName = handbookName(item.names, language);
           const recipeName = handbookName(item.recipe.names, language);
           const hobbiesText = item.hobbies.slice(0, 2).map((hobby) => neighborText(hobby, language)).join(' · ');
-          const isMet = owned.has(item.id);
           const daysLeft = daysUntilBirthday(item.birthday.month, item.birthday.day);
-          const metLabel = `${t('handbook.markMet')} · ${displayName}`;
           return (
             <article
               key={item.id}
@@ -39,14 +70,16 @@ export function NeighborListView({ items, owned, language, onSelect, onToggle }:
               className="relative min-w-0 mp-surface hover:border-border-strong transition-colors py-3.5 px-4 @[940px]:py-2.5 @[940px]:px-3.5 @[1120px]:px-4 @[1400px]:px-5 flex flex-col gap-3 @[940px]:grid @[940px]:grid-cols-[240px_minmax(0,1fr)_200px_116px] @[1120px]:grid-cols-[268px_minmax(0,1fr)_224px_128px] @[1400px]:grid-cols-[300px_minmax(0,1fr)_252px_142px] @[940px]:items-center @[940px]:gap-3 @[1120px]:gap-3.5 @[1400px]:gap-5"
             >
               <div className="flex items-start gap-4 @[940px]:gap-3 min-w-0">
-                <CollectIcon
-                  checked={isMet}
-                  label={metLabel}
-                  onToggle={() => onToggle(item.id)}
+                <MetIcon
+                  id={item.id}
+                  label={displayName}
+                  owned={owned}
+                  certain={certain}
+                  onToggle={onToggle}
                   className="w-[72px] h-[72px] p-1 @[940px]:w-[50px] @[940px]:h-[50px] @[1120px]:w-[54px] @[1120px]:h-[54px] @[1400px]:w-[58px] @[1400px]:h-[58px] @[940px]:p-[3px] rounded-full shrink-0 bg-bg-panel border border-border/70 inline-flex items-center justify-center overflow-hidden"
                 >
                   <HandbookItemIcon name={item.names['zh-CN']} size={64} rounded className="!w-full !h-full" />
-                </CollectIcon>
+                </MetIcon>
                 <div className="flex-1 min-w-0 pt-[1px] flex flex-col gap-[5px]">
                   <button
                     type="button"
@@ -59,6 +92,7 @@ export function NeighborListView({ items, owned, language, onSelect, onToggle }:
                     <span className="mp-badge mp-badge-neutral font-medium text-text-secondary">
                       {neighborText(item.nickname, language)}
                     </span>
+                    <FoundBadge neighbor={item} found={found} />
                     <span className="inline-flex @[940px]:hidden items-center px-[5px] py-[1.5px] rounded-xs bg-bg-panel text-caption font-medium text-text-secondary tabular-nums">
                       {t('handbook.birthday', item.birthday)}
                     </span>
@@ -109,7 +143,7 @@ export function NeighborListView({ items, owned, language, onSelect, onToggle }:
   );
 }
 
-export function NeighborGridView({ items, owned, language, onSelect, onToggle }: NeighborCollectionViewProps) {
+export function NeighborGridView({ items, owned, certain, language, found, onSelect, onToggle }: NeighborCollectionViewProps) {
   const { t } = useTranslation();
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(285px,1fr))] gap-4 pt-2 pr-2 items-stretch" data-neighbor-grid="true">
@@ -117,7 +151,6 @@ export function NeighborGridView({ items, owned, language, onSelect, onToggle }:
         const displayName = handbookName(item.names, language);
         const recipeName = handbookName(item.recipe.names, language);
         const hobbiesText = item.hobbies.slice(0, 2).map((hobby) => neighborText(hobby, language)).join(' · ');
-        const isMet = owned.has(item.id);
         const daysLeft = daysUntilBirthday(item.birthday.month, item.birthday.day);
         return (
           <article
@@ -126,22 +159,27 @@ export function NeighborGridView({ items, owned, language, onSelect, onToggle }:
             className="relative @container min-w-0 mp-surface py-3.5 px-[clamp(14px,5cqi,18px)] hover:border-border-strong transition-colors flex flex-col gap-3"
           >
             <div className="flex items-start gap-[clamp(16px,5.5cqi,20px)] min-w-0">
-              <CollectIcon
-                checked={isMet}
-                label={`${t('handbook.markMet')} · ${displayName}`}
-                onToggle={() => onToggle(item.id)}
+              <MetIcon
+                id={item.id}
+                label={displayName}
+                owned={owned}
+                certain={certain}
+                onToggle={onToggle}
                 className="w-[72px] h-[72px] rounded-full p-1 bg-bg-panel border border-border/70 shrink-0 inline-flex items-center justify-center overflow-hidden"
               >
                 <HandbookItemIcon name={item.names['zh-CN']} size={64} rounded />
-              </CollectIcon>
+              </MetIcon>
               <div className="flex-1 min-w-0 min-h-[72px] pt-[1px] flex flex-col gap-[5px]">
-                <button
-                  type="button"
-                  onClick={() => onSelect(item.id)}
-                  className="text-heading font-bold text-text-primary pr-3.5 truncate text-left after:absolute after:inset-0 after:rounded-panel"
-                >
-                  {displayName}
-                </button>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelect(item.id)}
+                    className="min-w-0 text-heading font-bold text-text-primary truncate text-left after:absolute after:inset-0 after:rounded-panel"
+                  >
+                    {displayName}
+                  </button>
+                  <FoundBadge neighbor={item} found={found} />
+                </div>
                 <div className="flex items-center gap-1 whitespace-nowrap overflow-hidden min-w-0">
                   <span className="mp-badge mp-badge-neutral font-medium text-text-secondary min-w-0 truncate">
                     {neighborText(item.nickname, language)}

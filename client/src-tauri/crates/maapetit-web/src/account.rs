@@ -1,6 +1,6 @@
 //! Account HTTP endpoints.
 use super::*;
-use maapetit_account::{ScanReport, ScanReportError};
+use maapetit_account::{AccountRecordError, ScanReport, ScanReportError};
 
 pub(super) async fn get_account_state() -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     maapetit_account::get_account_state()
@@ -182,6 +182,57 @@ pub(super) async fn update_ingredient_groups(
                 .emit(maapetit_maa::CoreEvent::CuisineRecordChanged);
         },
         payload.groups,
+    )
+    .await
+    .map(Json)
+    .map_err(|e| (StatusCode::BAD_REQUEST, e))
+}
+
+#[derive(serde::Deserialize)]
+pub(super) struct AccountRecordQuery {
+    record: maapetit_account::AccountRecord,
+    #[serde(rename = "accountKey")]
+    account_key: Option<String>,
+}
+
+fn account_record_error(error: AccountRecordError) -> (StatusCode, String) {
+    let status = match error {
+        AccountRecordError::InvalidAccount(_) => StatusCode::BAD_REQUEST,
+        AccountRecordError::Unreadable(_) => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    (status, error.to_string())
+}
+
+pub(super) async fn get_account_record(
+    Query(query): Query<AccountRecordQuery>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    maapetit_account::get_account_record(query.record, query.account_key)
+        .await
+        .map(Json)
+        .map_err(account_record_error)
+}
+
+#[derive(serde::Deserialize)]
+pub(super) struct AccountRecordChanges {
+    record: maapetit_account::AccountRecord,
+    #[serde(rename = "accountKey")]
+    account_key: String,
+    changes: serde_json::Map<String, serde_json::Value>,
+}
+
+pub(super) async fn update_account_record(
+    State(state): State<WebState>,
+    Json(payload): Json<AccountRecordChanges>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    maapetit_account::update_account_record(
+        || {
+            state
+                .events
+                .emit(maapetit_maa::CoreEvent::AccountRecordChanged);
+        },
+        payload.record,
+        payload.account_key,
+        payload.changes,
     )
     .await
     .map(Json)
@@ -426,5 +477,32 @@ mod tests {
         ] {
             assert!(asked(query).is_err(), "{query}");
         }
+    }
+
+    #[test]
+    fn the_record_of_an_account_is_asked_for_by_name() {
+        let asked = |query: &str| {
+            let uri = format!("/account-record?{query}").parse().unwrap();
+            Query::<AccountRecordQuery>::try_from_uri(&uri).map(|query| query.0.account_key)
+        };
+        assert_eq!(asked("record=neighbors").unwrap(), None);
+        let first = "CN:100000001".to_string();
+        assert_eq!(asked("record=neighbors&accountKey=CN%3A100000001").unwrap(), Some(first));
+        for query in ["record=cuisine", "record=..%2Fneighbors", "accountKey=default"] {
+            assert!(asked(query).is_err(), "{query}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_record_of_something_that_is_no_account_is_a_bad_request() {
+        for key in ["CN:", "CN:..%2Fx", "100000001", "DEFAULT"] {
+            let uri = format!("/account-record?record=neighbors&accountKey={key}").parse().unwrap();
+            // It is refused before a file is looked for.
+            let refused = (StatusCode::BAD_REQUEST, "账号 UID 无效。".to_string());
+            let query = Query::<AccountRecordQuery>::try_from_uri(&uri).unwrap();
+            assert_eq!(get_account_record(query).await.unwrap_err(), refused, "{key}");
+        }
+        let unreadable = AccountRecordError::Unreadable("友邻记录文件格式无效。".into());
+        assert_eq!(account_record_error(unreadable).0, StatusCode::INTERNAL_SERVER_ERROR);
     }
 }

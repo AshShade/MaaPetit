@@ -43,6 +43,8 @@ pub(super) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         core_bridge::update_cuisine_record,
         core_bridge::get_ingredient_groups,
         core_bridge::update_ingredient_groups,
+        core_bridge::get_account_record,
+        core_bridge::update_account_record,
         core_bridge::get_wishlist,
         core_bridge::update_wishlist,
         task_video::task_video_settings,

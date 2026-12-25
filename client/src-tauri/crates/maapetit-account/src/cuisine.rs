@@ -10,11 +10,11 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use chrono::{SecondsFormat, Utc};
 use serde_json::{json, Map, Value};
 
-use super::account_rules::{normalize_account_key, valid_account_key};
-use super::backpack::{backpack_dir, backpack_path, read_backpack, write_section, Backpack, INGREDIENTS};
+use super::account_files::{account_path, now};
+use super::account_rules::{default_cooking_record, listed_accounts, select_key};
+use super::backpack::{read_backpack, write_section, Backpack, INGREDIENTS};
 use super::backpack_counts::read_whole;
 use super::lock::lock_file;
 use maapetit_storage::{get_app_data_dir, read_json, write_atomic};
@@ -40,19 +40,12 @@ const COLLECTED_SOURCES: [&str; 2] = ["album", "manual"];
 /// Material categories that 万象收藏 covers. Forage and basic materials are not in it.
 const COLLECTED_CATEGORIES: [&str; 4] = ["aquatic", "coastal", "crop", "flower"];
 
-pub(crate) fn now() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
 pub(crate) fn cuisine_dir(root: &Path) -> PathBuf {
     root.join("config/cuisine")
 }
 
 fn record_path(root: &Path, key: &str) -> PathBuf {
-    match key.strip_prefix("CN:") {
-        Some(uid) => cuisine_dir(root).join("CN").join(format!("{uid}.json")),
-        None => cuisine_dir(root).join("default.json"),
-    }
+    account_path(&cuisine_dir(root), key)
 }
 
 fn empty_record() -> Value {
@@ -762,88 +755,10 @@ fn with_ingredients(mut record: Value, backpack: &Backpack) -> Result<(Value, bo
     Ok((record, moving))
 }
 
-pub(crate) fn active_key(root: &Path) -> Option<String> {
-    let from_index = read_json(&root.join("config/accounts/index.json"))
-        .ok()
-        .flatten()
-        .and_then(|index| {
-            index["active_game_account"]
-                .as_str()
-                .map(normalize_account_key)
-        });
-    let from_state = || {
-        read_json(&root.join("config/account_state.json"))
-            .ok()
-            .flatten()
-            .and_then(|state| state["current_uid"].as_str().map(normalize_account_key))
-    };
-    from_index
-        .filter(|key| key.starts_with("CN:"))
-        .or_else(|| from_state().filter(|key| key.starts_with("CN:")))
-}
-
-fn uid_files(dir: &Path) -> impl Iterator<Item = String> {
-    std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let path = entry.path();
-            if path.extension().and_then(|v| v.to_str()) != Some("json") {
-                return None;
-            }
-            let key = format!("CN:{}", path.file_stem()?.to_str()?);
-            valid_account_key(&key).then_some(key)
-        })
-}
-
-/// Known accounts: the active one first, then other UIDs, then the default record.
-fn accounts(root: &Path, active: Option<&str>) -> Vec<String> {
-    let mut uids: BTreeSet<String> = uid_files(&root.join("config/accounts/CN")).collect();
-    uids.extend(uid_files(&cuisine_dir(root).join("CN")));
-    uids.extend(uid_files(&backpack_dir(root).join("CN")));
-    uids.extend(active.map(str::to_string));
-    let mut keys: Vec<String> = active.map(str::to_string).into_iter().collect();
-    keys.extend(uids.into_iter().filter(|key| Some(key.as_str()) != active));
-    if keys.is_empty()
-        || record_path(root, "default").is_file()
-        || backpack_path(root, "default").is_file()
-    {
-        keys.push("default".to_string());
-    }
-    keys
-}
-
-/// The known accounts plus the selected one, which may have no file yet.
-fn listed_accounts(root: &Path, active: Option<&str>, selected: &str) -> Vec<String> {
-    let mut keys = accounts(root, active);
-    if !keys.iter().any(|key| key == selected) {
-        keys.push(selected.to_string());
-    }
-    keys
-}
-
-pub(crate) fn select_key(
-    root: &Path,
-    requested: Option<&str>,
-) -> Result<(String, Option<String>), String> {
-    let active = active_key(root);
-    let selected = match requested.map(str::trim).filter(|k| !k.is_empty()) {
-        Some(key) if key == "default" || valid_account_key(key) => key.to_string(),
-        Some(_) => return Err("账号 UID 无效。".into()),
-        None => accounts(root, active.as_deref())
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| "default".to_string()),
-    };
-    Ok((selected, active))
-}
-
-fn response(selected: &str, active: Option<&str>, keys: &[String], record: Value) -> Value {
-    let accounts: Vec<Value> = keys
-        .iter()
-        .map(|key| json!({ "key": key, "uid": key.strip_prefix("CN:"), "is_active": Some(key.as_str()) == active }))
-        .collect();
+/// The accounts are listed after a write as the next read lists them: the first file of an account
+/// can make the placeholder default record drop out of the list.
+fn response(root: &Path, selected: &str, active: Option<&str>, record: Value) -> Value {
+    let accounts = listed_accounts(root, selected, default_cooking_record(root));
     json!({ "selected_key": selected, "active_key": active, "accounts": accounts, "record": record })
 }
 
@@ -860,8 +775,7 @@ pub(crate) fn read_cuisine_record_in(
 ) -> Result<Value, String> {
     let (selected, active) = select_key(root, account_key)?;
     let (record, _) = load_record(root, &selected)?;
-    let keys = listed_accounts(root, active.as_deref(), &selected);
-    Ok(response(&selected, active.as_deref(), &keys, record))
+    Ok(response(root, &selected, active.as_deref(), record))
 }
 
 /// Apply `{"cooking_level"?: n|null, "recipes"?: {id: entry|null}, "inventory"?: {...}|null,
@@ -951,10 +865,7 @@ pub(crate) fn update_cuisine_record_in(
     } else if moving {
         clear_old_inventory(root, &selected, &stamp);
     }
-    // Listed after the write, as the next read lists them: the first file of an account can
-    // make the placeholder default record drop out of the list.
-    let keys = listed_accounts(root, active.as_deref(), &selected);
-    Ok(response(&selected, active.as_deref(), &keys, record))
+    Ok(response(root, &selected, active.as_deref(), record))
 }
 
 /// One account's cooking record plus the accounts the client can switch to.
@@ -984,6 +895,7 @@ pub async fn update_cuisine_record(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::backpack::backpack_path;
 
     /// A scratch app data folder, removed when the test ends, also when it fails.
     struct TempRoot(PathBuf);
@@ -1612,7 +1524,8 @@ mod tests {
         assert!(!record_path(&root, "CN:5").exists());
         assert_round_trip(&root, "CN:5", &value);
         // The account is known by its backpack alone.
-        assert_eq!(accounts(&root, None), ["CN:5"]);
+        assert_eq!(read_cuisine_record_in(&root, None).unwrap()["accounts"], value["accounts"]);
+        assert_eq!(value["accounts"], json!([{ "key": "CN:5", "uid": "5", "is_active": false }]));
         update_cuisine_record_in(&root, Some("CN:6"), &json!({ "cooking_level": 5 })).unwrap();
         assert!(!backpack_path(&root, "CN:6").exists());
         // Other sections stay as they are.

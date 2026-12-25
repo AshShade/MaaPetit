@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useHandbookProgress } from '@/hooks/useHandbookProgress';
 import { handbookName } from '@/utils/handbook';
 import { filterNeighbors, neighborById } from '@/utils/handbookNeighbors';
+import { metByRecord } from '@/utils/neighborRecord';
+import { useNeighborRecord } from '@/stores/neighborRecordStore';
 
 const neighborIds = new Set(neighborById.keys());
 
@@ -13,7 +15,7 @@ export function useNeighborBrowser(
   const [id, setId] = useState(initialNeighborId);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<ProgressFilter>('all');
-  const { owned, saveFailed, toggle, mark } = useHandbookProgress(
+  const { owned: marked, saveFailed, toggle, mark } = useHandbookProgress(
     'maapetit-neighbor-met-v1',
     neighborIds,
     open,
@@ -22,6 +24,14 @@ export function useNeighborBrowser(
       return neighbor ? handbookName(neighbor.names, language) : undefined;
     },
   );
+
+  const { found, load: loadRecord } = useNeighborRecord();
+  useEffect(() => {
+    if (open) void loadRecord();
+  }, [open, loadRecord]);
+  // 解锁过喜好的肯定已经结识。手动标的几个账号共用，这个账号的记录不写进去，只在显示时合起来
+  const certain = useMemo(() => new Set(metByRecord(found).filter((known) => neighborIds.has(known))), [found]);
+  const owned = useMemo(() => new Set([...marked, ...certain]), [marked, certain]);
 
   const lastAppliedJumpSeqRef = useRef<number>(0);
   const initializedModalRef = useRef(false);
@@ -46,5 +56,5 @@ export function useNeighborBrowser(
     const item = neighborById.get(neighborId);
     if (item) toggle(neighborId, handbookName(item.names, language));
   }
-  return { neighbor, select: setId, query, setQuery, mode, setMode, visible, owned, saveFailed, mark, toggleNeighbor };
+  return { neighbor, select: setId, query, setQuery, mode, setMode, visible, owned, certain, found, saveFailed, mark, toggleNeighbor };
 }

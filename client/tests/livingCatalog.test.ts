@@ -91,7 +91,7 @@ describe('where an item comes from', () => {
     expect(Object.entries(chair.craft!).map(([id, count]) => [furnitureCatalog.materialName(id), count])).toEqual([['陨星矿石', 10]]);
     expect(livingWays(byName(furnitureCatalog, '布艺小方凳'))).toEqual([GLENN_WAY]);
     expect(livingWays(byName(furnitureCatalog, '自然草坡'))).toEqual([UNKNOWN_WAY]);
-    // A material too new to have a number is still named.
+    // An event material is named too, although the price table does not have it.
     expect(Object.keys(byName(furnitureCatalog, '人和家顺红包塔').craft!).map(furnitureCatalog.materialName)).toEqual(['新春红包封面']);
   });
 

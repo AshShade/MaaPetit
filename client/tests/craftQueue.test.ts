@@ -32,7 +32,7 @@ import { useBag } from '@/services/bagService';
 import { startCraftQueue, stopCraftQueue, useCraftRun } from '@/services/craftQueueService';
 import { useCraftQueueStore } from '@/stores/craftQueueStore';
 import { useWishlistStore } from '@/stores/wishlistStore';
-import { bagShelves, type BagShelves } from '@/utils/bagLiving';
+import { bagShelves, countBag, type BagShelves, type BagTabResult } from '@/utils/bagLiving';
 import {
   atLeastCrafts, craftLines, craftSeen, craftWishes, estimateCrafts, MAX_CRAFT_COUNT, MAX_CRAFT_KINDS, moveCraft, sanitizeCraftQueue, takeCrafted,
 } from '@/utils/craftQueue';
@@ -142,6 +142,18 @@ describe('what the backpack is enough for', () => {
     const estimate = (count: number) => estimateCrafts(furnitureCatalog, [{ id, count: 2 }], stove(count));
     expect([9, 10].map((count) => estimate(count).possible.get(id))).toEqual([null, 2]);
     expect(estimate(10).materials).toEqual([{ name: '白百合', need: 10, have: null, short: false }]);
+  });
+
+  it('counts the event material a scan found, and does not know that there is none when it was not seen', () => {
+    const tower = byName('人和家顺红包塔'); // 新春红包封面 ×3
+    const possible = (items: BagTabResult['items']) => {
+      const { sections } = countBag({ planting: { cells: items.length, unknown: 0, items } })!;
+      const stored = { ...sections.planting!, source: 'scan' as const, updated_at: '2026-12-22T07:00:00Z' };
+      return estimateCrafts(furnitureCatalog, [{ id: String(tower.id), count: 3 }], bagShelves({ planting: stored })).possible.get(String(tower.id));
+    };
+    expect(possible([{ id: 30032, name: '新春红包封面', count: 6 }])).toBe(2);
+    // No list says on which tab it would be.
+    expect(possible([])).toBeNull();
   });
 
   it('takes neither an old number for stock nor a cell that was not recognized for none', () => {
@@ -300,6 +312,11 @@ describe('the tab', () => {
     expect(at('data-craft-possible')).toBeUndefined();
     await React.act(async () => useBag.setState({ shelves: planting({}) }));
     expect(text()).toContain(`0 / ${ORE_EACH}`);
+    expect(text()).not.toContain('craftQueue.unsure');
+    // Some other material entered by hand is no scan.
+    await React.act(async () => useBag.setState({ shelves: { planting: { at: 1, unknown: 0, counts: { 1: 2 }, manual: true } } }));
+    expect(text()).toContain(`×${ORE_EACH}`);
+    expect(text()).toContain('craftQueue.notScanned');
     expect(text()).not.toContain('craftQueue.unsure');
   });
 

@@ -3,13 +3,15 @@ import i18n from '@/i18n';
 import {
   fetchCuisineRecord,
   updateCuisineRecord,
-  type CuisineInventory,
   type CuisineRecordPatch,
   type CuisineRecordView,
+  type EnteredCounts,
   type RecipeStateChange,
 } from '@/services/cuisineRecordService';
+import { pendingWrites, queueWrite } from '@/services/accountWrites';
 import { watchJournal } from '@/services/hostClient';
 import type { DishProgressStorage } from '@/utils/albumProgress';
+import { editInventoryItems } from '@/utils/cuisineInventory';
 import {
   OWNED_MIGRATED_STORAGE_KEY,
   collectedRecipeChanges,
@@ -29,8 +31,8 @@ interface CuisineRecordState {
   selectAccount: (key: string) => Promise<void>;
   setCookingLevel: (level: number | null) => Promise<void>;
   setRecipeState: (recipeId: string, change: RecipeStateChange | null) => Promise<void>;
-  /** 手动改一种材料各星级的数量；null 表示从库存里删掉 */
-  setInventoryItem: (materialId: string, counts: number[] | null) => Promise<void>;
+  /** 手动改一种材料的库存 */
+  setInventoryItem: (materialId: string, counts: EnteredCounts) => Promise<void>;
   /** 勾选或取消图鉴收集：菜谱 id -> 是否已收集 */
   setRecipesCollected: (changes: Record<string, boolean>) => Promise<void>;
   /** 同 setRecipesCollected，但写盘失败时抛错（撤回同样会做），给要等写盘结果的「同步万象收藏」用 */
@@ -53,8 +55,6 @@ const viewSeqByKey = new Map<string, number>();
 let viewFollowsGame = false;
 /** 还没被后端确认的修改：后端返回或重新加载的视图要再套上它们，较新的乐观修改不会被旧回复撤掉 */
 const unconfirmed: { key: string; patch: CuisineRecordPatch }[] = [];
-/** 按账号串行排队的写盘队列：同一账号的修改依次写盘，读取也会等待该账号在途写入落盘后再读；不同账号互不阻塞 */
-const saveQueues = new Map<string, Promise<void>>();
 
 /** 把修改先套到本地视图上，界面立即响应；保存失败再按磁盘重新加载 */
 export function applyPatch(view: CuisineRecordView, patch: CuisineRecordPatch): CuisineRecordView {
@@ -69,31 +69,7 @@ export function applyPatch(view: CuisineRecordView, patch: CuisineRecordPatch): 
       updated_at: null,
     };
   }
-  if (patch.inventory_items) {
-    const items = { ...(record.inventory?.items ?? {}) };
-    for (const [id, counts] of Object.entries(patch.inventory_items)) {
-      if (counts === null) delete items[id];
-      else items[id] = [...counts];
-    }
-    // 库存里扫描写的其它字段原样保留，只改材料数量和来源；手动填的数量取代部分扫描沿用的旧数量和没读清的格子
-    // 过滤后为空就把字段删掉（沿用的旧数量连同时间一起），和后端写盘的结果一致
-    const edited = new Set(Object.keys(patch.inventory_items));
-    const inventory: CuisineInventory = { ...record.inventory, items, source: 'manual', updated_at: null };
-    if (inventory.carried) {
-      const carried = Object.fromEntries(Object.entries(inventory.carried).filter(([id]) => !edited.has(id)));
-      if (Object.keys(carried).length) inventory.carried = carried;
-      else {
-        delete inventory.carried;
-        delete inventory.carried_at;
-      }
-    }
-    if (inventory.unresolved) {
-      const unresolved = inventory.unresolved.filter((stack) => !stack.material || !edited.has(stack.material));
-      if (unresolved.length) inventory.unresolved = unresolved;
-      else delete inventory.unresolved;
-    }
-    record.inventory = inventory;
-  }
+  if (patch.inventory_items) record.inventory = editInventoryItems(record.inventory, patch.inventory_items);
   if (patch.collected_recipes) {
     const items = new Set(record.collected_recipes?.items ?? []);
     for (const [id, collected] of Object.entries(patch.collected_recipes)) {
@@ -121,23 +97,6 @@ export const useCuisineRecordStore = create<CuisineRecordState>((set, get) => {
   const removeUnconfirmed = (entry: { key: string; patch: CuisineRecordPatch }) => {
     const index = unconfirmed.indexOf(entry);
     if (index !== -1) unconfirmed.splice(index, 1);
-  };
-
-  /** 把一个账号的写盘操作（及失败后的回滚读取）排到该账号队列末尾；单个任务失败不会卡死后续任务 */
-  const enqueueAccountTask = <T>(key: string, task: () => Promise<T>): Promise<T> => {
-    const prev = saveQueues.get(key) ?? Promise.resolve();
-    let tail!: Promise<void>;
-    const run = prev.then(task);
-    tail = run.then(
-      () => {
-        if (saveQueues.get(key) === tail) saveQueues.delete(key);
-      },
-      () => {
-        if (saveQueues.get(key) === tail) saveQueues.delete(key);
-      },
-    );
-    saveQueues.set(key, tail);
-    return run;
   };
 
   /** 推算本次 load(chosenKey) 预期读取的账号，用来决定要等哪个账号的在途写盘 */
@@ -189,7 +148,7 @@ export const useCuisineRecordStore = create<CuisineRecordState>((set, get) => {
     const entry = { key, patch };
     unconfirmed.push(entry);
     set({ view: applyPatch(view, patch), error: null });
-    await enqueueAccountTask(key, async () => {
+    await queueWrite(key, async () => {
       const request = ++requestSeq;
       try {
         const next = await updateCuisineRecord(key, patch);
@@ -218,7 +177,7 @@ export const useCuisineRecordStore = create<CuisineRecordState>((set, get) => {
     if (!legacy.length) return;
     migrating.add(key);
     try {
-      await enqueueAccountTask(key, async () => {
+      await queueWrite(key, async () => {
         const current = get().view;
         if (current?.selected_key === key && !shouldMigrateOwned(current)) return;
         const request = ++requestSeq;
@@ -255,12 +214,12 @@ export const useCuisineRecordStore = create<CuisineRecordState>((set, get) => {
         let request: number;
         while (true) {
           while (targetKey && seq === loadSeq) {
-            const pending = saveQueues.get(targetKey);
+            const pending = pendingWrites.get(targetKey);
             if (!pending) break;
             await pending;
           }
           if (seq !== loadSeq) return;
-          const pendingBeforeFetch = new Set(saveQueues.keys());
+          const pendingBeforeFetch = new Set(pendingWrites.keys());
           request = ++requestSeq;
           view = await fetchCuisineRecord(chosenKey);
           if (seq !== loadSeq) return;

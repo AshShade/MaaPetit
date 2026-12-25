@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CuisineRecord, CuisineRecordPatch, CuisineRecordView } from '@/services/cuisineRecordService';
+import inventoryEdits from '../../tests/fixtures/cooking/inventory_edits.json';
+import type { CuisineInventory, CuisineRecord, CuisineRecordPatch, CuisineRecordView } from '@/services/cuisineRecordService';
 
 const backend = vi.hoisted(() => ({
   records: new Map<string, CuisineRecord>(),
@@ -49,6 +50,7 @@ import {
   ownedRecipeIds,
 } from '@/utils/cuisineOwnedRecipes';
 import { CUISINE_RECIPES } from '@/utils/cuisineRecipes';
+import { knownTotal, possibleTotal } from '@/utils/cuisineInventory';
 
 class MemoryStorage {
   readonly store = new Map<string, string>();
@@ -112,6 +114,20 @@ describe('hand edits in the optimistic view', () => {
       items: { 30161: [7] },
       source: 'manual',
     });
+  });
+
+  it('does not take an inventory begun by hand for a complete one', () => {
+    const begun = applyPatch(view(), { inventory_items: { 30161: [7] } }).record.inventory!;
+    expect(begun.coverage).toBe('partial');
+    expect([knownTotal(begun, '30161'), possibleTotal(begun, '41001')]).toEqual([7, Infinity]);
+    // After a scan of the whole list a number corrected by hand says nothing about the others.
+    const scanned = view({ inventory: { items: { 30161: [12] }, source: 'scan', updated_at: 'x' } });
+    expect(applyPatch(scanned, { inventory_items: { 30161: [7] } }).record.inventory).not.toHaveProperty('coverage');
+  });
+
+  it.each(inventoryEdits)('$name', ({ before, changes, after }) => {
+    const next = applyPatch(view({ inventory: before as CuisineInventory | null }), { inventory_items: changes as never });
+    expect(next.record.inventory).toEqual({ ...after, source: 'manual', updated_at: null });
   });
 
   it('ticks and unticks collected dishes one at a time', () => {

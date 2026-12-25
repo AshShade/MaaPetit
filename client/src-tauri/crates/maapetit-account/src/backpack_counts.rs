@@ -1,10 +1,15 @@
-//! How many of each item a backpack scan (扫描背包) saw: the counted sections of the backpack.
+//! How many of each item a backpack scan (扫描背包) saw or was entered by hand: the counted
+//! sections of the backpack.
 //!
-//! One number per item, by handbook id: `{"items": {"<id>": n | null}, "unknown", "source": "scan",
+//! One number per item, by handbook id: `{"items": {"<id>": n | null}, "unknown", "source",
 //! "updated_at"}`. Null is an item whose number could not be read, `unknown` how many cells were
 //! not recognized. As long as there are such cells, an item counted before and not seen now may
 //! be one of them: it keeps its earlier number under `"carried"`, with `"carried_at"` for the
 //! oldest of them. Without such cells it is gone.
+//!
+//! `"edited"` has the time of each number entered by hand since the scan; without a number, the
+//! item was taken out by hand. The next scan of the section replaces them. A section that was
+//! never scanned has the source `"manual"`: it says nothing about the items it does not name.
 //!
 //! The ingredients a scan sees are not in these sections: each has one count, with its star levels,
 //! in the inventory that the stove scan fills too (`cuisine`).
@@ -12,9 +17,10 @@ use std::path::Path;
 
 use serde_json::{json, Map, Value};
 
-use super::backpack::read_backpack;
+use super::backpack::{read_backpack, Backpack, INGREDIENTS};
 use super::cuisine::{
-    lock_store, merge_scanned_ingredients, now, read_ingredients, save_backpack, select_key, valid_material_id,
+    edit_ingredients, lock_store, merge_scanned_ingredients, now, read_ingredients, save_backpack, select_key,
+    valid_material_id,
     ScannedIngredients,
 };
 use maapetit_storage::get_app_data_dir;
@@ -46,13 +52,26 @@ fn clean_section(value: &Value) -> Option<Value> {
     let stamp = value["updated_at"].as_str()?;
     let mut section = json!({
         "items": clean_items(&value["items"])?, "unknown": clean_unknown(value)?,
-        "source": "scan", "updated_at": stamp,
+        "source": if value["source"] == "manual" { "manual" } else { "scan" }, "updated_at": stamp,
     });
+    if let Some(edited) = value.get("edited") {
+        let edited = edited.as_object().filter(|times| times.len() <= MAX_ITEMS)?;
+        if !edited.iter().all(|(id, at)| valid_material_id(id) && at.is_string()) {
+            return None;
+        }
+        section["edited"] = json!(edited);
+    }
     if let Some(carried) = value.get("carried") {
         section["carried"] = json!(clean_items(carried)?);
         section["carried_at"] = json!(value["carried_at"].as_str()?);
     }
     Some(section)
+}
+
+/// The last scan of the section recognized every cell: what it did not see is not there.
+pub(crate) fn read_whole(backpack: &Backpack, name: &str) -> bool {
+    let section = backpack.sections.get(name).and_then(clean_section);
+    section.is_some_and(|section| section["source"] == "scan" && section["unknown"] == 0)
 }
 
 /// What the scan before counted and this one did not see, and when the oldest of it was read. At most
@@ -87,12 +106,26 @@ fn response(root: &Path, selected: &str, active: Option<&str>) -> Result<Value, 
     Ok(json!({
         "selected_key": selected, "active_key": active,
         "sections": sections, "ingredients": ingredients,
+        "before_account": selected != "default" && has_records(root, "default"),
     }))
+}
+
+fn has_records(root: &Path, key: &str) -> bool {
+    read_backpack(root, key).is_ok_and(|backpack| backpack.sections.values().any(Value::is_object))
 }
 
 fn get_backpack_in(root: &Path, account_key: Option<&str>) -> Result<Value, String> {
     let (selected, active) = select_key(root, account_key)?;
     response(root, &selected, active.as_deref())
+}
+
+/// `select_key` for a write: the account has to be named.
+fn named_account(root: &Path, account_key: &str) -> Result<(String, Option<String>), String> {
+    let (selected, active) = select_key(root, Some(account_key))?;
+    if selected != account_key {
+        return Err("没有写明要存到哪个账号的背包。".into());
+    }
+    Ok((selected, active))
 }
 
 /// Replace the scanned sections, `{"<section>": {"items": {"<id>": n | null}, "unknown": n}}`, and
@@ -115,10 +148,7 @@ fn save_backpack_scan_in(
         let scan = clean_items(&scan["items"]).zip(clean_unknown(scan));
         clean.push(section.zip(scan).ok_or("背包扫描结果格式无效。")?);
     }
-    let (selected, active) = select_key(root, Some(account_key))?;
-    if selected != account_key {
-        return Err("背包扫描结果没有写明是哪个账号的。".into());
-    }
+    let (selected, active) = named_account(root, account_key)?;
     let _lock = lock_store(root)?;
     let mut backpack = read_backpack(root, &selected)?;
     let stamp = now();
@@ -136,6 +166,65 @@ fn save_backpack_scan_in(
     }
     if let Some(ingredients) = ingredients {
         merge_scanned_ingredients(root, &selected, &mut backpack, &ingredients, &stamp)?;
+    }
+    save_backpack(root, &selected, &backpack, &stamp)?;
+    response(root, &selected, active.as_deref())
+}
+
+/// A section with the numbers of single items entered by hand, `{"<id>": n | null}`, where null
+/// and 0 take the item out. The others stay as they are.
+fn edit_section(previous: Option<Value>, changes: &Value, stamp: &str) -> Result<Value, String> {
+    let mut section = previous.unwrap_or_else(
+        || json!({ "items": {}, "unknown": 0, "source": "manual", "updated_at": stamp }),
+    );
+    if section["edited"].is_null() {
+        section["edited"] = json!({});
+    }
+    for (id, count) in changes.as_object().ok_or("背包修改格式无效。")? {
+        let count = count.as_u64().or(count.is_null().then_some(0));
+        let count = count.filter(|n| *n <= MAX_COUNT && valid_material_id(id));
+        let count = count.ok_or("背包修改格式无效。")?;
+        if count > 0 {
+            section["items"][id] = json!(count);
+        } else if let Some(items) = section["items"].as_object_mut() {
+            items.remove(id);
+        }
+        section["edited"][id] = json!(stamp);
+        // Entered by hand, it replaces what a scan carried over.
+        if let Some(carried) = section["carried"].as_object_mut() {
+            carried.remove(id);
+        }
+    }
+    if section["carried"].as_object().is_none_or(Map::is_empty) {
+        if let Some(fields) = section.as_object_mut() {
+            fields.remove("carried");
+            fields.remove("carried_at");
+        }
+    }
+    clean_section(&section).ok_or_else(|| "背包里的物品过多。".into())
+}
+
+/// Change the numbers of single items by hand: `{"<section>": {"<id>": n | null}}`, and under
+/// `"ingredients"` the numbers per star level, as in the cooking inventory. All of them are saved or
+/// none. `account_key` is the account whose numbers were on the page.
+fn edit_backpack_in(
+    root: &Path,
+    account_key: &str,
+    changes: &Map<String, Value>,
+) -> Result<Value, String> {
+    let (selected, active) = named_account(root, account_key)?;
+    let _lock = lock_store(root)?;
+    let mut backpack = read_backpack(root, &selected)?;
+    let stamp = now();
+    for (name, items) in changes.iter().filter(|(name, _)| *name != INGREDIENTS) {
+        if !SECTIONS.contains(&name.as_str()) {
+            return Err("背包修改格式无效。".into());
+        }
+        let previous = backpack.sections.get(name).and_then(clean_section);
+        backpack.set(name, edit_section(previous, items, &stamp)?);
+    }
+    if let Some(items) = changes.get(INGREDIENTS) {
+        edit_ingredients(root, &selected, &mut backpack, items, &stamp)?;
     }
     save_backpack(root, &selected, &backpack, &stamp)?;
     response(root, &selected, active.as_deref())
@@ -167,10 +256,26 @@ pub async fn save_backpack_scan(
     Ok(result)
 }
 
+/// Save numbers entered by hand, then call `notify` so other clients reload.
+pub async fn edit_backpack(
+    notify: impl FnOnce(),
+    account_key: String,
+    changes: Map<String, Value>,
+) -> Result<Value, String> {
+    let root = get_app_data_dir()?;
+    let result = tokio::task::spawn_blocking(move || {
+        edit_backpack_in(&root, &account_key, &changes)
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    notify();
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backpack::{backpack_path, write_section, INGREDIENTS};
+    use crate::backpack::{backpack_path, write_section};
     use crate::make_temp_root;
 
     fn save(root: &Path, scanned: Value) -> Result<Value, String> {
@@ -237,6 +342,8 @@ mod tests {
             sign_in(active);
             for key in ["", " ", " CN:500000001", "CN:x", "../x"] {
                 assert!(save_backpack_scan_in(&root, key, other.as_object().unwrap(), None).is_err(), "{key:?}");
+                let changes = json!({ "furniture": { "1101": 1 } });
+                assert!(edit_backpack_in(&root, key, changes.as_object().unwrap()).is_err(), "{key:?}");
             }
         }
         assert_eq!((bytes("CN:500000001"), bytes("CN:500000002")), (first, second));
@@ -497,6 +604,196 @@ mod tests {
         let view = get_backpack_in(&root, Some("CN:500000001")).unwrap();
         assert_eq!(view["sections"]["furniture"]["items"], json!({ "1": 1 }));
         assert!(view["ingredients"].is_null());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    fn edit(root: &Path, changes: Value) -> Result<Value, String> {
+        edit_backpack_in(root, "CN:500000001", changes.as_object().unwrap())
+    }
+
+    #[test]
+    fn a_number_entered_by_hand_stays_until_the_next_scan() {
+        let root = make_temp_root("backpack-edit");
+        let scan =
+            |items: Value, unknown: u32| json!({ "planting": { "items": items, "unknown": unknown } });
+        save(&root, scan(json!({ "1": 5, "2": null, "4": 6 }), 1)).unwrap();
+        save(&root, scan(json!({ "1": 5, "2": null }), 1)).unwrap();
+        date(&root, "planting", "2026-01-01T00:00:00Z");
+        let changes = json!({
+            "planting": { "1": null, "2": 7, "4": 8, "5": 0 },
+            "ingredients": { "41001": [1, 0, 2] },
+        });
+        let view = edit(&root, changes).unwrap();
+        let section = &view["sections"]["planting"];
+        assert_eq!(section["items"], json!({ "2": 7, "4": 8 }));
+        // The scan keeps its time and what it said of the other cells.
+        assert_eq!(section["updated_at"], "2026-01-01T00:00:00Z");
+        assert_eq!(section["unknown"], 1);
+        assert_eq!(section["source"], "scan");
+        assert!(section.get("carried").is_none() && section.get("carried_at").is_none());
+        let edited: Vec<_> = section["edited"].as_object().unwrap().keys().collect();
+        assert_eq!(edited, ["1", "2", "4", "5"]);
+        assert_eq!(view["ingredients"]["items"], json!({ "41001": [1, 0, 2] }));
+        assert_eq!(get_backpack_in(&root, Some("CN:500000001")).unwrap(), view);
+        let view = save(&root, scan(json!({ "1": 3 }), 0)).unwrap();
+        assert_eq!(view["sections"]["planting"]["items"], json!({ "1": 3 }));
+        assert!(view["sections"]["planting"].get("edited").is_none());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn an_edit_that_could_not_be_read_again_is_refused_and_changes_nothing() {
+        let root = make_temp_root("backpack-edit-unreadable");
+        edit(&root, json!({ "planting": { "1": 4 }, "ingredients": { "30161": [12] } })).unwrap();
+        let refused = |ingredients: Value| {
+            let before = std::fs::read(backpack_path(&root, "CN:500000001")).unwrap();
+            let changes = json!({ "planting": { "1": 9 }, "ingredients": ingredients });
+            assert!(edit(&root, changes).is_err(), "{ingredients}");
+            // The cooking workbench edits the same numbers.
+            let patch = json!({ "inventory_items": ingredients });
+            let key = Some("CN:500000001");
+            assert!(crate::cuisine::update_cuisine_record_in(&root, key, &patch).is_err(), "{ingredients}");
+            assert!(std::fs::read(backpack_path(&root, "CN:500000001")).unwrap() == before, "{ingredients}");
+        };
+        // An ingredient has three star levels or none.
+        for levels in [
+            json!([5, null]), json!([null, 5]), json!([5, 1]), json!([null]), json!([]), json!([1, 2, 3, 4]),
+        ] {
+            refused(json!({ "41001": levels }));
+        }
+        // Each stack without stars may be at either level that is left open: too many to be read again.
+        let starless = json!({ "rank": 0, "stars": 0, "count": null, "material": "41002" });
+        let many = json!({ "items": { "41002": [7, 0, 0] }, "unresolved": vec![starless; 2100] });
+        write_section(&root, "CN:500000001", INGREDIENTS, &many, "2026-01-01T00:00:00Z").unwrap();
+        refused(json!({ "41002": [null, 2, null] }));
+        assert_eq!(edit(&root, json!({ "ingredients": { "41002": [1, 2, 3] } })).unwrap()["ingredients"]["items"], json!({ "41002": [1, 2, 3] }));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// The same cases as in `cuisine`, through the file.
+    #[test]
+    fn what_an_edit_saved_is_what_the_next_read_gives() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../../../tests/fixtures/cooking/inventory_edits.json"
+        ))
+        .unwrap();
+        for case in cases {
+            let root = make_temp_root("backpack-edit-read");
+            if !case["before"].is_null() {
+                write_section(&root, "CN:500000001", INGREDIENTS, &case["before"], "2026-01-01T00:00:00Z").unwrap();
+            }
+            let saved = edit(&root, json!({ "ingredients": case["changes"] })).unwrap()["ingredients"].clone();
+            let mut after = case["after"].clone();
+            after["source"] = json!("manual");
+            after["updated_at"] = saved["updated_at"].clone();
+            assert_eq!(saved, after, "{}", case["name"]);
+            assert_eq!(get_backpack_in(&root, Some("CN:500000001")).unwrap()["ingredients"], after, "{}", case["name"]);
+            assert_eq!(read_backpack(&root, "CN:500000001").unwrap().sections[INGREDIENTS], after, "{}", case["name"]);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    /// Two pages show what was there before either was used. `materialStock.test.ts` checks with the
+    /// same cases that a page sends only what was entered on it.
+    #[test]
+    fn numbers_entered_on_two_pages_that_were_not_read_again_both_stay() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../../../tests/fixtures/cooking/stale_page_edits.json"
+        ))
+        .unwrap();
+        let key = Some("CN:500000001");
+        // The furniture page and the cooking workbench edit the same numbers.
+        let enter = |root: &Path, workbench: bool, entered: &Value| {
+            if workbench {
+                let patch = json!({ "inventory_items": entered });
+                return crate::cuisine::update_cuisine_record_in(root, key, &patch).unwrap()["record"]["inventory"].clone();
+            }
+            edit(root, json!({ "ingredients": entered })).unwrap()["ingredients"].clone()
+        };
+        for case in cases {
+            for (first, second) in [(false, false), (false, true), (true, false), (true, true)] {
+                let root = make_temp_root("backpack-stale-pages");
+                let mut before = case["sections"].clone();
+                before[INGREDIENTS] = case["ingredients"].clone();
+                for (name, section) in before.as_object().unwrap().iter().filter(|(_, section)| section.is_object()) {
+                    write_section(&root, "CN:500000001", name, section, "2026-01-01T00:00:00Z").unwrap();
+                }
+                enter(&root, first, &case["entered"][0]);
+                let saved = enter(&root, second, &case["entered"][1]);
+                let mut after = case["after"].clone();
+                after["source"] = json!("manual");
+                after["updated_at"] = saved["updated_at"].clone();
+                assert_eq!(saved, after, "{} (workbench: {first}, {second})", case["name"]);
+                assert_eq!(get_backpack_in(&root, key).unwrap()["ingredients"], after, "{}", case["name"]);
+                std::fs::remove_dir_all(root).unwrap();
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_edit_of_a_tab_and_of_ingredients_is_saved_as_one() {
+        let root = make_temp_root("backpack-edit-one");
+        let own = root.join("config/cuisine/CN/500000001.json");
+        std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+        let old = json!({ "schema_version": 1, "recipes": {}, "inventory": { "items": { "50130": [18] }, "source": "scan" } });
+        std::fs::write(&own, old.to_string()).unwrap();
+        // The old place of the ingredients cannot be cleared: that waits, and nothing else does.
+        let _held = crate::hold(&own);
+        let view = edit(&root, json!({ "planting": { "1": 4 }, "ingredients": { "41001": [1, 0, 2] } })).unwrap();
+        assert_eq!(view["sections"]["planting"]["items"], json!({ "1": 4 }));
+        assert_eq!(view["ingredients"]["items"], json!({ "41001": [1, 0, 2], "50130": [18] }));
+        let _too = crate::hold(&backpack_path(&root, "CN:500000001"));
+        let changes = json!({ "planting": { "1": 5 }, "ingredients": { "41001": null } });
+        assert_eq!(edit(&root, changes).unwrap_err(), "无法保存背包记录。");
+        assert_eq!(get_backpack_in(&root, Some("CN:500000001")).unwrap(), view);
+        drop((_held, _too));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn what_was_recorded_before_an_account_was_known_is_mentioned_and_left_alone() {
+        let root = make_temp_root("backpack-before-account");
+        assert_eq!(get_backpack_in(&root, Some("CN:500000001")).unwrap()["before_account"], false);
+        let entered = json!({ "planting": { "1": 4 } });
+        let view = edit_backpack_in(&root, "default", entered.as_object().unwrap()).unwrap();
+        assert_eq!(view["before_account"], false);
+        let path = backpack_path(&root, "default");
+        let kept = std::fs::read(&path).unwrap();
+        let view = get_backpack_in(&root, Some("CN:500000001")).unwrap();
+        assert_eq!((&view["sections"], &view["before_account"]), (&json!({}), &json!(true)));
+        let view = edit(&root, entered).unwrap();
+        assert_eq!(view["before_account"], true);
+        assert_eq!(std::fs::read(&path).unwrap(), kept);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_section_entered_by_hand_does_not_pass_for_a_scan() {
+        let root = make_temp_root("backpack-edit-first");
+        for bad in [
+            json!({ "elsewhere": { "1": 1 } }),
+            json!({ "planting": { "x": 1 } }),
+            json!({ "planting": { "1": -1 } }),
+            json!({ "planting": { "1": 1_000_000 } }),
+            json!({ "planting": [1] }),
+            json!({ "planting": { "1": 1 }, "ingredients": { "41001": 3 } }),
+        ] {
+            assert!(edit(&root, bad).is_err());
+        }
+        assert!(!backpack_path(&root, "CN:500000001").exists());
+        let view = edit(&root, json!({ "planting": { "1": 4 } })).unwrap();
+        assert_eq!(view["sections"]["planting"]["source"], "manual");
+        assert_eq!(view["sections"]["planting"]["items"], json!({ "1": 4 }));
+        let scan = json!({ "planting": { "items": { "2": 1 }, "unknown": 1 } });
+        let view = save(&root, scan).unwrap();
+        assert_eq!(view["sections"]["planting"]["source"], "scan");
+        assert_eq!(view["sections"]["planting"]["carried"], json!({ "1": 4 }));
+        // Nor do ingredients entered here, or the star levels of one that were left open.
+        let view = edit(&root, json!({ "ingredients": { "41001": [5, null, null] } })).unwrap();
+        assert_eq!(view["ingredients"]["items"], json!({ "41001": [5, 0, 0] }));
+        assert_eq!(view["ingredients"]["unread_levels"], json!({ "41001": [2, 3] }));
+        assert_eq!(view["ingredients"]["coverage"], "partial");
         std::fs::remove_dir_all(root).unwrap();
     }
 

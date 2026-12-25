@@ -4,11 +4,16 @@ import { invoke } from '@tauri-apps/api/core';
 import i18n from '@/i18n';
 import { loadLivingCatalogs, markCollected } from '@/utils/albumProgress';
 import { apiGet } from '@/utils/backendApi';
-import { BAG_SECTIONS, bagShelves, collectedInBag, countBag, type BagResults, type BagSectionId, type BagShelves } from '@/utils/bagLiving';
+import {
+  BAG_SECTIONS, bagEntry, bagShelves, collectedInBag, countBag, materialShelf, type BagResults, type BagSectionId, type BagShelves,
+} from '@/utils/bagLiving';
+import { starSlots } from '@/utils/cuisineInventory';
 import { loggers } from '@/utils/logger';
 import { isTauri } from '@/utils/paths';
 import { randomUUID } from '@/utils/randomUUID';
-import { fetchBackpack, saveBackpackScan, type BackpackView } from './backpackService';
+import { queueWrite } from './accountWrites';
+import { editBackpack, fetchBackpack, saveBackpackScan, type BackpackView } from './backpackService';
+import type { CuisineInventory, EnteredCounts } from './cuisineRecordService';
 import { watchJournal } from './hostClient';
 
 const INSTANCE_ID = 'maapetit-bag-scan';
@@ -26,7 +31,13 @@ interface BagState {
   stopping: boolean;
   sections: BagSectionId[];
   lines: string[];
+  /** shelves 和 ingredients 是哪个账号的；还没读到时为 null */
+  account: string | null;
   shelves: BagShelves;
+  /** 其中的食材，按星级分开的数量 */
+  ingredients: CuisineInventory | null;
+  /** 识别到账号以前记下的还单独留着，没有并进这个账号 */
+  beforeAccount: boolean;
   /** 存过的件数读不出来 */
   loadFailed: boolean;
 }
@@ -36,7 +47,10 @@ export const useBag = create<BagState>(() => ({
   stopping: false,
   sections: ['furniture'],
   lines: [],
+  account: null,
   shelves: {},
+  ingredients: null,
+  beforeAccount: false,
   loadFailed: false,
 }));
 
@@ -45,8 +59,8 @@ let unwatch: (() => void) | null = null;
 /** 读和存按发出的先后编号，只用最后发出的那次的结果 */
 let requests = 0;
 
-function show(request: number, { sections, ingredients }: BackpackView): void {
-  if (request === requests) useBag.setState({ shelves: bagShelves(sections, ingredients), loadFailed: false });
+function show(request: number, { selected_key: account, sections, ingredients, before_account: beforeAccount = false }: BackpackView): void {
+  if (request === requests) useBag.setState({ account, shelves: bagShelves(sections, ingredients), ingredients, beforeAccount, loadFailed: false });
 }
 
 /** 读出当前账号存过的件数；之后别处存了新的会自动重读 */
@@ -79,9 +93,40 @@ function readBagReport(session: string): Promise<BagReport | null> {
     : apiGet<BagReport | null>(`/bag-scan?session=${encodeURIComponent(session)}`);
 }
 
-/** 打开窗口时只选当前页面的那一类 */
-export function presetBagSection(section: BagSectionId): void {
-  if (!cancellation) useBag.setState({ sections: [section] });
+/**
+ * 手动改一种材料的数量，没有星级的只有一项；没改的星级是 null，整种拿掉和全填 0 一样。
+ * 记给页面上显示的那个账号，上一次改的写完再写这一次。没有存下时提示、重读，返回 false
+ */
+export async function setMaterialCount(id: string, counts: EnteredCounts): Promise<boolean> {
+  const { account, shelves } = useBag.getState();
+  const shelf = materialShelf(id);
+  // 食材的记录里没有「拿掉」，删了就分不清是没有还是没看过，所以写成 0
+  const change = shelf === 'ingredients' ? counts ?? Array<number>(starSlots(id)).fill(0) : counts?.[0] || null;
+  // 别的页签里也有时是同一份，那边以前数到的一起拿掉，不然拿掉以后又变回旧数
+  const elsewhere = BAG_SECTIONS.filter((key) => key !== shelf && bagEntry(shelves[key], id));
+  try {
+    if (account === null) throw new Error('还没有读到背包记录');
+    await queueWrite(account, async () => {
+      const request = ++requests;
+      const view = await editBackpack(account, {
+        [shelf]: { [id]: change },
+        ...Object.fromEntries(elsewhere.map((key) => [key, { [id]: null }])),
+      });
+      // 排队时换了账号的，不把页面换回去
+      if (useBag.getState().account === account) show(request, view);
+    });
+    return true;
+  } catch (error) {
+    loggers.app.warn('保存手动改的件数失败:', error);
+    void loadBagShelves();
+    notifyToast('error', i18n.t('bag.saveFailed'));
+    return false;
+  }
+}
+
+/** 打开窗口时只选当前页面的那几类 */
+export function presetBagSection(section: BagSectionId | readonly BagSectionId[]): void {
+  if (!cancellation) useBag.setState({ sections: typeof section === 'string' ? [section] : [...section] });
 }
 
 export function toggleBagSection(section: BagSectionId): void {

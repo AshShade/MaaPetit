@@ -39,6 +39,7 @@ vi.mock('@/services/hostClient', async (original) => ({
 }));
 vi.mock('@/components/handbook/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 
+import { FurnitureWorkbenchModal } from '@/components/FurnitureWorkbenchModal';
 import { LivingCard } from '@/components/living/LivingCard';
 import { LivingHandbook } from '@/components/living/LivingHandbook';
 import { LivingDetail } from '@/components/living/LivingDetail';
@@ -224,6 +225,19 @@ describe('the backpack on the creature page', () => {
     expect(pill()).toBe('bag.count(count=3)');
     await card('太阳鱼');
     expect(pill()).toBeUndefined();
+  });
+
+  it('offers the tabs with the materials on both furniture tabs that ask for them', async () => {
+    const trigger = () => elements().find((element) => element.getAttribute('data-testid') === 'bag-scan-trigger')!;
+    await render(React.createElement(FurnitureWorkbenchModal, { open: true, onClose: vi.fn(), variant: 'page' }));
+    const preset = async (tab: string) => {
+      await click(buttons().find((element) => element.getAttribute('role') === 'tab' && element.textContent.startsWith(tab))!);
+      await click(trigger());
+      return useBag.getState().sections;
+    };
+    expect(await preset('handbook.living.furnitureTab')).toEqual(['furniture']);
+    expect(await preset('materialStock.tab')).toEqual(['planting', 'creatures']);
+    expect(await preset('craftQueue.tab')).toEqual(['planting', 'creatures']);
   });
 
   it('offers all six tabs of the game, starting with the creatures', async () => {

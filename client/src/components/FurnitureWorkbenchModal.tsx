@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { furnitureCatalog } from '@/features/furniture/catalog';
 import { resumeCraftQueue } from '@/services/craftQueueService';
 import { useCraftQueueStore } from '@/stores/craftQueueStore';
+import { CRAFT_MATERIAL_TABS } from '@/utils/craftMaterials';
 import { CraftQueuePanel } from './living/CraftQueuePanel';
 import { LivingHandbook, type LivingPageProps } from './living/LivingHandbook';
+import { MaterialStockPanel } from './living/MaterialStockPanel';
 
 export function FurnitureWorkbenchModal(props: LivingPageProps) {
   const { t } = useTranslation();
@@ -22,8 +24,15 @@ export function FurnitureWorkbenchModal(props: LivingPageProps) {
       browseLabel={t('handbook.living.furnitureTab')}
       pillLabel={t('handbook.living.furniturePill')}
       extraTabs={[{
+        id: 'materials',
+        label: t('materialStock.tab'),
+        beforeWishlist: true,
+        bagSections: CRAFT_MATERIAL_TABS,
+        content: () => <MaterialStockPanel catalog={furnitureCatalog} />,
+      }, {
         id: 'craft',
         label: queued ? `${craftLabel} · ${queued}` : craftLabel,
+        bagSections: CRAFT_MATERIAL_TABS,
         content: (onOpen) => <CraftQueuePanel catalog={furnitureCatalog} onOpen={onOpen} />,
       }]}
     />

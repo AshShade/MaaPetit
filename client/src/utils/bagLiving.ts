@@ -7,7 +7,7 @@
 import type { CuisineInventory } from '@/services/cuisineRecordService';
 import type { BackpackScan, BackpackScans, BackpackSections, ScannedIngredients } from '@/services/backpackService';
 import { livingIdResolver, type BagCollection } from './albumProgress';
-import { stockLevels, starSlots, unresolvedStacks } from './cuisineInventory';
+import { knownCounts, stockLevels, starSlots, unresolvedStacks } from './cuisineInventory';
 import { getMaterialById, MATERIAL_PRICES } from './materialPrices';
 
 /** 游戏背包的六个页签，按游戏里的顺序；名字和 agent 的 next/l2/backpack.py 一致 */
@@ -38,6 +38,10 @@ export interface BagShelf {
   read?: Readonly<Record<string, number>>;
   /** 这次没看到、但不能断定用完了的物品：沿用之前的件数，`at` 是其中最早的扫描时间 */
   carried?: { at: number; counts: Readonly<Record<string, number | null>> };
+  /** 扫描后手动改过的物品 id → 改的时间，毫秒；没有件数的是手动拿掉的 */
+  edited?: Readonly<Record<string, number>>;
+  /** 从没扫描过，只有手动填的：没写到的不代表没有 */
+  manual?: true;
 }
 /** `ingredients` 是料理「库存」里的食材，不管哪个页签扫到的 */
 export type BagShelves = Partial<Record<BagSectionId | 'ingredients', BagShelf>>;
@@ -49,6 +53,8 @@ export interface BagEntry {
   read?: number;
   at: number;
   old: boolean;
+  /** 手动填的，不是扫描读到的 */
+  edited?: true;
 }
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
@@ -73,6 +79,11 @@ const materialTab = (category: string | undefined): MaterialTab => (CREATURE_CAT
 const INGREDIENT_TABS: ReadonlyMap<string, MaterialTab> = new Map(
   MATERIAL_PRICES.filter(({ cookingTags }) => cookingTags?.length).map(({ id, category }) => [String(id), materialTab(category)]),
 );
+
+/** 一种材料的数量记在背包的哪一份里 */
+export function materialShelf(id: string): MaterialTab | 'ingredients' {
+  return INGREDIENT_TABS.has(id) ? 'ingredients' : materialTab(getMaterialById(Number(id))?.category);
+}
 
 /** 一种食材在一个页签里的格子：读到的各星级数量，和没读全的格子 */
 interface Stock {
@@ -154,27 +165,32 @@ export function collectedInBag({ sections, ingredients }: { sections: BackpackSc
   return found.filter(([, ids]) => ids.length);
 }
 
-/** 食材库存换成和页签一样的样子：各星级加起来，有一格没读清就不知道总数 */
+/** 食材库存换成和页签一样的样子：各星级加起来，有一级不知道有几个就不知道总数 */
 function ingredientShelf(inventory: CuisineInventory): BagShelf {
   const counts: Record<string, number | null> = {};
   const read: Record<string, number> = {};
   const carried: Record<string, number> = {};
+  const edited: Record<string, number> = {};
+  const at = Date.parse(inventory.updated_at ?? '');
   for (const [id, levels] of stockLevels(inventory)) {
     const sum = levels.counts.reduce((total, count) => total + count, 0);
     const old = levels.carried.reduce((total, count) => total + count, 0);
-    if (levels.unknownStars || levels.unknown.some(Boolean)) {
+    const unsure = knownCounts(levels).includes(null);
+    if (levels.unknownStars || levels.unknown.some(Boolean) || (sum && unsure)) {
       counts[id] = null;
       if (sum) read[id] = sum;
     } else if (sum) counts[id] = sum;
     else if (old) carried[id] = old;
+    // 写着 0 的是手动清零的；没盘点过的星级也先写着 0，不算
+    else if (!unsure) edited[id] = at;
   }
-  const at = Date.parse(inventory.updated_at ?? '');
   return {
     at,
     unknown: unresolvedStacks(inventory).filter(({ material }) => !material).length,
     counts,
     ...(Object.keys(read).length ? { read } : {}),
     ...(Object.keys(carried).length ? { carried: { at: Date.parse(inventory.carried_at ?? '') || at, counts: carried } } : {}),
+    ...(Object.keys(edited).length ? { edited } : {}),
   };
 }
 
@@ -191,6 +207,10 @@ export function bagShelves(sections: BackpackSections, ingredients: CuisineInven
       ...(section.carried && section.carried_at
         ? { carried: { at: Date.parse(section.carried_at), counts: section.carried } }
         : {}),
+      ...(section.edited
+        ? { edited: Object.fromEntries(Object.entries(section.edited).map(([id, at]) => [id, Date.parse(at)])) }
+        : {}),
+      ...(section.source === 'manual' ? { manual: true } : {}),
     };
   }
   if (ingredients) shelves.ingredients = ingredientShelf(ingredients);
@@ -202,7 +222,10 @@ export function bagEntry(shelf: BagShelf | undefined, id: string): BagEntry | nu
   if (!shelf) return null;
   if (id in shelf.counts) {
     const read = shelf.read?.[id];
-    return { count: shelf.counts[id], ...(read === undefined ? {} : { read }), at: shelf.at, old: false };
+    const edited = shelf.edited?.[id];
+    return {
+      count: shelf.counts[id], ...(read === undefined ? {} : { read }), at: edited ?? shelf.at, old: false, ...(edited === undefined ? {} : { edited: true }),
+    };
   }
   if (shelf.carried && id in shelf.carried.counts) return { count: shelf.carried.counts[id], at: shelf.carried.at, old: true };
   return null;
@@ -225,13 +248,16 @@ export interface HeldCount {
 
 /**
  * 背包里现在有几件这种材料。说不准的有：没扫描过能看到它的页签，没看清，只有以前的旧数，
- * 或者那个页签有格子没认准、可能就是它
+ * 那个页签有格子没认准、可能就是它，或者材料表里没有它、不知道该在哪个页签
  */
 export function heldCount(shelves: BagShelves, id: string): HeldCount {
   const entry = findInBag(shelves, id);
   // 在背包里但没看清件数的，至少有一件
   if (entry && !entry.old) return { known: entry.count ?? entry.read ?? 1, possible: entry.count ?? Infinity };
-  const none = !entry && shelves[materialTab(getMaterialById(Number(id))?.category)]?.unknown === 0;
+  const material = getMaterialById(Number(id));
+  const shelf = material && shelves[materialTab(material.category)];
+  const takenOut = shelves[materialShelf(id)]?.edited?.[id] !== undefined;  // 手动拿掉的
+  const none = !entry && (takenOut || (shelf && !shelf.manual && !shelf.unknown));
   return { known: 0, possible: none ? 0 : Infinity };
 }
 

@@ -15,6 +15,7 @@ use serde_json::{json, Map, Value};
 
 use super::account_rules::{normalize_account_key, valid_account_key};
 use super::backpack::{backpack_dir, backpack_path, read_backpack, write_section, Backpack, INGREDIENTS};
+use super::backpack_counts::read_whole;
 use super::lock::lock_file;
 use maapetit_storage::{get_app_data_dir, read_json, write_atomic};
 
@@ -29,6 +30,8 @@ const SOURCES: [&str; 2] = ["manual", "scan"];
 const MAX_PROFICIENCY: u64 = 4;
 const MAX_MATERIALS: usize = 4096;
 const MAX_STARS: usize = 3;
+/// The tab of the backpack that shows every ingredient with star levels: only creatures have them.
+const STARRED_TAB: &str = "creatures";
 const MAX_COUNT: u64 = 999_999;
 /// Background rank of an ingredient stack: 0 white, 1 blue, 2 purple, 3 gold.
 const MAX_RANK: u64 = 3;
@@ -159,8 +162,8 @@ fn clean_unresolved(value: &Value) -> Option<Value> {
 /// (unknown, never zero); `"coverage": "partial"` when the scan did not cover the whole list,
 /// with `"carried"` (counts of the star levels it did not see, kept from before, same shape
 /// as `items`) and `"carried_at"`. Without them an inventory is complete and fully read, as
-/// every record before these fields. Unknown coverage values are refused; `carried` outside
-/// a partial inventory is dropped.
+/// every record before these fields. One that begins with a count entered by hand is partial
+/// too. Unknown coverage values are refused; `carried` outside a partial inventory is dropped.
 fn clean_inventory(value: &Value) -> Option<Value> {
     if value.is_null() {
         return Some(Value::Null);
@@ -194,7 +197,7 @@ fn clean_inventory(value: &Value) -> Option<Value> {
     };
     if partial {
         inventory["coverage"] = json!("partial");
-        // Picker surveys can cover only some levels of a material. The other
+        // Picker surveys and hand edits can cover only some levels of a material. The other
         // zeros are placeholders, not unreadable stacks from the full scanner.
         if let Some(unread) = value.get("unread_levels").filter(|v| !v.is_null()) {
             let levels = clean_counts(unread)?;
@@ -300,10 +303,115 @@ fn valid_counts(value: &Value) -> Option<Vec<u64>> {
         .collect()
 }
 
+/// Counts entered for one material: one without star levels, else one for each and at least one of
+/// them; `None` for a level that was not touched.
+fn entered_counts(value: &Value) -> Option<Vec<Option<u64>>> {
+    let levels = value
+        .as_array()
+        .filter(|levels| [1, MAX_STARS].contains(&levels.len()))?;
+    let levels: Option<Vec<Option<u64>>> = levels
+        .iter()
+        .map(|level| match level {
+            Value::Null => Some(None),
+            count => count.as_u64().filter(|n| *n <= MAX_COUNT).map(Some),
+        })
+        .collect();
+    levels.filter(|levels| levels.iter().any(Option::is_some))
+}
+
+/// Set what one of the tables by material id says about a material, or drop it. As in
+/// `clean_inventory` a table stays only while it says something, so that the reply to an edit
+/// matches the next read.
+fn set_entry(inventory: &mut Map<String, Value>, table: &str, id: &str, entry: Option<Value>) {
+    let mut entries = match inventory.remove(table) {
+        Some(Value::Object(entries)) => entries,
+        _ => Map::new(),
+    };
+    match entry {
+        Some(entry) => entries.insert(id.to_string(), entry),
+        None => entries.remove(id),
+    };
+    if !entries.is_empty() {
+        inventory.insert(table.into(), Value::Object(entries));
+    }
+}
+
+/// Enter the counts of one material, or take it out when there are none. What a scan carried over
+/// or could not read at an entered level goes with it; a level that was not touched stays what it
+/// was. `starred_seen`: the last scan of `STARRED_TAB` recognized every cell. `None` when the material
+/// is recorded with another number of levels.
+fn enter_counts(inventory: &mut Value, id: &str, entered: &[Option<u64>], starred_seen: bool) -> Option<()> {
+    let open: Vec<usize> = (1..=entered.len()).filter(|star| entered[star - 1].is_none()).collect();
+    let recorded = valid_counts(&inventory["items"][id]);
+    if !open.is_empty() && recorded.as_ref().is_some_and(|counts| counts.len() != entered.len()) {
+        return None;
+    }
+    let kept = |level: usize| recorded.as_ref().map_or(0, |counts| counts[level]);
+    let counts: Vec<u64> = entered
+        .iter()
+        .enumerate()
+        .map(|(level, count)| count.unwrap_or_else(|| kept(level)))
+        .collect();
+    // What the scan did not see is not there, unless there is an older count or an unread stack of it.
+    let mut unread_stacks = inventory["unresolved"].as_array().into_iter().flatten();
+    let gone = starred_seen
+        && inventory["carried"][id].is_null()
+        && !unread_stacks.any(|stack| stack["material"] == id);
+    // Otherwise nobody has looked for a material that an incomplete inventory does not have.
+    let unseen = recorded.is_none() && inventory["coverage"] == "partial" && !gone;
+    let before = inventory["unread_levels"][id].as_array();
+    let mut unread = open.clone();
+    unread.retain(|star| unseen || before.is_some_and(|before| before.contains(&json!(star))));
+    let mut older = valid_counts(&inventory["carried"][id]).unwrap_or_default();
+    for (level, count) in older.iter_mut().enumerate() {
+        if !open.contains(&(level + 1)) {
+            *count = 0;
+        }
+    }
+    let mut stacks = Vec::new();
+    for stack in inventory["unresolved"].as_array().into_iter().flatten() {
+        if stack["material"] != id {
+            stacks.push(stack.clone());
+            continue;
+        }
+        // One whose stars were not read may be at any level.
+        let stars = stack["stars"].as_u64().unwrap_or(0) as usize;
+        for star in open.iter().filter(|star| stars == 0 || stars == **star) {
+            let mut stack = stack.clone();
+            stack["stars"] = json!(star);
+            stacks.push(stack);
+        }
+    }
+
+    let inventory = inventory.as_object_mut()?;
+    set_entry(inventory, "unread_levels", id, (!unread.is_empty()).then(|| json!(unread)));
+    let carried = older.iter().any(|count| *count > 0).then(|| json!(older));
+    set_entry(inventory, "carried", id, carried);
+    if !inventory.contains_key("carried") {
+        inventory.remove("carried_at");
+    }
+    inventory.remove("unresolved");
+    if !stacks.is_empty() {
+        inventory.insert("unresolved".into(), json!(stacks));
+    }
+    let items = inventory.get_mut("items")?.as_object_mut()?;
+    match entered.is_empty() {
+        true => items.remove(id),
+        false => items.insert(id.to_string(), json!(counts)),
+    };
+    Some(())
+}
+
 /// Hand edits of single materials: `{"<material id>": [count per star] | null}`, where null
-/// removes the material. Other materials and the rest of the inventory entry stay as they
-/// are; the inventory's source becomes manual.
-fn edit_inventory_items(record: &mut Value, changes: &Value, stamp: &str) -> Result<(), String> {
+/// removes the material and a null in the place of a count is a star level that was not touched.
+/// Other materials and the rest of the inventory entry stay as they are; the inventory's source
+/// becomes manual. `starred_seen` is for `enter_counts`.
+fn edit_inventory_items(
+    record: &mut Value,
+    changes: &Value,
+    starred_seen: bool,
+    stamp: &str,
+) -> Result<(), String> {
     let changes = changes.as_object().ok_or("库存修改格式无效。")?;
     let mut edits = Vec::with_capacity(changes.len());
     for (id, change) in changes {
@@ -311,66 +419,26 @@ fn edit_inventory_items(record: &mut Value, changes: &Value, stamp: &str) -> Res
             return Err("材料编号无效。".into());
         }
         let counts = match change {
-            Value::Null => None,
-            counts => Some(valid_counts(counts).ok_or("库存数量无效。")?),
+            Value::Null => Vec::new(),
+            counts => entered_counts(counts).ok_or("库存数量无效。")?,
         };
-        edits.push((id.clone(), counts));
+        edits.push((id, counts));
     }
     if record["inventory"].is_null() {
-        record["inventory"] =
-            clean_inventory(&json!({ "items": {} })).ok_or("料理记录格式无效。")?;
+        // Nobody looked for the ingredients that are not entered.
+        record["inventory"] = clean_inventory(&json!({ "items": {}, "coverage": "partial" }))
+            .ok_or("料理记录格式无效。")?;
     }
-    let inventory = record["inventory"]
-        .as_object_mut()
-        .ok_or("料理记录格式无效。")?;
-    let items = inventory
-        .get_mut("items")
-        .and_then(Value::as_object_mut)
-        .ok_or("料理记录格式无效。")?;
-    let edited: BTreeSet<String> = edits.iter().map(|(id, _)| id.clone()).collect();
+    let inventory = &mut record["inventory"];
     for (id, counts) in edits {
-        match counts {
-            Some(counts) => items.insert(id, json!(counts)),
-            None => items.remove(&id),
-        };
+        enter_counts(inventory, id, &counts, starred_seen).ok_or("库存数量无效。")?;
     }
+    let items = inventory["items"].as_object().ok_or("料理记录格式无效。")?;
     if items.len() > MAX_MATERIALS {
         return Err("库存材料过多。".into());
     }
-    // A hand-entered count replaces what a partial scan carried over or could not read for it.
-    // As in clean_inventory, the fields stay only while they say something, so this reply
-    // matches the next read.
-    if let Some(carried) = inventory.get_mut("carried").and_then(Value::as_object_mut) {
-        carried.retain(|id, _| !edited.contains(id));
-        if carried.is_empty() {
-            inventory.remove("carried");
-            inventory.remove("carried_at");
-        }
-    }
-    if let Some(unread) = inventory
-        .get_mut("unread_levels")
-        .and_then(Value::as_object_mut)
-    {
-        unread.retain(|id, _| !edited.contains(id));
-        if unread.is_empty() {
-            inventory.remove("unread_levels");
-        }
-    }
-    if let Some(unresolved) = inventory
-        .get_mut("unresolved")
-        .and_then(Value::as_array_mut)
-    {
-        unresolved.retain(|stack| {
-            stack["material"]
-                .as_str()
-                .is_none_or(|id| !edited.contains(id))
-        });
-        if unresolved.is_empty() {
-            inventory.remove("unresolved");
-        }
-    }
-    inventory.insert("source".into(), json!("manual"));
-    inventory.insert("updated_at".into(), json!(stamp));
+    inventory["source"] = json!("manual");
+    inventory["updated_at"] = json!(stamp);
     Ok(())
 }
 
@@ -491,7 +559,7 @@ pub(crate) fn merge_scanned_ingredients(
             .map(|id| (id.to_string(), Value::Null))
             .collect();
         changes.extend(scan.items.clone());
-        edit_inventory_items(&mut record, &Value::Object(changes), stamp)?;
+        edit_inventory_items(&mut record, &Value::Object(changes), false, stamp)?;
         let inventory = &mut record["inventory"];
         if !aside.is_empty() {
             let before = inventory["carried_at"].as_str().map(str::to_string);
@@ -513,6 +581,21 @@ pub(crate) fn merge_scanned_ingredients(
     inventory["source"] = json!("scan");
     inventory["updated_at"] = json!(stamp);
     put_inventory(backpack, inventory)
+}
+
+/// Hand edits of single ingredients from another page than the cooking workbench, as for
+/// `edit_inventory_items`, in a backpack that is to be saved (`save_backpack`).
+pub(crate) fn edit_ingredients(
+    root: &Path,
+    selected: &str,
+    backpack: &mut Backpack,
+    changes: &Value,
+    stamp: &str,
+) -> Result<(), String> {
+    let own = read_record(&record_path(root, selected))?;
+    let (mut record, _) = with_ingredients(own, backpack)?;
+    edit_inventory_items(&mut record, changes, read_whole(backpack, STARRED_TAB), stamp)?;
+    put_inventory(backpack, &mut record["inventory"])
 }
 
 /// The ingredients of one account, or null when none were recorded.
@@ -645,10 +728,15 @@ fn read_record(path: &Path) -> Result<Value, String> {
     }))
 }
 
-/// Put the inventory into a backpack that is to be saved, the way the next read gives it. What that
-/// would refuse is refused here, so nothing is saved that cannot be read again.
+/// An inventory that is to be saved, the way the next read gives it. What that would refuse is refused
+/// here, so nothing is saved that cannot be read again.
+fn checked_inventory(inventory: &Value) -> Result<Value, String> {
+    clean_inventory(inventory).ok_or_else(|| "库存格式无效。".to_string())
+}
+
+/// Put the inventory into a backpack that is to be saved.
 fn put_inventory(backpack: &mut Backpack, inventory: &mut Value) -> Result<(), String> {
-    *inventory = clean_inventory(inventory).ok_or("库存格式无效。")?;
+    *inventory = checked_inventory(inventory)?;
     backpack.set(INGREDIENTS, inventory.clone());
     Ok(())
 }
@@ -804,7 +892,9 @@ pub(crate) fn update_cuisine_record_in(
     let (selected, active) = select_key(root, account_key)?;
     let _lock = lock_store(root)?;
 
-    let (mut record, moving) = load_record(root, &selected)?;
+    let own = read_record(&record_path(root, &selected))?;
+    let backpack = read_backpack(root, &selected)?;
+    let (mut record, moving) = with_ingredients(own, &backpack)?;
     let stamp = now();
     if let Some(level) = patch.get("cooking_level") {
         record["cooking_level"] = clean_level(level)?;
@@ -845,7 +935,7 @@ pub(crate) fn update_cuisine_record_in(
         record["collected"] = collected;
     }
     if let Some(changes) = patch.get("inventory_items") {
-        edit_inventory_items(&mut record, changes, &stamp)?;
+        edit_inventory_items(&mut record, changes, read_whole(&backpack, STARRED_TAB), &stamp)?;
     }
     if let Some(changes) = patch.get("collected_recipes") {
         edit_collected_recipes(&mut record, changes, &stamp)?;
@@ -853,6 +943,7 @@ pub(crate) fn update_cuisine_record_in(
     record["updated_at"] = json!(stamp);
     let is_inventory = |key: &String| key == "inventory" || key == "inventory_items";
     if moving || patch.keys().any(is_inventory) {
+        record["inventory"] = checked_inventory(&record["inventory"])?;
         write_section(root, &selected, INGREDIENTS, &record["inventory"], &stamp)?;
     }
     if !patch.keys().all(is_inventory) {
@@ -1110,6 +1201,8 @@ mod tests {
             json!({ "inventory_items": { "41001": [1, 2, 3, 4] } }),
             json!({ "inventory_items": { "41001": [-1] } }),
             json!({ "inventory_items": { "41001": [1_000_000] } }),
+            json!({ "inventory_items": { "41001": [null, null, null] } }),
+            json!({ "inventory_items": { "41001": [1, null] } }),
             json!({ "inventory_items": [] }),
         ] {
             assert!(
@@ -1122,6 +1215,39 @@ mod tests {
             kept["record"]["inventory"]["items"]["41001"],
             json!([3, 2, 1])
         );
+    }
+
+    #[test]
+    fn an_inventory_begun_by_hand_does_not_pass_for_a_complete_one() {
+        let root = temp_root("inventory-begun-by-hand");
+        let edit = |id: &str| json!({ "inventory_items": { id: [5] } });
+        // Nobody looked for the other ingredients: they are not known, rather than none.
+        let value = update_cuisine_record_in(&root, Some("CN:5"), &edit("50195")).unwrap();
+        assert_eq!(value["record"]["inventory"]["coverage"], "partial");
+        assert_round_trip(&root, "CN:5", &value);
+        // A scan of the whole list did look, and a number corrected afterwards takes nothing from it.
+        let scan = json!({ "inventory": { "items": { "50195": [4] }, "source": "scan" } });
+        update_cuisine_record_in(&root, Some("CN:5"), &scan).unwrap();
+        let value = update_cuisine_record_in(&root, Some("CN:5"), &edit("30161")).unwrap();
+        assert!(value["record"]["inventory"].get("coverage").is_none());
+    }
+
+    /// The client shows an edit before it is saved: `editInventoryItems` is tested with the same cases.
+    #[test]
+    fn a_hand_edit_changes_only_the_star_levels_entered() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../../../tests/fixtures/cooking/inventory_edits.json"
+        ))
+        .unwrap();
+        for case in cases {
+            let mut record = json!({ "inventory": clean_inventory(&case["before"]).unwrap() });
+            edit_inventory_items(&mut record, &case["changes"], false, "now").unwrap();
+            let mut after = case["after"].clone();
+            after["source"] = json!("manual");
+            after["updated_at"] = json!("now");
+            assert_eq!(record["inventory"], after, "{}", case["name"]);
+            assert_eq!(clean_inventory(&after), Some(after), "{}", case["name"]);
+        }
     }
 
     #[test]
@@ -1203,7 +1329,7 @@ mod tests {
         });
         let mut record = json!({ "inventory": clean_inventory(&inventory).unwrap() });
         assert_eq!(record["inventory"]["unread_levels"]["41002"], json!([2, 3]));
-        edit_inventory_items(&mut record, &json!({ "41002": [34, 0, 9] }), "now").unwrap();
+        edit_inventory_items(&mut record, &json!({ "41002": [34, 0, 9] }), false, "now").unwrap();
         assert!(record["inventory"].get("unread_levels").is_none());
         for invalid in [json!([1]), json!([0]), json!([2, 2]), json!([4])] {
             inventory["unread_levels"]["41002"] = invalid;

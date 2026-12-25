@@ -114,6 +114,8 @@ class DataTest(unittest.TestCase):
         self.assertEqual({key: self.names[key] for key in numbered}, self.furniture["materials"])
         unnumbered = {material for item in craftable for material in item["craft"] if not material.isdigit()}
         self.assertLess(len(unnumbered), 5, unnumbered)
+        # One that has an id by now is counted under it in the backpack: run sync_living_catalog.py again.
+        self.assertEqual(unnumbered & set(self.names.values()), set())
         self.assertFalse(any("craft" in item for item in self.clothing["items"]))
 
     def test_prices_say_where_and_in_what(self):

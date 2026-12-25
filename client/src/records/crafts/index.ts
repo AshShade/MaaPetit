@@ -1,1 +1,1 @@
-export { checkCrafts, shortBy } from './craftsFromStock';
+export { checkCrafts, craftsFromStock, shortBy } from './craftsFromStock';

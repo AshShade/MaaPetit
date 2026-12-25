@@ -11,13 +11,15 @@ interface NeighborReport extends ScanReport {
   account_certain?: boolean;
   /** 读到的友邻；认不准的喜好不在里面，记录里保持原样 */
   results?: NeighborsFound | null;
+  /** 看得出入住了没有的 */
+  settled?: Readonly<Record<string, boolean>> | null;
 }
 
 export const useNeighborScan = create<ScanProgress>(() => ({ busy: false, stopping: false, lines: [] }));
 
-async function keepFound({ account, account_certain: certain = false, results }: NeighborReport): Promise<void> {
+async function keepFound({ account, account_certain: certain = false, results, settled }: NeighborReport): Promise<void> {
   if (!account || !results) throw new Error(i18n.t('neighborScan.invalid'));
-  const saved = await updateNeighborRecord(account, { found: results, account_certain: certain }).catch((error: unknown) => {
+  const saved = await updateNeighborRecord(account, { found: results, ...(settled ? { settled } : {}), account_certain: certain }).catch((error: unknown) => {
     // 主机端存之前和记录比过，对不上（`neighbors.rs`）
     if (String(error).includes('NEIGHBOR_SCAN_MISMATCH')) throw new Error(i18n.t('neighborScan.mismatch'));
     loggers.app.warn('保存扫描到的喜好失败:', error);

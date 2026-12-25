@@ -360,6 +360,31 @@ def replace_inventory(key: str, items: Mapping[str, list[int]], *, root: Path | 
     return record
 
 
+def _forget_gifts(inventory: dict[str, Any], material: str, levels: Iterable[int], *, unread: bool) -> None:
+    """Drop what gifts took of the counts at these levels, which were read again since (``Gifts`` in ``backpack.rs``).
+
+    ``unread``: there still are stacks of the material whose number is not known. A gift whose note is broken is
+    dropped, as in the client."""
+    again = {max(level - 1, 0) for level in levels}
+    used, given = inventory.get("used"), inventory.get("given")
+    if isinstance(used, dict) and not unread:
+        used.pop(material, None)
+    if isinstance(given, dict) and isinstance(gifts := given.pop(material, None), dict):
+        left: dict[str, Any] = {}
+        for who, went in gifts.items():
+            if not isinstance(went, dict) or not isinstance(went.get("counts"), list):
+                continue
+            counts = [0 if index in again else count for index, count in enumerate(went["counts"])]
+            pieces = went.get("unread") if unread else 0
+            if pieces or any(counts):
+                left[who] = {"counts": counts, "unread": pieces}
+        if left:
+            given[material] = left
+    for name in ("used", "given"):
+        if inventory.get(name) == {}:
+            del inventory[name]
+
+
 def merge_inventory_levels(key: str, readings: Mapping[str, Mapping[int, int]], *, root: Path | None = None) -> None:
     """Refresh just the levels read in a cooking picker, without replacing a full scan.
 
@@ -418,6 +443,8 @@ def merge_inventory_levels(key: str, readings: Mapping[str, Mapping[int, int]], 
                     carried[material] = older
                 else:
                     carried.pop(material, None)
+            _forget_gifts(inventory, material, levels,
+                          unread=any(entry.get("material") == material for entry in pending))
         inventory["items"] = clean_inventory_items(items)
         if unread:
             inventory["unread_levels"] = unread

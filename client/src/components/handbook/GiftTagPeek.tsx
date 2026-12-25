@@ -3,9 +3,10 @@
  *
  * 和 RecipePeekCard 一样原地弹出，不销毁友邻手册上下文。清单来自 giftTagItems：
  * 本地图鉴能归类的直接列出；用到 BWIKI 玩家整理的，浮层里写明出处和「可能不全」。
- * 颜色标签按花色推测的花单独成组，标注「推测」。扫描过背包时，标出每样有几件，有的排在前面；服饰数的是友邻版。
+ * 颜色标签按花色推测的花单独成组，标注「推测」。无法赠送的家具与尚未确认的各成一组，列于末尾并淡化图标，与游戏内的送礼界面一致。
+ * 扫描过背包时，标出每样有几件，有的排在前面；服饰数的是友邻版。
  */
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
@@ -60,7 +61,7 @@ export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, m
   }, [open]);
   if (!tag || !list) return null;
   const inBag = new Map<string, BagEntry>();
-  for (const name of [...list.items, ...list.inferred]) {
+  for (const name of [...list.items, ...list.inferred, ...list.unsure, ...list.refused]) {
     const id = ids?.get(name);
     if (id === undefined) continue;
     // 服饰能送的是友邻版，和背包里自己穿的分开数
@@ -118,6 +119,14 @@ export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, m
                 <ItemGrid items={list.inferred} label={label} opener={opener} inBag={inBag} />
               </>
             )}
+            {(['unsure', 'refused'] as const).map((giving) => list[giving].length > 0 && (
+              <Fragment key={giving}>
+                <p className="text-xs font-semibold text-text-secondary" data-gift-tag-giving={giving}>
+                  {t(`handbook.giving.${giving}`)} · {t('handbook.itemCount', { count: list[giving].length })}
+                </p>
+                <ItemGrid items={list[giving]} label={label} opener={opener} inBag={inBag} faded />
+              </Fragment>
+            ))}
           </div>
         </div>
       </div>
@@ -125,9 +134,11 @@ export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, m
   );
 }
 
-function ItemGrid({ items, label, opener, inBag }: Pick<Props, 'label' | 'opener'> & {
+function ItemGrid({ items, label, opener, inBag, faded = false }: Pick<Props, 'label' | 'opener'> & {
   items: readonly string[];
   inBag: ReadonlyMap<string, BagEntry>;
+  /** 淡化图标 */
+  faded?: boolean;
 }) {
   const box = 'flex w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-bg-elevated px-2 py-1 text-left text-xs';
   const sorted = [...items.filter((item) => inBag.has(item)), ...items.filter((item) => !inBag.has(item))];
@@ -136,7 +147,7 @@ function ItemGrid({ items, label, opener, inBag }: Pick<Props, 'label' | 'opener
       {sorted.map((item) => {
         const content = (
           <>
-            <HandbookItemIcon name={item} size={24} />
+            <HandbookItemIcon name={item} size={24} className={faded ? 'opacity-40' : undefined} />
             <span className="min-w-0 flex-1 truncate" data-mp-tooltip={label(item)}>{label(item)}</span>
             <BagCount entry={inBag.get(item) ?? null} compact />
           </>

@@ -9,6 +9,7 @@ import {
 } from '@/utils/livingCatalog';
 import { bagEntry, type BagShelf } from '@/utils/bagLiving';
 import { handbookName } from '@/utils/handbook';
+import { furnitureGiving } from '@/utils/handbookGiftTags';
 import { neighbors } from '@/utils/handbookNeighbors';
 import { GIFT_REACTIONS } from '@/utils/neighborGifts';
 import { HandbookHero, HandbookLink, HandbookSection } from '../handbook/HandbookUI';
@@ -54,6 +55,7 @@ export function LivingDetail({ catalog, item, named, owned, bag, onToggle, onOpe
       neighbors: neighbors.filter((neighbor) => livingGiftReactions(catalog, item, neighbor.id).includes(reaction)),
     }))
     .filter((group) => group.neighbors.length > 0);
+  const giving = catalog.id === 'furniture' ? furnitureGiving(item) : 'can';
 
   return (
     <div key={id} className="space-y-4" data-living-detail={id}>
@@ -109,6 +111,11 @@ export function LivingDetail({ catalog, item, named, owned, bag, onToggle, onOpe
         </HandbookSection>
       )}
 
+      {giving !== 'can' && (
+        <HandbookSection title={t('handbook.living.neighbors')}>
+          <p className="text-sm" data-living-giving={giving}>{t(`handbook.giving.${giving}`)}</p>
+        </HandbookSection>
+      )}
       {reactions.length > 0 && (
         <HandbookSection title={t('handbook.living.neighbors')}>
           <dl className="space-y-2 text-sm">

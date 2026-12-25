@@ -1,8 +1,9 @@
 /**
- * 手头的材料够做几件家具，还差什么。只算不存，也不认识制作队列：别处要写「够做几件」，也来问这里，不另算一遍，
- * 同一份库存在哪个页面上都该是同一个答案。
+ * 手头的材料够做几件家具，还差什么。只算不存，也不认识制作队列和礼物推荐，它们都来问这里：别处要写「够做几件」，也来问这里，
+ * 不另算一遍，同一份库存在哪个页面上都该是同一个答案。
  */
 import { heldCount, type BagShelves, type HeldCount } from '@/utils/bagLiving';
+import type { LivingItem } from '@/utils/livingCatalog';
 
 /** 要做的一种家具 */
 export interface WantedCraft {
@@ -64,4 +65,14 @@ export function checkCrafts(wanted: Iterable<WantedCraft>, shelves: BagShelves):
     for (const [material, each] of Object.entries(craft)) needs.set(material, (needs.get(material) ?? 0) + each * count);
   }
   return { pieces: piecesOf(queue, held), needs: [...needs].map(([material, need]) => ({ material, need, have: held(material) })) };
+}
+
+/** 只做它一件，材料肯定够的家具 → 每种材料用几个。知不知道制作方法，背包里看不出来 */
+export function craftsFromStock(items: Iterable<LivingItem>, shelves: BagShelves): Map<LivingItem, ReadonlyMap<string, number>> {
+  const crafts = new Map<LivingItem, ReadonlyMap<string, number>>();
+  for (const item of items) {
+    const [id, craft] = [String(item.id), item.craft ?? {}];
+    if (checkCrafts([{ id, craft, count: 1 }], shelves).pieces.get(id)?.known) crafts.set(item, new Map(Object.entries(craft)));
+  }
+  return crafts;
 }

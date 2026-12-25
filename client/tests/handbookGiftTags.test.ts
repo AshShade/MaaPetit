@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { giftTagItems, giftTagSamples, giftTagWikiSource, isGiftable, limitedSizes, NEIGHBOR_SIZES } from '@/utils/handbookGiftTags';
+import { furnitureGiving, giftTagCount, giftTagItems, giftTagSamples, giftTagWikiSource, isGiftable, limitedSizes, NEIGHBOR_SIZES } from '@/utils/handbookGiftTags';
 import { neighbors } from '@/utils/handbookNeighbors';
 import { loadLivingEntries, type LivingEntries } from '@/utils/livingLookup';
 
@@ -15,7 +15,7 @@ describe('neighbor gift tag lists', () => {
     for (const gift of tagGifts) {
       const list = giftTagItems(gift.name, living, gift.neighborId);
       expect(list, gift.name).not.toBeNull();
-      // An outfit without a version for neighbors cannot be given, though the previews show some.
+      // The previews show some that cannot be given.
       const givable = (gift.preview ?? []).filter((name) => !living.has(name) || isGiftable(living.get(name)!, gift.neighborId));
       expect(list!.items, gift.name).toEqual(expect.arrayContaining(givable));
       expect(giftTagSamples(gift.preview, list).slice(0, givable.length), gift.name).toEqual(givable);
@@ -24,7 +24,7 @@ describe('neighbor gift tag lists', () => {
 
   it('shows a row of a long list, and no icons that nobody sees', () => {
     const list = giftTagItems('木制', living, 'manna')!;
-    expect(list.items.length).toBeGreaterThan(400);
+    expect(list.items.length).toBeGreaterThan(300);
     const samples = giftTagSamples([], list).length;
     expect(samples).toBeGreaterThanOrEqual(22); // as many as the widest row has room for
     expect(samples).toBeLessThan(30);
@@ -74,6 +74,33 @@ describe('neighbor gift tag lists', () => {
     expect(red('yunguo').filter((name) => !red('dorjelang').includes(name)).map((name) => living.get(name)!.item.kind)
       .every((kind) => kind === 'bottoms' || kind === 'footwear')).toBe(true);
     expect(red('dorjelang').length).toBeLessThan(red('yunguo').length);
+  });
+
+  it('knows which furniture cannot be given, and what nobody has seen', () => {
+    // As the gift page of the game shows it: grey ones cannot be picked.
+    const giving = (...names: string[]) => names.map((name) => furnitureGiving(living.get(name)!.item));
+    const refused = ['花野栖居浴缸', '花野栖居围栏', '公园拱桥', '简木斜坡', '星栖日纪念秋千', '银杏叶长椅', '红色复古邮筒', '粉兔懒人沙发', '硕果云云相片', '花栖礼盒雪橇'];
+    expect(giving(...refused)).toEqual(refused.map(() => 'refused'));
+    const taken = ['映央小圆桌', '手工图桌', '毛绒偶憩裁绒画', '鱼形沙包', '五角星灯柱', '趣味积木组', '红色饮料售货机'];
+    expect(giving(...taken)).toEqual(taken.map(() => 'can'));
+    expect(giving('大型寄售架', '夕阳流沙瓶')).toEqual(['unsure', 'unsure']);
+    // The rule leaves out nothing that a neighbor is known to love, like or dislike by name.
+    const named = neighbors.flatMap(({ gifts }) => Object.values(gifts).flat()).filter(({ kind, name }) => kind !== 'tag' && living.get(name)?.catalog.id === 'furniture');
+    expect(named.length).toBeGreaterThan(15);
+    expect(named.filter(({ name }) => giving(name)[0] !== 'can').map(({ name }) => name)).toEqual([]);
+  });
+
+  it('lists such furniture apart from the gifts, so that nobody thinks it was forgotten', () => {
+    const tubs = giftTagItems('浴缸', living, 'heyu')!;
+    expect(tubs).toMatchObject({ refused: ['花野栖居浴缸'], unsure: [] });
+    expect(tubs.items).not.toContain('花野栖居浴缸');
+    expect(giftTagCount(tubs)).toBe(tubs.items.length + 1);
+    expect(giftTagSamples(['花野栖居浴缸'], tubs)).not.toContain('花野栖居浴缸');
+    const white = giftTagItems('白色', living, 'heyu')!;
+    expect(new Set([...white.items, ...white.inferred, ...white.refused, ...white.unsure]).size).toBe(giftTagCount(white));
+    // Outfits nobody can be given are not listed at all.
+    for (const name of [...white.refused, ...white.unsure]) expect(living.get(name)!.catalog.id, name).toBe('furniture');
+    expect(giftTagItems('水生生物')).toMatchObject({ refused: [], unsure: [] });
   });
 
   it('has no list before the furniture and clothes are loaded, instead of one with what cannot be given', () => {

@@ -154,7 +154,7 @@ export const DEFAULT_LIVING_FILTERS: LivingFilters = {
   query: '', group: ANY, kind: ANY, set: ANY, way: ANY, color: ANY, style: ANY, quality: ANY, progress: 'all', neighborOnly: false, sortBy: 'default',
 };
 
-/** 这位友邻收到这件物品的反应：有对方的礼物标签，或者直接点了名。没有友邻版、或者没有对方型号的服饰不能送，没有反应 */
+/** 这位友邻收到这件物品的反应：有对方的礼物标签，或者直接点了名。无法赠送的没有反应 */
 export function livingGiftReactions(catalog: LivingCatalog, item: LivingItem, neighborId: string): GiftReaction[] {
   const entry = { catalog, item };
   if (!isGiftable(entry, neighborId)) return [];

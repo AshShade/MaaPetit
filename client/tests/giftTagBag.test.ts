@@ -22,7 +22,9 @@ import { loadBagItemIds } from '@/utils/bagItemIds';
 import type { BagShelves } from '@/utils/bagLiving';
 import { clothingCatalog } from '@/utils/clothingCatalog';
 import { furnitureCatalog } from '@/utils/furnitureCatalog';
-import { giftTagItems } from '@/utils/handbookGiftTags';
+import { giftTagCount, giftTagItems } from '@/utils/handbookGiftTags';
+import { loadBagItemIds as loadIds } from '@/utils/bagItemIds';
+import { giftItem } from '@/utils/handbookGiftItems';
 import { neighbors } from '@/utils/handbookNeighbors';
 import { loadLivingEntries, type LivingEntries } from '@/utils/livingLookup';
 import { neighborVersionId } from '@/utils/neighborVersion';
@@ -69,7 +71,7 @@ describe('the item list of a gift tag', () => {
       .filter((gift) => gift.kind === 'tag')
       .flatMap((gift) => {
         const list = giftTagItems(gift.name, living, 'manna');
-        return list ? [...list.items, ...list.inferred] : [];
+        return list ? [...list.items, ...list.inferred, ...list.refused, ...list.unsure] : [];
       }));
     expect(names.size).toBeGreaterThan(1500);
     expect([...names].filter((name) => !ids.has(name))).toEqual([]);
@@ -95,8 +97,23 @@ describe('the item list of a gift tag', () => {
     await open('白色', { furniture: shelf({ [bench]: 26 }), clothing: shelf({ [top]: 1, [neighborVersionId(shirt)]: 2 }), ingredients: shelf({ [white]: 51 }) });
     expect(rows().slice(0, 2)).toEqual(['布艺小方凳×26', '学院白衬衣×2']);
     expect(rows()[before.items.length]).toBe('白百合×51'); // the first of the flowers guessed by colour
-    expect(rows()).toHaveLength(before.items.length + before.inferred.length);
+    expect(rows()).toHaveLength(giftTagCount(before));
     expect(rows().filter((row) => row.includes('×'))).toHaveLength(3);
+  });
+
+  it('puts the furniture that cannot be given last, and says so, with what is in the backpack', async () => {
+    const ids = await loadBagItemIds();
+    const list = giftTagItems('木制', living, 'manna')!;
+    const [bench, own] = ['银杏叶长椅', list.unsure[0]];
+    await open('木制', { furniture: shelf({ [ids.get(bench)!]: 3, [ids.get(own)!]: 1 }) });
+    const headings = elements().filter((element) => element.getAttribute('data-gift-tag-giving') !== null).map((element) => element.textContent);
+    expect(headings).toEqual([`handbook.giving.unsure · handbook.itemCount(count=${list.unsure.length})`, `handbook.giving.refused · handbook.itemCount(count=${list.refused.length})`]);
+    const [first, second] = [list.items.length + list.inferred.length, list.items.length + list.inferred.length + list.unsure.length];
+    expect([rows()[first], rows()[second]]).toEqual([`${own}×1`, `${bench}×3`]);
+    expect(rows()).toHaveLength(giftTagCount(list));
+    // Nothing of the kind among creatures.
+    await open('水生生物', {});
+    expect(attribute('data-gift-tag-giving')).toBeUndefined();
   });
 
   it('says when a number was not read or is an earlier one', async () => {
@@ -113,6 +130,10 @@ describe('the item list of a gift tag', () => {
     await open('水生生物', {});
     expect(rows()).toEqual([...giftTagItems('水生生物')!.items]);
   });
+});
+
+it('counts the bamboo that is cut, which neighbors take, not the plant of the same name', async () => {
+  expect((await loadIds()).get('竹子')).toBe(giftItem('竹子')!.id);
 });
 
 it('takes nothing else for something of the same name: only the bamboo shares one', async () => {

@@ -35,11 +35,11 @@ export interface BagShelf {
   unknown: number;
   /** 物品 id → 件数；null 是在背包里但没看清数量 */
   counts: Readonly<Record<string, number | null>>;
-  /** 一共几件说不准的（counts 里是 null），其中数到了几件；一件也没数到的不写 */
+  /** 一共几件说不准的（counts 里是 null），现在肯定还有几件；没写的至少有一件 */
   read?: Readonly<Record<string, number>>;
   /** 这次没看到、但不能断定用完了的物品：沿用之前的件数，`at` 是其中最早的扫描时间 */
   carried?: { at: number; counts: Readonly<Record<string, number | null>> };
-  /** 扫描后手动改过的物品 id → 改的时间，毫秒；没有件数的是手动拿掉的 */
+  /** 扫描后手动改过或送出过的物品 id → 改的时间，毫秒；没有件数的是拿掉或送完了的 */
   edited?: Readonly<Record<string, number>>;
   /** 从没扫描过，只有手动填的：没写到的不代表没有 */
   manual?: true;
@@ -50,7 +50,7 @@ export type BagShelves = Partial<Record<BagSectionId | 'ingredients', BagShelf>>
 /** 一件物品的件数和它是什么时候读到的；`old` 是沿用的旧数 */
 export interface BagEntry {
   count: number | null;
-  /** 一共几件说不准时，其中数到了几件；一件也没数到的不写 */
+  /** 一共几件说不准时，肯定还有几件；没写的至少有一件 */
   read?: number;
   at: number;
   old: boolean;
@@ -181,7 +181,8 @@ function ingredientShelf(inventory: CuisineInventory): BagShelf {
     const unsure = knownCounts(levels).includes(null);
     if (levels.unknownStars || levels.unknown.some(Boolean) || (sum && unsure)) {
       counts[id] = null;
-      if (sum) read[id] = sum;
+      // 一件也没数到的至少有一件，送出去以后就说不准了
+      if (sum || inventory.used?.[id]) read[id] = sum;
     } else if (sum) counts[id] = sum;
     else if (old) carried[id] = old;
     // 写着 0 的是手动清零的；没盘点过的星级也先写着 0，不算
@@ -207,6 +208,8 @@ export function bagShelves(sections: BackpackSections, ingredients: CuisineInven
       at: Date.parse(section.updated_at),
       unknown: section.unknown,
       counts: section.items,
+      // 没看清件数的至少有一件，送出去以后就说不准了
+      ...(section.used ? { read: Object.fromEntries(Object.keys(section.used).map((id) => [id, 0])) } : {}),
       ...(section.carried && section.carried_at
         ? { carried: { at: Date.parse(section.carried_at), counts: section.carried } }
         : {}),
@@ -255,7 +258,7 @@ export interface HeldCount {
  */
 export function heldCount(shelves: BagShelves, id: string): HeldCount {
   const entry = findInBag(shelves, id);
-  // 在背包里但没看清件数的，至少有一件
+  // 在背包里但没看清件数的，至少有一件，除非送出去过
   if (entry && !entry.old) return { known: entry.count ?? entry.read ?? 1, possible: entry.count ?? Infinity };
   const material = getMaterialById(Number(id));
   const shelf = material && shelves[materialTab(material.category)];

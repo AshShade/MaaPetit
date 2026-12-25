@@ -139,7 +139,7 @@ fn neighbors(key: Option<&str>) -> Reply {
 
 fn change_neighbors(key: &str) -> Reply {
     let changes = map(json!({ "found": { "heyu": { "like": { "#白色": true } } } }));
-    wait(update_account_record(|| {}, AccountRecord::Neighbors, key.to_string(), changes))
+    wait(update_account_record(|_| {}, AccountRecord::Neighbors, key.to_string(), changes))
 }
 
 fn change_groups() -> Reply {

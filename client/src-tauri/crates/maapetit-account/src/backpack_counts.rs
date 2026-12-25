@@ -7,9 +7,12 @@
 //! be one of them: it keeps its earlier number under `"carried"`, with `"carried_at"` for the
 //! oldest of them. Without such cells it is gone.
 //!
-//! `"edited"` has the time of each number entered by hand since the scan; without a number, the
-//! item was taken out by hand. The next scan of the section replaces them. A section that was
-//! never scanned has the source `"manual"`: it says nothing about the items it does not name.
+//! `"edited"` has the time of each number changed since the scan, by hand or by a gift; without a
+//! number, the item is not there any more. The next scan of the section replaces them. A section that
+//! was never scanned has the source `"manual"`: it says nothing about the items it does not name.
+//!
+//! `"given"` and `"used"` are what gifts took (`Gifts`). An item whose number could not be read stays
+//! null after a gift, and has the piece that went under `"used"`.
 //!
 //! The ingredients a scan sees are not in these sections: each has one count, with its star levels,
 //! in the inventory that the stove scan fills too (`cuisine`).
@@ -19,17 +22,16 @@ use serde_json::{json, Map, Value};
 
 use super::account_files::now;
 use super::account_rules::select_key;
-use super::backpack::{read_backpack, Backpack, INGREDIENTS};
+use super::backpack::{read_backpack, Backpack, Gifts, INGREDIENTS, MAX_COUNT};
 use super::cuisine::{
-    edit_ingredients, lock_store, merge_scanned_ingredients, read_ingredients, save_backpack, valid_material_id,
-    ScannedIngredients,
+    edit_ingredients, give_ingredients, lock_store, merge_scanned_ingredients, read_ingredients,
+    return_ingredients, save_backpack, save_backpack_with, valid_material_id, ScannedIngredients,
 };
 use maapetit_storage::get_app_data_dir;
 
 /// The sections counted this way, one per tab of the backpack.
 const SECTIONS: [&str; 6] = ["consumables", "planting", "creatures", "clothing", "furniture", "others"];
 const MAX_ITEMS: usize = 4096;
-const MAX_COUNT: u64 = 999_999;
 
 /// `{"<id>": n | null}`. `None` when an id or a number is invalid.
 fn clean_items(value: &Value) -> Option<Map<String, Value>> {
@@ -66,6 +68,7 @@ fn clean_section(value: &Value) -> Option<Value> {
         section["carried"] = json!(clean_items(carried)?);
         section["carried_at"] = json!(value["carried_at"].as_str()?);
     }
+    Gifts::of(value).write(&mut section);
     Some(section)
 }
 
@@ -172,6 +175,21 @@ fn save_backpack_scan_in(
     response(root, &selected, active.as_deref())
 }
 
+/// Set the number of one item, where 0 takes it out.
+fn set_count(section: &mut Value, id: &str, count: u64, stamp: &str) {
+    if count > 0 {
+        section["items"][id] = json!(count);
+    } else if let Some(items) = section["items"].as_object_mut() {
+        items.remove(id);
+    }
+    section["edited"][id] = json!(stamp);
+}
+
+/// A section that is to be saved, refused when it could not be read again.
+fn checked_section(section: &Value) -> Result<Value, String> {
+    clean_section(section).ok_or_else(|| "背包里的物品过多。".into())
+}
+
 /// A section with the numbers of single items entered by hand, `{"<id>": n | null}`, where null
 /// and 0 take the item out. The others stay as they are.
 fn edit_section(previous: Option<Value>, changes: &Value, stamp: &str) -> Result<Value, String> {
@@ -181,28 +199,26 @@ fn edit_section(previous: Option<Value>, changes: &Value, stamp: &str) -> Result
     if section["edited"].is_null() {
         section["edited"] = json!({});
     }
+    let mut gifts = Gifts::of(&section);
     for (id, count) in changes.as_object().ok_or("背包修改格式无效。")? {
         let count = count.as_u64().or(count.is_null().then_some(0));
         let count = count.filter(|n| *n <= MAX_COUNT && valid_material_id(id));
         let count = count.ok_or("背包修改格式无效。")?;
-        if count > 0 {
-            section["items"][id] = json!(count);
-        } else if let Some(items) = section["items"].as_object_mut() {
-            items.remove(id);
-        }
-        section["edited"][id] = json!(stamp);
+        set_count(&mut section, id, count, stamp);
+        gifts.recount(id, |_| true, false);
         // Entered by hand, it replaces what a scan carried over.
         if let Some(carried) = section["carried"].as_object_mut() {
             carried.remove(id);
         }
     }
+    gifts.write(&mut section);
     if section["carried"].as_object().is_none_or(Map::is_empty) {
         if let Some(fields) = section.as_object_mut() {
             fields.remove("carried");
             fields.remove("carried_at");
         }
     }
-    clean_section(&section).ok_or_else(|| "背包里的物品过多。".into())
+    checked_section(&section)
 }
 
 /// Change the numbers of single items by hand: `{"<section>": {"<id>": n | null}}`, and under
@@ -229,6 +245,104 @@ fn edit_backpack_in(
     }
     save_backpack(root, &selected, &backpack, &stamp)?;
     response(root, &selected, active.as_deref())
+}
+
+/// Change every counted section by what a gift takes or brings back.
+fn exchange(
+    backpack: &mut Backpack,
+    mut change: impl FnMut(&mut Value, &mut Gifts),
+) -> Result<(), String> {
+    for name in SECTIONS {
+        let Some(before) = backpack.sections.get(name).and_then(clean_section) else {
+            continue;
+        };
+        let (mut section, mut gifts) = (before.clone(), Gifts::of(&before));
+        change(&mut section, &mut gifts);
+        gifts.write(&mut section);
+        if section != before {
+            backpack.set(name, checked_section(&section)?);
+        }
+    }
+    Ok(())
+}
+
+/// What is taken out of one account's backpack for something that another record notes, as for a gift,
+/// and what comes back when that is undone. All of it is worked out in memory, and `finish` saves it
+/// together with that record. The backpack is not read before something is taken or put back, so one that
+/// cannot be is in the way of nothing else. The caller holds the store lock.
+///
+/// What went is noted in the backpack (`Gifts`), under the neighbor it went to. The other record only has to
+/// know whether anything did.
+pub(crate) struct Exchange<'a> {
+    root: &'a Path,
+    key: &'a str,
+    stamp: &'a str,
+    backpack: Option<Backpack>,
+}
+
+impl<'a> Exchange<'a> {
+    pub(crate) fn with(root: &'a Path, key: &'a str, stamp: &'a str) -> Self {
+        Self { root, key, stamp, backpack: None }
+    }
+
+    fn backpack(&mut self) -> Result<&mut Backpack, String> {
+        match &mut self.backpack {
+            Some(backpack) => Ok(backpack),
+            closed => Ok(closed.insert(read_backpack(self.root, self.key)?)),
+        }
+    }
+
+    /// Take these out for a gift to `who`, `{"<id>": n}`, as far as there are any: never more than was counted,
+    /// and what was not counted only of an item that was seen without its number. What two tabs show is one
+    /// stock and goes out of both. Returns whether anything went. The gift before this one stays given.
+    pub(crate) fn take(&mut self, who: &str, wanted: &Map<String, Value>) -> Result<bool, String> {
+        let (root, key, stamp) = (self.root, self.key, self.stamp);
+        let backpack = self.backpack()?;
+        let mut taken = false;
+        exchange(backpack, |section, gifts| {
+            gifts.settle(who);
+            for (id, n) in wanted {
+                let Some((held, n)) = section["items"].get(id).cloned().zip(n.as_u64()) else {
+                    continue;
+                };
+                let mut counts: Vec<u64> = held.as_u64().into_iter().collect();
+                if gifts.take(who, id, &mut counts, held.is_null(), n) {
+                    taken = true;
+                    for count in counts {
+                        set_count(section, id, count, stamp);
+                    }
+                }
+            }
+        })?;
+        Ok(give_ingredients(root, key, backpack, who, wanted)? || taken)
+    }
+
+    /// Put back what the last gift to `who` took, but for what was counted again since.
+    pub(crate) fn put_back(&mut self, who: &str) -> Result<(), String> {
+        let stamp = self.stamp;
+        let backpack = self.backpack()?;
+        exchange(backpack, |section, gifts| {
+            for (id, counts) in gifts.undo(who) {
+                for n in counts.into_iter().filter(|n| *n > 0) {
+                    let have = section["items"][&id].as_u64().unwrap_or(0);
+                    set_count(section, &id, (have + n).min(MAX_COUNT), stamp);
+                }
+            }
+        })?;
+        return_ingredients(backpack, who)
+    }
+
+    /// Save the backpack and what `note` writes, both or neither. Returns whether the backpack changed.
+    pub(crate) fn finish(
+        self,
+        note: impl FnOnce() -> Result<(), String>,
+    ) -> Result<bool, String> {
+        let Some(backpack) = self.backpack else {
+            return note().map(|()| false);
+        };
+        save_backpack_with(self.root, self.key, &backpack, self.stamp, note)?;
+        Ok(!backpack.changed().is_empty())
+    }
 }
 
 /// The counted sections of one account's backpack and its ingredients (the current account without
@@ -795,6 +909,199 @@ mod tests {
         assert_eq!(view["ingredients"]["items"], json!({ "41001": [5, 0, 0] }));
         assert_eq!(view["ingredients"]["unread_levels"], json!({ "41001": [2, 3] }));
         assert_eq!(view["ingredients"]["coverage"], "partial");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// One change by gifts, at that time.
+    fn exchange(root: &Path, at: &str, change: impl FnOnce(&mut Exchange)) -> bool {
+        let mut exchange = Exchange::with(root, "CN:500000001", at);
+        change(&mut exchange);
+        exchange.finish(|| Ok(())).unwrap()
+    }
+
+    #[test]
+    fn a_backpack_is_as_it_was_when_what_happened_to_it_is_not_noted() {
+        let root = make_temp_root("backpack-not-noted");
+        let path = backpack_path(&root, "CN:500000001");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let stored = || std::fs::read_to_string(&path).unwrap();
+        let items = || read_backpack(&root, "CN:500000001").unwrap().sections["planting"]["items"].clone();
+        let not_noted = |mut exchange: Exchange, change: &dyn Fn(&mut Exchange), during: Value| {
+            let before = stored();
+            change(&mut exchange);
+            assert_eq!(stored(), before, "nothing is saved until it is noted");
+            let noted = exchange.finish(|| {
+                assert_eq!(items(), during);
+                Err("disk full".into())
+            });
+            assert_eq!((noted, stored()), (Err("disk full".into()), before));
+        };
+        // As the agent writes it, which is not how it is written here.
+        let text = r#"{"schema_version": 1, "sections": {"planting": {"items": {"1": 3}, "unknown": 0, "updated_at": "2026-01-01T00:00:00Z"}}, "updated_at": null}"#;
+        std::fs::write(&path, text).unwrap();
+        let (gift, undone) = ("2026-02-02T00:00:00Z", "2026-03-03T00:00:00Z");
+        let at = |stamp| Exchange::with(&root, "CN:500000001", stamp);
+        let wanted = Map::from_iter([("1".to_string(), json!(2))]);
+        let take = |exchange: &mut Exchange| assert!(exchange.take("yunguo", &wanted).unwrap());
+        let put_back = |exchange: &mut Exchange| exchange.put_back("yunguo").unwrap();
+        not_noted(at(gift), &take, json!({ "1": 1 }));
+        assert!(exchange(&root, gift, take));
+        not_noted(at(undone), &put_back, json!({ "1": 3 }));
+        assert!(exchange(&root, undone, put_back));
+        assert_eq!(items(), json!({ "1": 3 }));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Note a gift to that neighbor, or undo the last one with null. Returns whether the backpack changed.
+    fn give(root: &Path, who: &str, gift: Value) -> bool {
+        let changes = json!({ "sent": { who: gift } });
+        crate::neighbors::update_in(root, "CN:500000001", changes.as_object().unwrap()).unwrap().1
+    }
+
+    fn gift(day: &str, uses: Value) -> Value {
+        json!({ "day": day, "gift": null, "uses": uses })
+    }
+
+    const TODAY: &str = "2026-12-24";
+
+    /// Both have two things: the first is given away, the second has nothing to do with that.
+    fn scan_both(root: &Path, planted: Value, fish: u64) {
+        let planting = json!({ "planting": { "items": { "1": planted, "2": 2 }, "unknown": 0 } });
+        let found = json!({ "items": { "41001": [fish, 0, 3], "50130": [4] }, "gone": [], "doubtful": [], "unresolved": [], "full": false });
+        save_backpack_scan_in(root, "CN:500000001", planting.as_object().unwrap(), Some(&found)).unwrap();
+    }
+
+    fn stored(root: &Path, name: &str) -> Value {
+        read_backpack(root, "CN:500000001").unwrap().sections[name].clone()
+    }
+
+    /// How many there are of the first one, on the tab and with one star.
+    fn first(root: &Path) -> (Value, Value) {
+        (stored(root, "planting")["items"]["1"].clone(), stored(root, INGREDIENTS)["items"]["41001"][0].clone())
+    }
+
+    /// All of this takes less than a second, which is as exact as the times in the file are.
+    #[test]
+    fn a_gift_comes_back_unless_the_thing_itself_was_counted_again() {
+        let later = |root: &Path| ["planting", INGREDIENTS].iter().for_each(|name| date(root, name, "2999-01-01T00:00:00Z"));
+        type Happened<'a> = &'a dyn Fn(&Path);
+        let since: [(&str, Happened, (u64, u64)); 7] = [
+            ("nothing happened", &|_| (), (5, 6)),
+            ("another thing entered", &|root| { edit(root, json!({ "planting": { "2": 7 }, "ingredients": { "50130": [8] } })).unwrap(); later(root) }, (5, 6)),
+            ("scanned", &|root| scan_both(root, json!(4), 5), (4, 5)),
+            ("scanned later", &|root| { scan_both(root, json!(4), 5); later(root) }, (4, 5)),
+            ("entered by hand", &|root| drop(edit(root, json!({ "planting": { "1": 7 }, "ingredients": { "41001": [8, null, null] } }))), (7, 8)),
+            ("another star level entered", &|root| { edit(root, json!({ "ingredients": { "41001": [null, 8, null] } })).unwrap(); later(root) }, (5, 6)),
+            ("another tab scanned", &|root| drop(save(root, json!({ "furniture": { "items": { "1101": 3 }, "unknown": 0 } }))), (5, 6)),
+        ];
+        for (what, happened, (planted, fish)) in since {
+            let root = make_temp_root("backpack-since");
+            scan_both(&root, json!(5), 6);
+            assert!(give(&root, "yunguo", gift(TODAY, json!({ "1": 1, "41001": 1 }))), "{what}");
+            assert_eq!(first(&root), (json!(4), json!(5)), "{what}");
+            happened(&root);
+            give(&root, "yunguo", Value::Null);
+            assert_eq!(first(&root), (json!(planted), json!(fish)), "{what}");
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn undoing_a_gift_brings_back_what_that_one_took() {
+        let root = make_temp_root("backpack-two-gifts");
+        let both = json!({ "1": 1, "41001": 1 });
+        scan_both(&root, json!(5), 6);
+        give(&root, "isaki", gift(TODAY, both.clone()));
+        scan_both(&root, json!(5), 6);
+        give(&root, "yunguo", gift(TODAY, both.clone()));
+        // The later gift was taken from the same things, which says nothing about the earlier one.
+        assert!(!give(&root, "isaki", Value::Null));
+        assert_eq!(first(&root), (json!(4), json!(5)));
+        assert!(give(&root, "yunguo", Value::Null));
+        assert_eq!(first(&root), (json!(5), json!(6)));
+        // What the same neighbor got the day before stays given, whether the next gift is the same thing or not.
+        give(&root, "yunguo", gift("2026-12-23", both));
+        give(&root, "yunguo", gift(TODAY, json!({ "41001": 1 })));
+        assert_eq!(first(&root), (json!(4), json!(4)));
+        give(&root, "yunguo", Value::Null);
+        assert_eq!(first(&root), (json!(4), json!(5)));
+        assert!(["planting", INGREDIENTS].iter().all(|name| stored(&root, name).get("given").is_none()));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn what_was_given_of_an_unknown_number_is_remembered_until_it_is_counted() {
+        let root = make_temp_root("backpack-given-unknown");
+        let stack = |id: &str, stars: u64| json!({ "rank": 1, "stars": stars, "count": null, "material": id });
+        let scan = || {
+            let creatures = json!({ "creatures": { "items": { "1": null }, "unknown": 0 } });
+            let found = json!({ "items": { "50130": [1] }, "gone": [], "doubtful": [], "unresolved": [stack("50130", 0), stack("41001", 2)], "full": true });
+            save_backpack_scan_in(&root, "CN:500000001", creatures.as_object().unwrap(), Some(&found)).unwrap();
+        };
+        let used = || (stored(&root, "creatures")["used"].clone(), stored(&root, INGREDIENTS)["used"].clone());
+        scan();
+        let (tab, inventory) = (stored(&root, "creatures"), stored(&root, INGREDIENTS));
+        assert!(give(&root, "isaki", gift(TODAY, json!({ "1": 1, "50130": 1 }))));
+        // One of the mushrooms was counted, and that one went first.
+        assert_eq!(used(), (json!({ "1": 1 }), Value::Null));
+        give(&root, "yunguo", gift(TODAY, json!({ "1": 1, "50130": 1, "41001": 1 })));
+        assert_eq!(used(), (json!({ "1": 2 }), json!({ "50130": 1, "41001": 1 })));
+        // The numbers are as unknown as before.
+        assert_eq!(stored(&root, "creatures")["items"], json!({ "1": null }));
+        assert_eq!(stored(&root, INGREDIENTS)["unresolved"], inventory["unresolved"]);
+        assert_eq!(get_backpack_in(&root, Some("CN:500000001")).unwrap()["sections"]["creatures"]["used"], json!({ "1": 2 }));
+        give(&root, "isaki", Value::Null);
+        assert_eq!(used(), (json!({ "1": 1 }), json!({ "50130": 1, "41001": 1 })));
+        give(&root, "yunguo", Value::Null);
+        assert_eq!((stored(&root, "creatures"), stored(&root, INGREDIENTS)), (tab.clone(), inventory.clone()));
+        // Given on another day, it stays used up when the next gift is undone.
+        give(&root, "yunguo", gift("2026-12-23", json!({ "1": 1 })));
+        give(&root, "yunguo", gift(TODAY, json!({ "1": 1, "41001": 1 })));
+        give(&root, "yunguo", Value::Null);
+        assert_eq!(used(), (json!({ "1": 1 }), Value::Null));
+        // Counted again, whatever is there is there.
+        give(&root, "yunguo", gift(TODAY, json!({ "1": 1, "41001": 1 })));
+        scan();
+        assert_eq!(used(), (Value::Null, Value::Null));
+        assert!(!give(&root, "yunguo", Value::Null));
+        give(&root, "yunguo", gift(TODAY, json!({ "1": 1, "41001": 1 })));
+        edit(&root, json!({ "creatures": { "1": 3 }, "ingredients": { "41001": [null, 2, null] } })).unwrap();
+        assert_eq!(used(), (Value::Null, Value::Null));
+        assert!(!give(&root, "yunguo", Value::Null));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_doubtful_scan_leaves_nothing_a_gift_could_come_back_to() {
+        let root = make_temp_root("backpack-given-doubtful");
+        scan_both(&root, json!(5), 6);
+        give(&root, "yunguo", gift(TODAY, json!({ "41001": 1 })));
+        save_ingredients(&root, json!({ "items": {}, "gone": [], "doubtful": ["41001"], "unresolved": [], "full": false })).unwrap();
+        // The cooking picker or a hand edit counts one star level of it.
+        let entered = edit(&root, json!({ "ingredients": { "41001": [null, 2, null] } })).unwrap()["ingredients"].clone();
+        assert_eq!((&entered["items"]["41001"], &entered["unread_levels"]["41001"]), (&json!([0, 2, 0]), &json!([1, 3])));
+        assert!(!give(&root, "yunguo", Value::Null));
+        assert_eq!(stored(&root, INGREDIENTS), entered);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_does_not_say_what_gifts_took_keeps_its_counts() {
+        let root = make_temp_root("backpack-given-missing");
+        let went = |fields: Value| {
+            let mut planting = json!({ "items": { "1": 5 }, "unknown": 0, "source": "scan", "updated_at": "2026-01-01T00:00:00Z" });
+            planting.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+            write_section(&root, "CN:500000001", "planting", &planting, "2026-01-01T00:00:00Z").unwrap();
+        };
+        for fields in [json!({}), json!({ "given": { "1": 1 }, "used": 3 }), json!({ "given": { "1": { "yunguo": { "counts": [-1], "unread": 0 } } } })] {
+            went(json!({}));
+            give(&root, "yunguo", gift(TODAY, json!({ "1": 1 })));
+            went(fields.clone());
+            assert!(!give(&root, "yunguo", Value::Null), "{fields}");
+            let view = get_backpack_in(&root, Some("CN:500000001")).unwrap();
+            assert_eq!(view["sections"]["planting"]["items"], json!({ "1": 5 }), "{fields}");
+            assert!(view["sections"]["planting"].get("used").is_none(), "{fields}");
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 

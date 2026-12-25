@@ -29,7 +29,7 @@ vi.mock('@/utils/backendApi', () => ({
     }
     await host.onRead?.();
     const key = new URLSearchParams(path.split('?')[1]).get('accountKey') ?? host.shown;
-    return { account_key: key, accounts: [], found: Object.assign({}, ...host.saved.filter(([account]) => account === key).map(([, changes]) => (changes as { found: object }).found)) };
+    return { account_key: key, accounts: [], found: Object.assign({}, ...host.saved.filter(([account]) => account === key).map(([, changes]) => (changes as { found: object }).found)), settled: {}, sent: {} };
   },
   /** 账号没有确认的，和记录对不上就拒绝，和 `neighbors.rs` 的 `update_in` 一样 */
   apiPost: async (path: string, { accountKey, changes: { account_certain: certain = true, ...changes } }: { accountKey: string; changes: { account_certain?: boolean; found: Found } }) => {
@@ -41,7 +41,7 @@ vi.mock('@/utils/backendApi', () => ({
       throw new Error('API POST /account-record failed (400): NEIGHBOR_SCAN_MISMATCH: 对不上');
     }
     host.saved.push([key, changes]);
-    return { account_key: key, found: changes.found };
+    return { account_key: key, found: changes.found, settled: {}, sent: {} };
   },
 }));
 vi.mock('@/services/workbenchTask', () => ({
@@ -81,6 +81,12 @@ describe('the scan of the gift preferences', () => {
     expect(useNeighborRecord.getState()).toMatchObject({ accountKey: SCAN, found });
     expect(lines().at(-1)).toBe('扫描完成，已更新解锁的喜好');
     expect(useNeighborScan.getState().busy).toBe(false);
+  });
+
+  it('saves who moved in as well, when the scan could tell', async () => {
+    host.report = { ...host.report, settled: { heyu: true, harpeno: false } };
+    await startNeighborScan();
+    expect(host.saved).toEqual([[SCAN, { found, settled: { heyu: true, harpeno: false } }]]);
   });
 
   it('shows the account it read, also when the player had chosen another one, and says so', async () => {

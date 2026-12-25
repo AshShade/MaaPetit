@@ -7,7 +7,7 @@
  *   「含龙虾」「含草莓」，「水果类/鲜花」二选一的格子和什锦类都不标。结果和 BWIKI 菜肴页的标签一致。
  * - 甲虫、树生水果、肥料袋：来自 BWIKI 玩家整理的分类（neighborGiftTags.json 的 source 字段记录出处），可能不全。
  * - 家具和服饰的颜色、材质、风格、种类：见 hasGiftTag。两份图鉴比较大，由调用方加载好了传进来。
- *   服饰只列有友邻版、而且这位友邻穿得上的：普通款不能送。
+ *   服饰只列可以赠送的友邻版；无法赠送的家具单独列在 refused 中，避免误认为遗漏。
  * 颜色标签另外按花色推测出一组花（只认白、黄、红、青、橙、蓝、绿这几种和标签同名的花色），
  * 游戏是否这样归类未经核实，所以单独放在 inferred 里，界面上分组标注「推测」。
  * 查不到的标签返回 null，卡片保持纯展示。
@@ -30,17 +30,20 @@ export interface GiftTagItems {
   items: readonly string[];
   /** 按花色推测属于这个标签的花（不在 items 里） */
   inferred: readonly string[];
+  /** 符合标签但无法赠送的家具，以及尚未确认能否赠送的家具（均不包含在 items 中） */
+  refused: readonly string[];
+  unsure: readonly string[];
 }
 
 export const giftTagWikiSource = wiki.source;
 
-/** 清单一共几件；标签卡片和点开的清单都写这个数，两边一致 */
-export const giftTagCount = ({ items, inferred }: GiftTagItems) => items.length + inferred.length;
+/** 清单的总件数，包含无法赠送的家具；标签卡片与展开后的清单显示同一数字 */
+export const giftTagCount = ({ items, inferred, refused, unsure }: GiftTagItems) => items.length + inferred.length + refused.length + unsure.length;
 
 /** 标签卡片上的示例最多取这么多：只露出一行，最宽的时候（窗口窄，三栏叠成一栏）放得下 22 个 */
 const MAX_SAMPLES = 24;
 
-/** 标签卡片上的示例：资料里挑好的几件在前，后面接清单里的。不在清单里的预览（例如不能送的普通服饰）不要 */
+/** 标签卡片上的示例：资料中预选的几件在前，其后为清单中的物品，不包含无法赠送的 */
 export function giftTagSamples(preview: readonly string[] = [], list: GiftTagItems | null): string[] {
   if (!list) return [];
   const all = new Set([...list.items, ...list.inferred]);
@@ -79,22 +82,40 @@ export function limitedSizes(item: Pick<LivingItem, 'kind'>): string {
   return sizes === ALL_SIZES ? '' : Object.entries(NEIGHBOR_SIZES).filter(([size]) => sizes.includes(size)).map(([, letter]) => letter).join('/');
 }
 
-/** 能不能送给这位友邻：服饰只有友邻衣橱卖的友邻版能送，还要有对方穿的尺码 */
-export const isGiftable = ({ catalog, item }: LivingEntry, neighborId: string): boolean =>
-  catalog.id !== 'clothing' || (Boolean(item.neighbor) && sizesOf(item).includes(sizeOf(neighborId)));
+/** 任务奖励与友邻纪念礼的来源。其中无法自行制作的家具，只有在送礼界面见过的才能确认能否赠送 */
+const REWARDS: ReadonlySet<string> = new Set(['完成相关备忘事项', '完成友邻亲密度事项', '友邻纪念礼获得']);
+const SEEN_TO_GIVE: ReadonlySet<string> = new Set(['五角星灯柱', '小雏菊墙纸', '金竹翠影屏风', '青竹翠影床帘', '草野小花沙发', '趣味积木组']);
+/** 在送礼界面确认不可选、又不属于下述类别的家具；「银杏叶长椅」可以自行制作，但同样不可选 */
+const SEEN_REFUSED: ReadonlySet<string> = new Set([
+  '红色复古邮筒', '旧时街区电线杆', '框式车站信息牌', '新生活薄荷小床', '生态缸', '寄念柜桌椅组', '“庆祝开业”沙发', '“博古通今”椅', '失而复得纸箱塔',
+  '省时省力扫地机', '汽水啵啵灯', '星礼雪漫球', '羽栖吊椅', '粉兔懒人沙发', '松果地毯', '遥远时空香薰', '咕叽立式麦克风', '花栖礼盒雪橇', '花栖圆舞曲立柱',
+  '花栖秘境双人椅', '银杏叶长椅',
+]);
+
+/** 可以赠送、无法赠送，或尚未确认 */
+export type Giving = 'can' | 'refused' | 'unsure';
 
 /**
- * 这件家具或服饰能不能凭这个标签送给这位友邻：颜色、材质、风格或种类和标签同名，或者在玩家整理的清单里
- * （「连衣裙」「眼镜」这样资料里没有对应属性的）。友邻手册的清单和图鉴的友邻筛选都用这一个判断，两边一致。
+ * 家具能否赠送。资料中没有记载，依据游戏内的送礼界面归纳：某一背包的 222 件家具中有 66 件不可选，以下规则与全部 222 件一致，
+ * 未见过的可能存在例外。桥梁与坡道、星海唤舟获得的家具、相片、没有出售价格的家具，见过的均不可选；其他来源未见过不可选的，视为可以赠送。
  */
-export function hasGiftTag(entry: LivingEntry, tag: string, neighborId: string): boolean {
-  const { catalog, item } = entry;
-  return isGiftable(entry, neighborId) && (
-    item.sub === tag || catalog.kindName(item.kind) === tag
-    || [item.colors, item.materials, item.styles].some((values) => values?.includes(tag))
-    || (listed.get(tag) ?? NONE).has(item.name)
-  );
+export function furnitureGiving({ name, kind, sell, craft, sources = [] }: LivingItem): Giving {
+  if (kind === 'infrastructure' || sell === undefined || sources.includes('星海唤舟获得') || name.endsWith('相片') || SEEN_REFUSED.has(name)) return 'refused';
+  return craft !== undefined || SEEN_TO_GIVE.has(name) || !sources.some((source) => REWARDS.has(source)) ? 'can' : 'unsure';
 }
+
+/** 能不能送给这位友邻：服饰只有友邻衣橱卖的友邻版能送，还要有对方穿的尺码 */
+export const isGiftable = ({ catalog, item }: LivingEntry, neighborId: string): boolean =>
+  (catalog.id === 'clothing' ? Boolean(item.neighbor) && sizesOf(item).includes(sizeOf(neighborId)) : furnitureGiving(item) === 'can');
+
+/** 颜色、材质、风格或种类与标签同名，或列在玩家整理的清单中（「连衣裙」「眼镜」等资料中没有对应属性的标签） */
+const fitsTag = ({ catalog, item }: LivingEntry, tag: string): boolean =>
+  item.sub === tag || catalog.kindName(item.kind) === tag
+  || [item.colors, item.materials, item.styles].some((values) => values?.includes(tag))
+  || (listed.get(tag) ?? NONE).has(item.name);
+
+/** 该家具或服饰能否凭此标签赠送给这位友邻；友邻手册的清单与图鉴的友邻筛选使用同一判断 */
+export const hasGiftTag = (entry: LivingEntry, tag: string, neighborId: string): boolean => isGiftable(entry, neighborId) && fitsTag(entry, tag);
 
 /** 清单里没有家具和服饰的玩家整理的标签 */
 const OTHER_WIKI_TAGS: ReadonlySet<string> = new Set(['甲虫', '树生水果', '肥料袋']);
@@ -169,16 +190,20 @@ export function giftTagItems(tag: string, living?: LivingEntries, neighborId = '
 }
 
 function knownItems(key: string): GiftTagItems | null {
+  const all = (source: GiftTagSource, items: readonly string[]): GiftTagItems => ({ source, items, inferred: [], refused: [], unsure: [] });
   const ingredient = INGREDIENT_TAGS[key];
-  if (ingredient) return { source: 'recipe', items: recipesWith(ingredient), inferred: [] };
-  if (OTHER_WIKI_TAGS.has(key)) return { source: 'wiki', items: [...(listed.get(key) ?? NONE)], inferred: [] };
+  if (ingredient) return all('recipe', recipesWith(ingredient));
+  if (OTHER_WIKI_TAGS.has(key)) return all('wiki', [...(listed.get(key) ?? NONE)]);
   const items = localItems(key);
-  return items.length ? { source: DISH_TAGS.has(key) ? 'recipe' : 'local', items, inferred: [] } : null;
+  return items.length ? all(DISH_TAGS.has(key) ? 'recipe' : 'local', items) : null;
 }
 
 function livingItems(key: string, living: LivingEntries, neighborId: string): GiftTagItems | null {
-  const items = [...living].filter(([, entry]) => hasGiftTag(entry, key, neighborId)).map(([name]) => name);
+  const fitting = [...living.values()].filter((entry) => fitsTag(entry, key));
+  const names = (entries: readonly LivingEntry[]) => entries.map(({ item }) => item.name);
+  const items = names(fitting.filter((entry) => isGiftable(entry, neighborId)));
   if (!items.length) return null;
   const inferred = Object.entries(flowerDetails).filter(([, detail]) => FLOWER_COLOR_TAGS[detail.color] === key).map(([name]) => name);
-  return { source: listed.has(key) ? 'wiki' : 'local', items, inferred };
+  const furniture = (giving: Giving) => names(fitting.filter(({ catalog, item }) => catalog.id === 'furniture' && furnitureGiving(item) === giving));
+  return { source: listed.has(key) ? 'wiki' : 'local', items, inferred, refused: furniture('refused'), unsure: furniture('unsure') };
 }

@@ -12,7 +12,7 @@ type NeighborItem = (typeof neighbors)[number];
 interface NeighborCollectionViewProps {
   items: readonly NeighborItem[];
   owned: ReadonlySet<string>;
-  /** 记录里解锁过喜好的：肯定已经结识，不能取消 */
+  /** 记录里肯定已经结识的（`metByRecord`），不能取消 */
   certain: ReadonlySet<string>;
   language: string;
   found: NeighborsFound;

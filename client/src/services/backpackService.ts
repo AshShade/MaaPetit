@@ -6,7 +6,7 @@
  * 平时通过 `cuisineRecordService` 读写），一种食材只有一个数量。
  */
 import type { BagSectionId } from '@/utils/bagLiving';
-import type { CuisineInventory, EnteredCounts, UnresolvedStack } from './cuisineRecordService';
+import type { CuisineInventory, EnteredCounts, GiftsUsed, UnresolvedStack } from './cuisineRecordService';
 import { command, query } from './hostClient';
 
 /** 物品 id → 件数；null 是在背包里但没看清数量 */
@@ -38,12 +38,13 @@ export interface BackpackSection extends BackpackScan {
   /** manual：从没扫描过这个页签，只有手动填的物品，没写到的不代表没有 */
   source: 'scan' | 'manual';
   updated_at: string;
-  /** 扫描后手动改过的物品是什么时候改的；在 items 里没有件数的是手动拿掉的 */
+  /** 扫描后手动改过或送出过的物品是什么时候改的；在 items 里没有的是拿掉或送完了的 */
   edited?: Record<string, string>;
   /** 这次没看到、因为有格子没认准而沿用的旧件数；没有这个字段表示没有 */
   carried?: BackpackItems;
   /** carried 里最早的件数是什么时候读到的 */
   carried_at?: string;
+  used?: GiftsUsed;
 }
 export type BackpackSections = Partial<Record<BagSectionId, BackpackSection>>;
 

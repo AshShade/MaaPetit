@@ -51,7 +51,14 @@ export interface CuisineInventory {
   carried?: Record<string, number[]>;
   /** carried 里最早的数量是什么时候读到的 */
   carried_at?: string | null;
+  given?: GiftsGiven;
+  used?: GiftsUsed;
 }
+
+/** 数过以后送出去的，由后端写（backpack.rs 的 `Gifts`），撤销时照着加回去：物品 id → 友邻 id → 从各个数量里、从没读清数量的里面各拿了几件。重新数过的就从这里去掉 */
+export type GiftsGiven = Record<string, Record<string, { counts: number[]; unread: number }>>;
+/** 没读清数量的物品 id → 已经送出去几件。它的数量还是不知道，重新数过就去掉 */
+export type GiftsUsed = Record<string, number>;
 
 /** 万象收藏里已收集的食材；categories 是这份名单覆盖的材料分类，没覆盖的分类视为未知 */
 export interface CuisineCollected {

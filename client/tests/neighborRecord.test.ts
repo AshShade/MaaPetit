@@ -39,6 +39,8 @@ vi.mock('@/services/neighborRecordService', () => {
     account_key: key,
     accounts: Object.keys(host.records).map((account) => ({ key: account, uid: account.slice(3), is_active: account === host.account })),
     found: structuredClone(host.records[key] ?? {}),
+    settled: {},
+    sent: {},
   });
   return {
     fetchNeighborRecord: async (key: string | null = null) => {

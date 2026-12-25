@@ -225,10 +225,15 @@ pub(super) async fn update_account_record(
     Json(payload): Json<AccountRecordChanges>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     maapetit_account::update_account_record(
-        || {
+        |backpack_changed| {
             state
                 .events
                 .emit(maapetit_maa::CoreEvent::AccountRecordChanged);
+            if backpack_changed {
+                state
+                    .events
+                    .emit(maapetit_maa::CoreEvent::CuisineRecordChanged);
+            }
         },
         payload.record,
         payload.account_key,

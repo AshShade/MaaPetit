@@ -4,17 +4,24 @@ import { uiLanguage } from '@/i18n';
 import { CollectIconHint } from './handbook/CollectIcon';
 import { HandbookBatchMarkButton } from './handbook/HandbookBatchMarkButton';
 import { NeighborScanControls } from './handbook/NeighborScanControls';
+import { BagControls } from './living/BagControls';
 import { neighbors } from '@/utils/handbookNeighbors';
 import { NeighborListView, NeighborGridView } from '@/modules/neighbor/NeighborCollection';
 import { NeighborDetail } from '@/modules/neighbor/NeighborDetail';
+import { NeighborGiftPlan } from '@/modules/neighbor/NeighborGiftPlan';
 import { NeighborRecordError } from '@/modules/neighbor/NeighborRecordError';
 import { useNeighborBrowser } from '@/modules/neighbor/useNeighborBrowser';
 import {
-  HandbookChoice, HandbookLayoutToggle, HandbookModal, HandbookProgressPill, HandbookSearch, type HandbookLayout,
+  HandbookChoice, HandbookLayoutToggle, HandbookModal, HandbookProgressPill, HandbookSearch, HandbookTabLabel,
+  type HandbookLayout,
 } from './handbook/HandbookUI';
 import { AccountPicker } from './ui/AccountPicker';
+import { PageHeaderTabs } from './ui/PageFrame';
 import { useNeighborRecord } from '@/stores/neighborRecordStore';
+import { BAG_SECTIONS } from '@/utils/bagLiving';
 import type { SearchMarket } from './aggregator/ShopSearchButton';
+
+const TABS = ['browse', 'gifts'] as const;
 
 interface Props {
   open: boolean;
@@ -44,6 +51,8 @@ export function NeighborWorkbenchModal({
   const { t, i18n } = useTranslation();
   const language = uiLanguage(i18n.resolvedLanguage ?? i18n.language);
   const isPage = variant === 'page';
+  const [tab, setTab] = useState<(typeof TABS)[number]>('browse');
+  const choosing = isPage && tab === 'gifts';
   const [layout, setLayout] = useState<HandbookLayout>('grid');
   const { neighbor, select, query, setQuery, mode, setMode, visible, owned, certain, found, saveFailed, mark, toggleNeighbor } =
     useNeighborBrowser(open, isPage, language, initialNeighborId, jumpSeq);
@@ -64,23 +73,44 @@ export function NeighborWorkbenchModal({
       onBack={!isPage && neighbor ? () => select(null) : undefined}
       title={isPage ? t('handbook.neighbors', '友邻手册') : t('handbook.neighborsTitle')}
       saveFailed={saveFailed}
+      tabKey={tab}
+      navigation={isPage ? (
+        <PageHeaderTabs
+          overflowLabel={t('common.more')}
+          ariaLabel={t('handbook.neighbors', '友邻手册')}
+          activeId={tab}
+          items={TABS.map((name) => ({ id: name, content: <HandbookTabLabel label={t(`giftPlan.tabs.${name}`)} /> }))}
+          layoutKey={TABS.map((name) => t(`giftPlan.tabs.${name}`)).join('|')}
+          onSelect={setTab}
+        />
+      ) : undefined}
       context={
-        isPage ? (
+        isPage && (accountPicker || !choosing) ? (
           <>
             {accountPicker}
-            <HandbookProgressPill
-              label={t('handbook.met')}
-              current={owned.size}
-              total={neighbors.length}
-              tone="ok"
-            />
+            {!choosing && (
+              <HandbookProgressPill
+                label={t('handbook.met')}
+                current={owned.size}
+                total={neighbors.length}
+                tone="ok"
+              />
+            )}
           </>
         ) : undefined
       }
-      actions={isPage ? <NeighborScanControls /> : undefined}
+      actions={isPage ? <>{choosing && <BagControls section={BAG_SECTIONS} />}<NeighborScanControls /></> : undefined}
     >
       {!isPage && accountPicker && <div className="mb-3">{accountPicker}</div>}
-      {(isPage || !neighbor) && (
+      {choosing ? (
+        <NeighborGiftPlan
+          open={open}
+          owned={owned}
+          language={language}
+          onJumpToRecipe={onJumpToRecipe}
+          onSearchAggregator={onSearchAggregator}
+        />
+      ) : (isPage || !neighbor) && (
         <div className="space-y-3">
           <NeighborRecordError />
           <div className="mp-surface px-3.5 py-3 flex flex-wrap items-center justify-between gap-2">

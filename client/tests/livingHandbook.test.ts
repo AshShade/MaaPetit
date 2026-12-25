@@ -97,6 +97,15 @@ describe('the detail of an item', () => {
     expect(calls.onToggle).toHaveBeenCalledWith(String(chair.id));
   });
 
+  it('says that a piece cannot be given instead of which neighbors like it', async () => {
+    const neighborsOf = async (name: string) => {
+      await detail(furnitureCatalog, name);
+      return [dom.document.body.textContent.includes('handbook.living.neighbors'), elements().find((element) => element.getAttribute('data-living-giving') !== null)?.textContent, button('鹤玉') !== undefined];
+    };
+    expect(await neighborsOf('花野栖居浴缸')).toEqual([true, 'handbook.giving.refused', false]);
+    expect(await neighborsOf('蓝色拼花瓷浴缸')).toEqual([true, undefined, true]);
+  });
+
   it('says what crafting it earns, or that this cannot be worked out', async () => {
     await detail(furnitureCatalog, '绿意铁桥');
     expect(dom.document.body.textContent).toContain('handbook.living.profitValue(profit=+120,sell=720,materials=600)');

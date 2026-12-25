@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 
 use super::account_files::{account_path, now};
 use super::account_rules::{default_cooking_record, listed_accounts, select_key};
-use super::backpack::{read_backpack, write_section, Backpack, INGREDIENTS};
+use super::backpack::{read_backpack, write_section, Backpack, Gifts, INGREDIENTS, MAX_COUNT};
 use super::backpack_counts::read_whole;
 use super::lock::lock_file;
 use maapetit_storage::{get_app_data_dir, read_json, write_atomic};
@@ -32,7 +32,6 @@ const MAX_MATERIALS: usize = 4096;
 const MAX_STARS: usize = 3;
 /// The tab of the backpack that shows every ingredient with star levels: only creatures have them.
 const STARRED_TAB: &str = "creatures";
-const MAX_COUNT: u64 = 999_999;
 /// Background rank of an ingredient stack: 0 white, 1 blue, 2 purple, 3 gold.
 const MAX_RANK: u64 = 3;
 const MAX_NAME_CHARS: usize = 32;
@@ -157,6 +156,8 @@ fn clean_unresolved(value: &Value) -> Option<Value> {
 /// as `items`) and `"carried_at"`. Without them an inventory is complete and fully read, as
 /// every record before these fields. One that begins with a count entered by hand is partial
 /// too. Unknown coverage values are refused; `carried` outside a partial inventory is dropped.
+///
+/// `"given"` and `"used"` are what gifts took of the counts and of the unresolved stacks (`Gifts`).
 fn clean_inventory(value: &Value) -> Option<Value> {
     if value.is_null() {
         return Some(Value::Null);
@@ -220,6 +221,7 @@ fn clean_inventory(value: &Value) -> Option<Value> {
             }
         }
     }
+    Gifts::of(value).write(&mut inventory);
     Some(inventory)
 }
 
@@ -329,10 +331,15 @@ fn set_entry(inventory: &mut Map<String, Value>, table: &str, id: &str, entry: O
     }
 }
 
+/// Whether a stack of this material was seen and not fully read.
+fn has_unread_stack(inventory: &Value, id: &str) -> bool {
+    inventory["unresolved"].as_array().into_iter().flatten().any(|stack| stack["material"] == id)
+}
+
 /// Enter the counts of one material, or take it out when there are none. What a scan carried over
-/// or could not read at an entered level goes with it; a level that was not touched stays what it
-/// was. `starred_seen`: the last scan of `STARRED_TAB` recognized every cell. `None` when the material
-/// is recorded with another number of levels.
+/// or could not read at an entered level goes with it, and what gifts took there; a level that was not
+/// touched stays what it was. `starred_seen`: the last scan of `STARRED_TAB` recognized every cell.
+/// `None` when the material is recorded with another number of levels.
 fn enter_counts(inventory: &mut Value, id: &str, entered: &[Option<u64>], starred_seen: bool) -> Option<()> {
     let open: Vec<usize> = (1..=entered.len()).filter(|star| entered[star - 1].is_none()).collect();
     let recorded = valid_counts(&inventory["items"][id]);
@@ -376,6 +383,10 @@ fn enter_counts(inventory: &mut Value, id: &str, entered: &[Option<u64>], starre
         }
     }
 
+    let mut gifts = Gifts::of(inventory);
+    let unread_left = stacks.iter().any(|stack| stack["material"] == id);
+    gifts.recount(id, |level| !open.contains(&(level + 1)), unread_left);
+    gifts.write(inventory);
     let inventory = inventory.as_object_mut()?;
     set_entry(inventory, "unread_levels", id, (!unread.is_empty()).then(|| json!(unread)));
     let carried = older.iter().any(|count| *count > 0).then(|| json!(older));
@@ -486,6 +497,7 @@ impl ScannedIngredients {
 fn set_aside(inventory: &mut Value, scan: &ScannedIngredients) -> (Map<String, Value>, Option<String>) {
     let mut aside = Map::new();
     let mut oldest: Option<String> = None;
+    let mut gifts = Gifts::of(inventory);
     let levels = |counts: &Value| counts.as_array().map(|c| c.iter().filter_map(Value::as_u64).collect::<Vec<_>>());
     for id in &scan.doubtful {
         let fresh = scan.items.get(id).and_then(levels);
@@ -517,7 +529,9 @@ fn set_aside(inventory: &mut Value, scan: &ScannedIngredients) -> (Map<String, V
                 table.remove(id);
             }
         }
+        gifts.recount(id, |_| true, has_unread_stack(inventory, id));
     }
+    gifts.write(inventory);
     (aside, oldest)
 }
 
@@ -591,9 +605,70 @@ pub(crate) fn edit_ingredients(
     put_inventory(backpack, &mut record["inventory"])
 }
 
+/// Take ingredients out of a backpack that is to be saved for a gift to `who`, `{"<material id>": n}`, the
+/// lowest star level first (`Gifts::take`). Returns whether any went.
+///
+/// This is no new reading, as when cooking uses some up (`consume_inventory` in `cuisine_record.py`):
+/// the time of the scan stays, and so does what it could not tell.
+pub(crate) fn give_ingredients(
+    root: &Path,
+    selected: &str,
+    backpack: &mut Backpack,
+    who: &str,
+    wanted: &Map<String, Value>,
+) -> Result<bool, String> {
+    // What cannot be read has nothing to take, and is not in the way of a gift that needs none of it.
+    let Ok(before) = ingredients_of(root, selected, backpack) else {
+        return Ok(false);
+    };
+    let (mut inventory, mut gifts) = (before.clone(), Gifts::of(&before));
+    let mut taken = false;
+    gifts.settle(who);
+    for (id, n) in wanted {
+        let mut counts = valid_counts(&inventory["items"][id]).unwrap_or_default();
+        let unread = has_unread_stack(&inventory, id);
+        if gifts.take(who, id, &mut counts, unread, n.as_u64().unwrap_or(0)) {
+            taken = true;
+            if !counts.is_empty() {
+                inventory["items"][id] = json!(counts);
+            }
+        }
+    }
+    gifts.write(&mut inventory);
+    if inventory != before {
+        put_inventory(backpack, &mut inventory)?;
+    }
+    Ok(taken)
+}
+
+/// Put back what the last gift to `who` took of the ingredients (`Gifts::undo`).
+pub(crate) fn return_ingredients(backpack: &mut Backpack, who: &str) -> Result<(), String> {
+    let Some(before) = backpack.sections.get(INGREDIENTS).and_then(clean_inventory) else {
+        return Ok(());
+    };
+    let (mut inventory, mut gifts) = (before.clone(), Gifts::of(&before));
+    for (id, back) in gifts.undo(who) {
+        let listed = inventory["items"].get_mut(&id).and_then(Value::as_array_mut);
+        for (count, n) in listed.into_iter().flatten().zip(back) {
+            *count = json!((count.as_u64().unwrap_or(0) + n).min(MAX_COUNT));
+        }
+    }
+    gifts.write(&mut inventory);
+    if inventory != before {
+        put_inventory(backpack, &mut inventory)?;
+    }
+    Ok(())
+}
+
 /// The ingredients of one account, or null when none were recorded.
 pub(crate) fn read_ingredients(root: &Path, key: &str) -> Result<Value, String> {
     Ok(load_record(root, key)?.0["inventory"].take())
+}
+
+/// The same with a backpack that was read already, under the store lock.
+pub(crate) fn ingredients_of(root: &Path, key: &str, backpack: &Backpack) -> Result<Value, String> {
+    let own = read_record(&record_path(root, key))?;
+    Ok(with_ingredients(own, backpack)?.0["inventory"].take())
 }
 
 /// Write the record's own file, without the inventory: the backpack has it.
@@ -614,7 +689,18 @@ pub(crate) fn save_backpack(
     backpack: &Backpack,
     stamp: &str,
 ) -> Result<(), String> {
-    backpack.save(root, key, stamp)?;
+    save_backpack_with(root, key, backpack, stamp, || Ok(()))
+}
+
+/// The same with what `note` writes: both are saved or neither.
+pub(crate) fn save_backpack_with(
+    root: &Path,
+    key: &str,
+    backpack: &Backpack,
+    stamp: &str,
+    note: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    backpack.save_with(root, key, stamp, note)?;
     if backpack.changed().contains(INGREDIENTS) {
         clear_old_inventory(root, key, stamp);
     }

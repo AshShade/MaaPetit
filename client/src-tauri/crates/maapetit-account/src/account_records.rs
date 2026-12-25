@@ -22,12 +22,13 @@ impl AccountRecord {
         }
     }
 
+    /// The record after the changes, and whether the account's backpack changed, too.
     fn update(
         self,
         root: &Path,
         account_key: &str,
         changes: &Map<String, Value>,
-    ) -> Result<Value, String> {
+    ) -> Result<(Value, bool), String> {
         match self {
             Self::Neighbors => neighbors::update_in(root, account_key, changes),
         }
@@ -66,18 +67,18 @@ pub async fn get_account_record(
         .map_err(AccountRecordError::Unreadable)
 }
 
-/// Apply the changes, then call `notify` so other clients reload.
+/// Apply the changes, then call `notify` so other clients reload, with whether the backpack changed, too.
 pub async fn update_account_record(
-    notify: impl FnOnce(),
+    notify: impl FnOnce(bool),
     record: AccountRecord,
     account_key: String,
     changes: Map<String, Value>,
 ) -> Result<Value, String> {
     let root = get_app_data_dir()?;
-    let result =
+    let (result, backpack) =
         tokio::task::spawn_blocking(move || record.update(&root, &account_key, &changes))
             .await
             .map_err(|error| error.to_string())??;
-    notify();
+    notify(backpack);
     Ok(result)
 }

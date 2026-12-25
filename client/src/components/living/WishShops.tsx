@@ -8,12 +8,13 @@ import { useStarVisitAvailability } from '@/hooks/useStarVisitAvailability';
 import { useStarVisitStore } from '@/services/starVisitService';
 import {
   findShops,
+  loadGiven,
   markBought,
-  purchasesLeft,
   setPurchasesLeft,
   shopDay,
   skipShop,
   useWishShops,
+  wishPurchases,
   type ShopSearch,
 } from '@/services/wishShopsService';
 import { useAppStore } from '@/stores/appStore';
@@ -33,10 +34,13 @@ export function WishShops() {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const wishes = useWishlistStore((state) => state.wishes);
   const source = useAppStore((state) => marketSource(state.gameServer));
-  const { progress, search, skipped, quota } = useWishShops();
-  const left = purchasesLeft({ quota });
+  const account = useWishlistStore((state) => state.accountKey);
+  const shops = useWishShops();
+  const { progress, search, skipped } = shops;
+  const { left, reading, error } = wishPurchases(account, shops);
+  useEffect(() => { void loadGiven(account); }, [account]);
   const today = search?.day === shopDay() ? search : null;
-  useNextDay(today?.day ?? (left < DAILY_PURCHASES ? quota.day : ''));
+  useNextDay(today?.day ?? (left < DAILY_PURCHASES ? shopDay() : ''));
 
   /** 查过的里面现在还想去店里买的：又能自己做的，可能已经改成自己做了 */
   const wants = useMemo(
@@ -68,10 +72,11 @@ export function WishShops() {
         </button>
         <label className="inline-flex items-center gap-1.5 text-caption text-text-secondary">
           {t('handbook.living.shops.left')}
-          <NumberInput value={left} min={0} max={DAILY_PURCHASES} onChange={setPurchasesLeft}
+          <NumberInput value={left} min={0} max={DAILY_PURCHASES} onChange={setPurchasesLeft} disabled={reading}
             className="!w-12 !px-1 text-center tabular-nums" />
         </label>
       </div>
+      {error !== null && <p role="alert" className="text-xs text-error [overflow-wrap:anywhere]">{t('handbook.neighborLoadFailed', { error })}</p>}
       {search && !today && !progress && (
         <p role="note" className="text-sm text-text-secondary" data-wish-shops-expired>{t('handbook.living.shops.expired')}</p>
       )}

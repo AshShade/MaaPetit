@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loadBagShelves } from '@/services/bagService';
 import { useHandbookProgress } from '@/hooks/useHandbookProgress';
+import { furnitureGiving } from '@/utils/handbookGiftTags';
 import { livingItemName, livingLabel } from '@/utils/livingCatalog';
 import type { LivingEntry } from '@/utils/livingLookup';
 import { HandbookItemIcon } from '../handbook/HandbookItemIcon';
@@ -18,7 +19,7 @@ interface Props {
   entry: LivingEntry | null;
   onClose: () => void;
   onSearchAggregator?: (query: string) => void;
-  /** 当作送友邻的礼物来看：能送的服饰是友邻版，另外写明普通款收集了没有（有了它，友邻衣橱才会刷出友邻版） */
+  /** 当作送友邻的礼物来看：无法赠送的家具予以注明；能送的服饰是友邻版，另外写明普通款收集了没有（有了它，友邻衣橱才会刷出友邻版） */
   gift?: boolean;
 }
 
@@ -41,6 +42,7 @@ function PeekCard({ entry: { catalog, item }, onClose, onSearchAggregator, gift 
   ];
 
   const neighborVersion = gift && catalog.id === 'clothing';
+  const giving = gift && catalog.id === 'furniture' ? furnitureGiving(item) : 'can';
   useEffect(() => {
     if (neighborVersion) void loadBagShelves();
   }, [neighborVersion]);
@@ -61,6 +63,7 @@ function PeekCard({ entry: { catalog, item }, onClose, onSearchAggregator, gift 
         {traits.map((trait) => (
           <span key={trait} className="mp-badge mp-badge-neutral">{trait}</span>
         ))}
+        {giving !== 'can' && <span className="mp-badge mp-chip-gold" data-living-giving={giving}>{t(`handbook.giving.${giving}`)}</span>}
       </div>
 
       <div className="space-y-1.5">

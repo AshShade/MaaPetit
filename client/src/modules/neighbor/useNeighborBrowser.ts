@@ -25,12 +25,12 @@ export function useNeighborBrowser(
     },
   );
 
-  const { found, load: loadRecord } = useNeighborRecord();
+  const { found, settled, load: loadRecord } = useNeighborRecord();
   useEffect(() => {
     if (open) void loadRecord();
   }, [open, loadRecord]);
-  // 解锁过喜好的肯定已经结识。手动标的几个账号共用，这个账号的记录不写进去，只在显示时合起来
-  const certain = useMemo(() => new Set(metByRecord(found).filter((known) => neighborIds.has(known))), [found]);
+  // 解锁过喜好的、入住了的肯定已经结识。手动标的几个账号共用，这个账号的记录不写进去，只在显示时合起来
+  const certain = useMemo(() => new Set(metByRecord(found, settled).filter((known) => neighborIds.has(known))), [found, settled]);
   const owned = useMemo(() => new Set([...marked, ...certain]), [marked, certain]);
 
   const lastAppliedJumpSeqRef = useRef<number>(0);

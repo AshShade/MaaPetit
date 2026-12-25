@@ -18,6 +18,7 @@ class NeighborReading:
     name: str
     id: str | None = None  # None for a neighbor the program does not know
     found: Mapping[str, Mapping[str, bool]] = field(default_factory=dict)
+    settled: bool | None = None  # whether they moved in; None when that is not certain
     odd: tuple[str, ...] = ()  # what the page shows and the list does not have, "" for a picture not told
     left_open: int = 0  # how many things and tags of the list are not in ``found``
     clear: bool = True  # False when nothing but the name could be read
@@ -118,7 +119,8 @@ class NeighborMacros:
             self._vision.keep(f"{profile.name}的资料里有没认准的喜好")
         found = {kind: known for kind, (known, _) in told.items() if known}
         listed = sum(len(gifts.items) + len(gifts.tags) for gifts in neighbor.gifts.values())
-        return NeighborReading(profile.name, neighbor.id, found, odd, listed - sum(map(len, found.values())))
+        return NeighborReading(profile.name, neighbor.id, found, self._vision.settled(), odd,
+                               listed - sum(map(len, found.values())))
 
 
 __all__ = ["NeighborMacros", "NeighborReading", "found_out"]

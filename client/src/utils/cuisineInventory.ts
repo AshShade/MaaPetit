@@ -118,14 +118,16 @@ export function stockLevels(inventory: CuisineInventory | null): Map<string, Sto
 /**
  * 手动改过几种材料以后的库存，存下之前先这样显示。和后端存的一致（cuisine.rs 的 `edit_inventory_items`，
  * 两边用同一份 inventory_edits.json 测试）：只写改过的那几级，其余的保持原样，以前的数量、没读清的格子、
- * 没盘点过的星级都还在。还没有库存时从不完整的开始：手动填的几种说明不了别的食材有没有。
+ * 没盘点过的星级都还在；送礼从改过的那几级拿走的，撤销时不再加回去。还没有库存时从不完整的开始：手动填的几种说明不了别的食材有没有。
  * 不完整的库存里没有的食材，扫描背包是不是已经确定没有，只有后端知道：这里先算没盘点过，存下以后以后端的为准。
  */
 export function editInventoryItems(before: CuisineInventory | null, changes: Readonly<Record<string, EnteredCounts>>): CuisineInventory {
-  const { items: recorded, unread_levels, carried: older, carried_at, unresolved = [], ...rest } = before ?? { coverage: 'partial' as const, items: {} };
+  const { items: recorded, unread_levels, carried: older, carried_at, unresolved = [], given: gifts, used: gone, ...rest } = before ?? { coverage: 'partial' as const, items: {} };
   const items = { ...recorded };
   const unread = { ...unread_levels };
   const carried = { ...older };
+  const given = { ...gifts };
+  const used = { ...gone };
   let stacks: UnresolvedStack[] = unresolved;
   for (const [id, entered] of Object.entries(changes)) {
     /** 没改的星级 */
@@ -139,6 +141,12 @@ export function editInventoryItems(before: CuisineInventory | null, changes: Rea
     // 没看清星级的格子可能在没改的任何一级
     stacks = stacks.flatMap((stack) => (stack.material !== id ? [stack]
       : open.filter((star) => !stack.stars || stack.stars === star).map((stars) => ({ ...stack, stars }))));
+    const uncounted = stacks.some(({ material }) => material === id);
+    if (!uncounted) delete used[id];
+    given[id] = Object.fromEntries(Object.entries(given[id] ?? {})
+      .map(([who, went]) => [who, { counts: went.counts.map((count, index) => (open.includes(index + 1) ? count : 0)), unread: uncounted ? went.unread : 0 }] as const)
+      .filter(([, { counts, unread }]) => unread || counts.some(Boolean)));
+    if (!Object.keys(given[id]).length) delete given[id];
     if (entered === null) delete items[id];
     else items[id] = entered.map((count, index) => count ?? items[id]?.[index] ?? 0);
   }
@@ -150,5 +158,7 @@ export function editInventoryItems(before: CuisineInventory | null, changes: Rea
     ...(Object.keys(unread).length ? { unread_levels: unread } : {}),
     ...(Object.keys(carried).length ? { carried, carried_at } : {}),
     ...(stacks.length ? { unresolved: stacks } : {}),
+    ...(Object.keys(given).length ? { given } : {}),
+    ...(Object.keys(used).length ? { used } : {}),
   };
 }

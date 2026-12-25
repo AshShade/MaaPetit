@@ -78,5 +78,47 @@
     },
     "changes": { "41002": null },
     "after": { "items": { "30161": [3] }, "coverage": "partial" }
+  },
+  {
+    "name": "what gifts took of an entered level is not theirs to give back any more",
+    "before": {
+      "items": { "41002": [7, 2, 0], "30161": [3] },
+      "given": {
+        "41002": { "tika": { "counts": [1, 0, 0], "unread": 0 }, "yunguo": { "counts": [1, 1, 0], "unread": 0 } },
+        "30161": { "isaki": { "counts": [1], "unread": 0 } }
+      }
+    },
+    "changes": { "41002": [8, null, null] },
+    "after": {
+      "items": { "41002": [8, 2, 0], "30161": [3] },
+      "given": {
+        "41002": { "yunguo": { "counts": [0, 1, 0], "unread": 0 } },
+        "30161": { "isaki": { "counts": [1], "unread": 0 } }
+      }
+    }
+  },
+  {
+    "name": "what was given of an unread stack stays used while the stack is unread",
+    "before": {
+      "items": { "41002": [7, 0, 0] }, "unresolved": [{ "rank": 0, "stars": 2, "count": null, "material": "41002" }],
+      "given": { "41002": { "yunguo": { "counts": [1, 0, 0], "unread": 1 } } }, "used": { "41002": 1 }
+    },
+    "changes": { "41002": [8, null, null] },
+    "after": {
+      "items": { "41002": [8, 0, 0] }, "unresolved": [{ "rank": 0, "stars": 2, "count": null, "material": "41002" }],
+      "given": { "41002": { "yunguo": { "counts": [0, 0, 0], "unread": 1 } } }, "used": { "41002": 1 }
+    }
+  },
+  {
+    "name": "with the last unread stack counted nothing of it is used",
+    "before": {
+      "items": { "41002": [7, 0, 0] }, "unresolved": [{ "rank": 0, "stars": 2, "count": null, "material": "41002" }],
+      "given": { "41002": { "yunguo": { "counts": [1, 0, 0], "unread": 1 } } }, "used": { "41002": 2, "50130": 1 }
+    },
+    "changes": { "41002": [null, 3, null] },
+    "after": {
+      "items": { "41002": [7, 3, 0] },
+      "given": { "41002": { "yunguo": { "counts": [1, 0, 0], "unread": 0 } } }, "used": { "50130": 1 }
+    }
   }
 ]

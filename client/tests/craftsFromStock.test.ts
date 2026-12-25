@@ -1,8 +1,9 @@
-/** How many pieces of furniture the materials give, and what is short: the crafting queue and whoever asks next get one answer */
+/** How many pieces of furniture the materials give, and what is short: the crafting queue, the gift suggestions and whoever asks next get one answer */
 import { describe, expect, it } from 'vitest';
-import { checkCrafts, piecesOf, shortBy, type WantedCraft } from '@/records/crafts/craftsFromStock';
+import { checkCrafts, craftsFromStock, piecesOf, shortBy, type WantedCraft } from '@/records/crafts/craftsFromStock';
 import type { CuisineInventory } from '@/services/cuisineRecordService';
 import { bagShelves, type BagShelves } from '@/utils/bagLiving';
+import { estimateCrafts } from '@/utils/craftQueue';
 import { furnitureCatalog } from '@/utils/furnitureCatalog';
 import { getMaterialByName } from '@/utils/materialPrices';
 
@@ -99,5 +100,14 @@ describe('the materials at hand', () => {
       open += [...said.values()].filter(({ known, possible }) => known !== possible).length;
     }
     expect(open).toBeGreaterThan(500);
+  });
+
+  it('are counted alike by the queue and the gift suggestions', () => {
+    // One stack of the wheat was not read: what was read of it counts, and is not taken for all there is
+    for (const [wheat, unread, made, queued] of [[2, [], false, 0], [3, [], true, 1], [2, [WHEAT], false, null], [3, [WHEAT], true, 1]] as const) {
+      const shelves = scanned({ [FIR]: 5 }, { [WHEAT]: [wheat] }, [...unread]);
+      expect(craftsFromStock([swing], shelves).has(swing)).toBe(made);
+      expect(estimateCrafts(furnitureCatalog, [{ id: String(swing.id), count: 1 }], shelves).possible.get(String(swing.id))).toBe(queued);
+    }
   });
 });

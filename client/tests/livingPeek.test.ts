@@ -54,6 +54,13 @@ describe('the furniture and clothing card on the friends page', () => {
     expect(entry('红穗侠风挚友服').catalog.id).toBe('clothing');
   });
 
+  it('says of a gift that it cannot be given, or that nobody knows, and nothing of the kind elsewhere', async () => {
+    const giving = () => elements().find((element) => element.getAttribute('data-living-giving') !== null)?.textContent;
+    const show = async (name: string, gift: boolean) => { await render(React.createElement(LivingPeekCard, { entry: entry(name), onClose: vi.fn(), gift })); return giving(); };
+    expect([await show('花野栖居浴缸', true), await show('大型寄售架', true), await show('布艺小方凳', true)]).toEqual(['无法赠送', '不确定能否赠送', undefined]);
+    expect(await show('花野栖居浴缸', false)).toBeUndefined();
+  });
+
   it('says how to get the item and who sells it', async () => {
     const onSearchAggregator = vi.fn();
     await render(React.createElement(LivingPeekCard, { entry: entry('布艺小方凳'), onClose: vi.fn(), onSearchAggregator }));

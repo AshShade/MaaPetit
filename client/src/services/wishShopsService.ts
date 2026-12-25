@@ -4,12 +4,17 @@
  */
 import { create } from 'zustand';
 import type { AggregatorItem, AggregatorListData } from '@/market/contract';
+import { petitServerDayKey } from '@/stores/accountStateStore';
+import { useAppStore } from '@/stores/appStore';
 import { useWishlistStore } from '@/stores/wishlistStore';
 import type { LivingItem } from '@/utils/livingCatalog';
 import { loggers } from '@/utils/logger';
+import { giftsBought } from '@/utils/neighborRecord';
 import { groupWishes } from '@/utils/wishlist';
 import { DAILY_PURCHASES, MAX_SHOP_WISHES } from '@/utils/wishShops';
 import { aggregatorFetch, aggregatorWindowKey } from './aggregatorService';
+import { watchJournal } from './hostClient';
+import { fetchOwnNeighborRecord, type NeighborRecordView } from './neighborRecordService';
 import { normalizeVisitStarCode } from './starVisitService';
 
 const LISTINGS_PER_WISH = 50;
@@ -36,21 +41,56 @@ interface WishShops {
   search: ShopSearch | null;
   /** 点过「换一家」的 */
   skipped: ReadonlySet<string>;
-  /** 今天还能买几件，和它是哪一天的 */
-  quota: { day: string; left: number };
+  /** 不算买来送友邻的，还能买几件，和它是哪个账号、哪一天的 */
+  quota: { account: string | null; day: string; left: number };
+  /** 愿望单那个账号送过友邻什么（`loadGiven`）。没读出来时 `error` 是原因，当作没有送过 */
+  given: { account: string | null; sent: NeighborRecordView['sent']; error: string | null };
 }
 
 export const shopDay = () => aggregatorWindowKey('shop_items');
 
 export const useWishShops = create<WishShops>(() => ({
-  progress: null, search: null, skipped: new Set(), quota: { day: '', left: DAILY_PURCHASES },
+  progress: null, search: null, skipped: new Set(),
+  quota: { account: null, day: '', left: DAILY_PURCHASES }, given: { account: null, sent: {}, error: null },
 }));
 
-/** 今天还能买几件；换了一天就重新是全部 */
-export const purchasesLeft = ({ quota }: Pick<WishShops, 'quota'>) => (quota.day === shopDay() ? quota.left : DAILY_PURCHASES);
+/** 今天买来送友邻的 */
+const gifts = (sent: NeighborRecordView['sent']) => giftsBought(sent, petitServerDayKey(Date.now(), useAppStore.getState().gameServer));
+const pieces = (count: number) => Math.min(DAILY_PURCHASES, Math.max(0, Math.round(count)));
 
+/** 一个账号今天还能买几件：减去它买来送友邻的，那些记在它的友邻记录里（`sent`），撤销送礼就加回来。换了一天就重新是全部 */
+export const purchasesLeft = ({ quota }: Pick<WishShops, 'quota'>, account: string | null, sent: NeighborRecordView['sent']): number =>
+  pieces((quota.account === account && quota.day === shopDay() ? quota.left : DAILY_PURCHASES) - gifts(sent));
+
+/**
+ * 愿望单那个账号的。愿望单读出来就是宿主当作当前的那个账号的，和友邻手册里正看着谁无关。
+ * `reading`：还没读到它的友邻记录，不知道买来送过几件
+ */
+export function wishPurchases(account = useWishlistStore.getState().accountKey, { quota, given } = useWishShops.getState()) {
+  const read = given.account === account;
+  return { left: purchasesLeft({ quota }, account, read ? given.sent : {}), reading: !read, error: read ? given.error : null };
+}
+
+/** 玩家在愿望单里填的：从这会儿起照它算 */
 export function setPurchasesLeft(left: number): void {
-  useWishShops.setState({ quota: { day: shopDay(), left: Math.min(DAILY_PURCHASES, Math.max(0, Math.round(left))) } });
+  const account = useWishlistStore.getState().accountKey;
+  useWishShops.setState(({ given }) => ({ quota: { account, day: shopDay(), left: pieces(left) + gifts(given.account === account ? given.sent : {}) } }));
+}
+
+let unwatch: (() => void) | null = null;
+/** 读按发出的先后编号，只用最后发出的那次的结果 */
+let reads = 0;
+
+/** 读愿望单那个账号送过友邻什么。友邻手册里可能还没有读过，或者正看着别的账号，所以不看那边的 */
+export async function loadGiven(account = useWishlistStore.getState().accountKey): Promise<void> {
+  unwatch ??= watchJournal('account-record-changed', () => void loadGiven());
+  if (account === null) return;
+  const read = ++reads;
+  const given = await fetchOwnNeighborRecord(account).then((record) => ({ account, sent: record?.sent ?? {}, error: null }), (error: unknown) => {
+    loggers.app.warn('读取友邻记录失败:', error);
+    return { account, sent: {}, error: error instanceof Error ? error.message : String(error) };
+  });
+  if (read === reads) useWishShops.setState({ given });
 }
 
 export function skipShop(star: string): void {
@@ -64,7 +104,7 @@ export function markBought(items: readonly { id: string; count: number }[]): voi
     const wish = wishes[id];
     return wish ? [[id, wish.count > count ? { ...wish, count: wish.count - count } : null] as const] : [];
   });
-  setPurchasesLeft(purchasesLeft(useWishShops.getState()) - items.reduce((sum, { count }) => sum + count, 0));
+  setPurchasesLeft(wishPurchases().left - items.reduce((sum, { count }) => sum + count, 0));
   if (changes.length) void change(Object.fromEntries(changes));
 }
 

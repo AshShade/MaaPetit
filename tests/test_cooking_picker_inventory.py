@@ -1,9 +1,12 @@
 """Cooking picker readings refresh individual levels without replacing the scan."""
 
 import json
+from pathlib import Path
+
+import pytest
 
 from maapetit.agent import cuisine_record as record
-from maapetit.agent.backpack_record import INGREDIENTS, read_backpack
+from maapetit.agent.backpack_record import INGREDIENTS, read_backpack, write_section
 
 
 def test_unseen_levels_remain_unknown_until_read(tmp_path, monkeypatch):
@@ -89,3 +92,39 @@ def test_a_partial_sum_never_replaces_the_previous_level(tmp_path, monkeypatch):
         inventory = record.read_record("default", root=tmp_path)["inventory"]
         assert inventory["items"] == {"41002": [42, 11, 0]}
         assert inventory["unresolved"] == pending
+
+
+EDITS = json.loads((Path(__file__).parent / "fixtures/cooking/inventory_edits.json").read_text(encoding="utf-8"))
+GIVEN = [case for case in EDITS if "given" in (case["before"] or {})]
+
+
+@pytest.mark.parametrize("case", GIVEN, ids=[case["name"] for case in GIVEN])
+def test_a_level_read_again_forgets_the_gifts_as_one_entered_by_hand(case, tmp_path):
+    """The same cases as for the hand edits of the client (``cuisine.rs``, ``cuisineInventory.ts``)."""
+    write_section(tmp_path, "default", INGREDIENTS, case["before"], "2026-12-21T00:00:00Z")
+    readings = {material: {star: count for star, count in enumerate(counts, 1) if count is not None}
+                for material, counts in case["changes"].items()}
+    record.merge_inventory_levels("default", readings, root=tmp_path)
+    inventory = record.read_record("default", root=tmp_path)["inventory"]
+    assert {name: value for name, value in inventory.items() if name != "updated_at"} == case["after"]
+
+
+def test_cooking_keeps_what_gifts_took_and_a_new_scan_drops_it(tmp_path):
+    given = {"41002": {"yunguo": {"counts": [1, 0, 0], "unread": 0}}}
+    before = {"items": {"41002": [7, 0, 0]}, "given": given, "used": {"30161": 1}}
+    write_section(tmp_path, "default", INGREDIENTS, before, "2026-12-21T00:00:00Z")
+    record.consume_inventory("default", {"41002": {1: 2}}, root=tmp_path)
+    inventory = record.read_record("default", root=tmp_path)["inventory"]
+    assert (inventory["items"], inventory["given"], inventory["used"]) == ({"41002": [5, 0, 0]}, given, {"30161": 1})
+    for complete in (False, True):
+        write_section(tmp_path, "default", INGREDIENTS, before, "2026-12-21T00:00:00Z")
+        record.replace_inventory("default", {"41002": [5, 0, 0]}, root=tmp_path, complete=complete)
+        assert not {"given", "used"} & record.read_record("default", root=tmp_path)["inventory"].keys()
+
+
+def test_a_broken_note_of_a_gift_is_not_in_the_way_of_a_reading(tmp_path):
+    for given in (3, {"41002": 3}, {"41002": {"yunguo": 3, "tika": {"counts": None}}}):
+        before = {"items": {"41002": [7, 0, 0]}, "given": given, "used": 3}
+        write_section(tmp_path, "default", INGREDIENTS, before, "2026-12-21T00:00:00Z")
+        record.merge_inventory_levels("default", {"41002": {1: 5}}, root=tmp_path)
+        assert record.read_record("default", root=tmp_path)["inventory"]["items"] == {"41002": [5, 0, 0]}

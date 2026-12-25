@@ -269,8 +269,11 @@ pub async fn update_account_record(
     changes: serde_json::Map<String, Value>,
 ) -> Result<Value, String> {
     maapetit_account::update_account_record(
-        || {
+        |backpack_changed| {
             events.emit(maapetit_maa::CoreEvent::AccountRecordChanged);
+            if backpack_changed {
+                events.emit(maapetit_maa::CoreEvent::CuisineRecordChanged);
+            }
         },
         record,
         account_key,

@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SESSION = "0123456789abcdef" * 2
 VIEWS = [(1920, 1080), (2560, 1600), (3440, 1440)]
 UID_ROI = compute_uid_ocr_roi((720, 1280))
-REGIONS = (page.HEADER, page.MENU, page.PANEL, page.HUD)
+REGIONS = (page.HEADER, page.MENU, page.PANEL, page.HUD, page.STATUS)
 GROUND, FACE = (62, 44, 15), (56, 36, 13)
 # How the marks of the game are off the ground: a thing and a tag that are not found out, a tag that is.
 HIDDEN_ITEM, HIDDEN_TAG, SHOWN_TAG = (9, 13, 7), (11, 16, 8), (47, 61, 33)
@@ -63,6 +63,8 @@ class Person:
     love: list[str] = field(default_factory=lambda: ["*木马", "*"])
     like: list[str] = field(default_factory=lambda: ["红色", "", "木制", "头部饰品", ""])
     dislike: list[str] = field(default_factory=lambda: ["", "*"])
+    status: str = "安居休闲"
+    diary: bool = True
 
 
 # In another order than the page has them, as for some neighbors in the handbook.
@@ -187,9 +189,11 @@ class Stars:
             return []
         if self.where == "world":
             return [("星湾", width - 200, 60, 18), ("背包", width - 40, 60, 18)]
-        name = self.people[self.shown].name
+        person = self.people[self.shown]
+        name = person.name
         # The star in front of the title is read as a 3, and the title in two parts.
-        texts = [("3星湾", 80, 40, 22), (f"·{name}", 165, 40, 22), ("友邻", 70, 152, 22), ("资料", 80, 211, 22)]
+        texts = [("3星湾", 80, 40, 22), (f"·{name}", 165, 40, 22), ("友邻", 70, 152, 22), ("资料", 80, 211, 22),
+                 (person.status, width / 2 - 85, 614, 18)] + ([("交换日记", 113, 392, 22)] if person.diary else [])
         if self.where == "profile":
             slide = self._slide()
             texts += [(name, width - 370 + slide, 100, 38), ("2月15日", width - 350 + slide, 134, 20)]
@@ -208,7 +212,7 @@ class Stars:
         sx, sy = self.frame_viewport.horizontal_scale, self.frame_viewport.vertical_scale
         across, down = 2 * sx * sy, 2 * sy
         x, y, w, h = min(REGIONS, key=lambda region: abs(region[2] * across - frame.shape[1]) + abs(region[3] * down - frame.shape[0]))
-        x += self.size[0] if x < 0 else 0
+        x += self.size[0] // 2 if y == page.STATUS[1] else self.size[0] if x < 0 else 0
         return [OCRHit(text, (round((mx - x - 20) * across), round((my - y - tall / 2) * down), round(40 * across), round(tall * down)), 1.0)
                 for text, mx, my, tall in self._texts() if x < mx < x + w and y < my < y + h]
 
@@ -326,6 +330,7 @@ def test_reads_every_neighbor_from_the_main_screen(report, view):
     result = report()
     assert (result["session"], result["status"], result["account"]) == (SESSION, "succeeded", "CN:500000001")
     assert result["results"] == {f"n{index}": FOUND for index in range(len(NAMES))}
+    assert result["settled"] == {f"n{index}": True for index in range(len(NAMES))}
     assert game.keys == ["star_bay"] and not game.kept
 
 
@@ -601,6 +606,19 @@ def test_no_clear_page_at_all_is_no_success(report):
     game.reads = {("友甲", "???"): "2??", ("友乙", "???"): "2??"}
     assert scan(game) is False
     assert (report()["status"], report()["results"]) == ("failed", {})
+
+
+def test_tells_who_moved_in_only_when_it_is_certain(report):
+    game = Stars([Person("友甲"), Person("友乙", status="正在星海旅行", diary=False), Person("友丙", status="休息中", diary=False)])
+    assert scan(game) is True
+    assert report()["settled"] == {"n0": True, "n1": False}
+    assert "友乙 · 已解锁 4 条，未解锁 5 条，还没入住" in report()["lines"]
+
+
+def test_who_moved_in_is_told_also_when_no_preference_is_certain(report):
+    game = Stars([Person("友甲", love=["*"] * 3, like=[""] * 6, dislike=["", "*", "", "*"], status="正在星海旅行", diary=False), Person("友乙")])
+    assert scan(game, known="甲乙") is True
+    assert (report()["results"], report()["settled"]) == ({"n1": FOUND}, {"n0": False, "n1": True})
 
 
 def test_a_page_that_never_stands_still_ends_the_scan(report):

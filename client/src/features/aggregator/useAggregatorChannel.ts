@@ -38,6 +38,7 @@ const EMPTY_OWNERS: Record<string, string> = {};
 
 export function useAggregatorChannel({
   initialSearch,
+  initialChannel,
   initialPanel,
   clearInitialSearch,
   isDesktopRuntime,
@@ -45,6 +46,8 @@ export function useAggregatorChannel({
   t,
 }: {
   initialSearch: string;
+  /** 从别处跳来搜一样东西时，在哪个频道搜 */
+  initialChannel: AggregatorChannel;
   initialPanel?: AggregatorPanel;
   clearInitialSearch?: () => void;
   isDesktopRuntime: boolean;
@@ -55,7 +58,7 @@ export function useAggregatorChannel({
   const market = marketFor(source);
   const initialQuery = initialSearch ? marketItemName(initialSearch, language) : '';
   const [trackedSource, setTrackedSource] = useState(source);
-  const [channel, setChannel] = useState<AggregatorChannel>('shop');
+  const [channel, setChannel] = useState<AggregatorChannel>(fallbackChannelForSource(source, initialChannel));
   const [activePanel, setActivePanel] = useState<AggregatorPanel>(
     isDesktopRuntime && initialPanel ? initialPanel : 'channel',
   );
@@ -153,7 +156,7 @@ export function useAggregatorChannel({
     if (lastConsumedSearchRef.current === initialSearch) return;
     lastConsumedSearchRef.current = initialSearch;
     cancelSearchDebounce();
-    setChannel('shop');
+    setChannel(fallbackChannelForSource(source, initialChannel));
     setActivePanel('channel');
     setOverlay(null);
     setLocalOrder('recent');
@@ -163,7 +166,7 @@ export function useAggregatorChannel({
     resetShop(true);
     applySearchImmediate(initialQuery, initialSearch);
     clearInitialSearch?.();
-  }, [initialSearch, initialQuery, cancelSearchDebounce, resetShop, applySearchImmediate, clearInitialSearch]);
+  }, [source, initialSearch, initialChannel, initialQuery, cancelSearchDebounce, resetShop, applySearchImmediate, clearInitialSearch]);
 
   const trade = activeChannel === 'consignment' || activeChannel === 'wanted' || activeChannel === 'featured_flower';
   const useShopCatalog = activeChannel === 'shop';

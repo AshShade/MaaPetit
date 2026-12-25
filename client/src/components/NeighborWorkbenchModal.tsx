@@ -10,6 +10,7 @@ import { useNeighborBrowser } from '@/modules/neighbor/useNeighborBrowser';
 import {
   HandbookChoice, HandbookLayoutToggle, HandbookModal, HandbookProgressPill, HandbookSearch, type HandbookLayout,
 } from './handbook/HandbookUI';
+import type { SearchMarket } from './aggregator/ShopSearchButton';
 
 interface Props {
   open: boolean;
@@ -21,7 +22,7 @@ interface Props {
   jumpSeq?: number;
   onJumpToRecipe?: (recipeId: string) => void;
   onJumpToStarsea?: (isletId: string) => void;
-  onSearchAggregator?: (query: string) => void;
+  onSearchAggregator?: SearchMarket;
 }
 
 export function NeighborWorkbenchModal({

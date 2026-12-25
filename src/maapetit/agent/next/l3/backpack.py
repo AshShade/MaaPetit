@@ -41,6 +41,7 @@ class BagItem:
     count: int | None  # None when the number was not certain
     stars: int = 0     # of a creature; 0 when the tab shows none
     id: int | None = None  # the game's; None for furniture, clothing and goods no table here lists
+    neighbor: bool = False  # the version of an outfit for neighbors, not the player's own
 
 
 @dataclass
@@ -92,7 +93,7 @@ class BagMacros:
         except DetectionFailed as error:
             raise MacroFailed(str(error)) from error
         cells = listed.cells()
-        known = BagNames(items, album, opened, stacks=tab.stacks)
+        known = BagNames(items, album, opened, stacks=tab.stacks, versions=tab.versions)
         names, guesses = known.name(cells, bag.check)
         reading = BagReading(len(cells), from_top and to_end and not listed.loose)
         unsure = {place: cell for place, cell in cells.items() if place not in names}
@@ -117,7 +118,8 @@ class BagMacros:
                 uncounted[place] = names[place]
             stars = bag.stars(cell, listed.views(place)) if tab.stars else 0
             reading.items.append(BagItem(names[place], count, stars,
-                                         items.number(names[place], bag.quality(cell))))
+                                         items.number(names[place], bag.quality(cell)),
+                                         tab.versions and bag.for_neighbor(cell)))
         bag.check()
         unnamed = {place: guesses[place] for place in cells if place not in names}
         reading.unknown = len(unnamed)

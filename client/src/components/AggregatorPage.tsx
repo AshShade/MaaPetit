@@ -141,13 +141,14 @@ export function AggregatorRoute() {
 
 export default function AggregatorPage() {
   const shell = useOptionalShell();
-  return <MarketContent initialSearch={shell?.aggregatorInitialSearch ?? ''}
+  return <MarketContent initialSearch={shell?.aggregatorInitialSearch ?? ''} initialChannel={shell?.aggregatorInitialChannel ?? 'shop'}
     initialPanel={shell?.aggregatorInitialPanel} clearInitialSearch={shell?.clearAggregatorInitialSearch} />;
 }
 
 // Keep shell-only changes (especially automatic sidebar collapse) out of the catalog.
-const MarketContent = memo(function MarketContent({ initialSearch, initialPanel, clearInitialSearch }: {
+const MarketContent = memo(function MarketContent({ initialSearch, initialChannel, initialPanel, clearInitialSearch }: {
   initialSearch: string;
+  initialChannel: AggregatorChannel;
   initialPanel?: ShellContextValue['aggregatorInitialPanel'];
   clearInitialSearch?: () => void;
 }) {
@@ -158,6 +159,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
   const starVisitAvailability = useStarVisitAvailability();
   const model = useAggregatorChannel({
     initialSearch,
+    initialChannel,
     initialPanel,
     clearInitialSearch,
     isDesktopRuntime,

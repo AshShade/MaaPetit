@@ -8,9 +8,13 @@ import { isletById } from '@/utils/handbookStarsea';
 import { DialogFrame } from '@/components/ui/DialogFrame';
 import { HandbookItemIcon } from '@/components/handbook/HandbookItemIcon';
 import { RecipePeekCard } from '@/components/handbook/RecipePeekCard';
+import { GiftItemPeek } from '@/components/handbook/GiftItemPeek';
 import { GiftTagPeek } from '@/components/handbook/GiftTagPeek';
 import { LivingPeekCard } from '@/components/living/LivingPeekCard';
-import { giftTagCount, giftTagItems } from '@/utils/handbookGiftTags';
+import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import type { SearchMarket } from '@/components/aggregator/ShopSearchButton';
+import { giftTagCount, giftTagItems, giftTagSamples } from '@/utils/handbookGiftTags';
+import { giftItem } from '@/utils/handbookGiftItems';
 import { useLivingEntries } from '@/utils/livingLookup';
 import { giftTarget } from './gifts';
 
@@ -24,7 +28,7 @@ interface DetailProps {
   onToggle: (id: string) => void;
   onJumpToRecipe?: (recipeId: string) => void;
   onJumpToStarsea?: (isletId: string) => void;
-  onSearchAggregator?: (query: string) => void;
+  onSearchAggregator?: SearchMarket;
 }
 
 export function NeighborDetail({
@@ -33,11 +37,36 @@ export function NeighborDetail({
   const { t } = useTranslation();
   const [peekRecipeId, setPeekRecipeId] = useState<string | null>(null);
   const [peekTag, setPeekTag] = useState<{ name: string } | null>(null);
-  const [peekLiving, setPeekLiving] = useState<string | null>(null);
+  const [peekLiving, setPeekLiving] = useState<{ name: string; gift: boolean } | null>(null);
+  const [peekItem, setPeekItem] = useState<string | null>(null);
   const living = useLivingEntries(open);
   const outfit = neighbor.bestieOutfit?.names['zh-CN'];
   const name = handbookName(neighbor.names, language);
   const nt = (text: string) => neighborText(text, language);
+  /** 物品的名字：友邻资料的译名只覆盖一部分，没有的用聚合站的物品译名 */
+  const itemLabel = (text: string) => {
+    const own = nt(text);
+    return own !== text ? own : marketItemName(text, language);
+  };
+  /** 点开一样礼物，不销毁友邻手册；没有资料的返回 undefined，不做假链接 */
+  const openGift = (gift: string): (() => void) | undefined => {
+    const target = giftTarget(gift, living);
+    switch (target?.type) {
+      case 'recipe': return () => setPeekRecipeId(target.id);
+      case 'living': return () => setPeekLiving({ name: target.name, gift: true });
+      case 'item': return () => setPeekItem(target.name);
+      default: return undefined;
+    }
+  };
+  /** 去聚合站或料理页面前，把弹出来的都关掉 */
+  const leave = (go: () => void) => {
+    setPeekRecipeId(null);
+    setPeekTag(null);
+    setPeekLiving(null);
+    setPeekItem(null);
+    go();
+  };
+  const searchMarket: SearchMarket | undefined = onSearchAggregator && ((query, channel) => leave(() => onSearchAggregator(query, channel)));
   const isZh = language.toLowerCase().startsWith('zh');
   // Player nicknames have no official non-Chinese source; show only translated ones for non-zh locales.
   const playerNicknames = (isZh ? neighbor.playerNicknames : neighbor.playerNicknames.filter((nick) => hasNeighborText(nick, language))).map(nt);
@@ -50,11 +79,7 @@ export function NeighborDetail({
       <HandbookHero
         name={name}
         icon={neighbor.names['zh-CN']}
-        caption={
-          isZh
-            ? `${neighbor.names.en} · ${neighbor.names['zh-TW']} · ${nt(neighbor.nickname)}`
-            : nt(neighbor.nickname)
-        }
+        caption={nt(neighbor.nickname)}
       >
         <p className="text-sm">
           {neighbor.hobbies
@@ -78,15 +103,15 @@ export function NeighborDetail({
           {(['love', 'like', 'dislike'] as const).map((kind) => (
             <div
               key={kind}
-              className="min-w-0 space-y-2 rounded-md border border-border bg-bg-canvas p-3"
+              className="grid min-w-0 grid-cols-1 content-start justify-items-start gap-2 rounded-md border border-border bg-bg-canvas p-3"
             >
               <h4 className="text-sm font-semibold">{t(`handbook.${kind}`)}</h4>
               {neighbor.gifts[kind]?.map((gift) =>
                 gift.kind === 'tag' ? (
                   (() => {
-                    // 有清单的标签整张卡可点，弹出全部物品；没有的保持纯展示。件数按清单写，没有清单时用资料里的。
-                    const list = giftTagItems(gift.name, living);
-                    const count = list ? giftTagCount(list) : gift.itemCount;
+                    // 有清单的标签整张卡可点，弹出全部物品；没有的（家具和服饰的资料还没加载完）只写名字
+                    const list = giftTagItems(gift.name, living, neighbor.id);
+                    const count = list && giftTagCount(list);
                     const content = (
                       <>
                         <span className="block">
@@ -94,9 +119,10 @@ export function NeighborDetail({
                           {count ? ` · ${t(list?.source === 'recipe' ? 'handbook.giftTagRecipe' : 'handbook.itemCount', { count })}` : ''}
                           {list && <span className="text-text-secondary"> ›</span>}
                         </span>
-                        <span className="mt-1 flex flex-wrap gap-1">
-                          {gift.preview?.map((itemName, index) => (
-                            <span key={`${itemName}-${index}`} data-mp-tooltip={nt(itemName)}>
+                        {/* 只露出一行：这一栏放得下几个就显示几个，放不下的换到下一行，被裁掉 */}
+                        <span className="mt-1 flex h-6 flex-wrap gap-1 overflow-hidden" data-gift-tag-samples>
+                          {giftTagSamples(gift.preview, list).map((itemName) => (
+                            <span key={itemName} data-mp-tooltip={itemLabel(itemName)}>
                               <HandbookItemIcon name={itemName} size={24} />
                             </span>
                           ))}
@@ -122,22 +148,10 @@ export function NeighborDetail({
                     );
                   })()
                 ) : (
-                  (() => {
-                    const target = giftTarget(gift.name, living);
-                    const openGift = target?.type === 'recipe'
-                      ? () => setPeekRecipeId(target.id)
-                      : target ? () => setPeekLiving(target.name) : undefined;
-                    return (
-                      <HandbookLink
-                        key={gift.name}
-                        icon={gift.name}
-                        onClick={openGift}
-                      >
-                        {nt(gift.name.replace(/^#/, ''))}
-                        {openGift ? ' ›' : ''}
-                      </HandbookLink>
-                    );
-                  })()
+                  <HandbookLink key={gift.name} icon={gift.name} onClick={openGift(gift.name)}>
+                    {itemLabel(gift.name)}
+                    {openGift(gift.name) ? ' ›' : ''}
+                  </HandbookLink>
                 ),
               )}
             </div>
@@ -151,7 +165,6 @@ export function NeighborDetail({
           onClick={recipe ? () => setPeekRecipeId(recipe.id) : undefined}
         >
           {handbookName(neighbor.recipe.names, language)}
-          {isZh ? ` · ${neighbor.recipe.names.en}` : ''}
           {recipe ? ' ›' : ''}
         </HandbookLink>
       </HandbookSection>
@@ -174,10 +187,9 @@ export function NeighborDetail({
         {neighbor.bestieOutfit && (
           <HandbookLink
             icon={neighbor.bestieOutfit.names['zh-CN']}
-            onClick={outfit && living.has(outfit) ? () => setPeekLiving(outfit) : undefined}
+            onClick={outfit && living.has(outfit) ? () => setPeekLiving({ name: outfit, gift: false }) : undefined}
           >
             {handbookName(neighbor.bestieOutfit.names, language)}
-            {isZh ? ` · ${neighbor.bestieOutfit.names.en}` : ''}
             {outfit && living.has(outfit) ? ' ›' : ''}
           </HandbookLink>
         )}
@@ -265,34 +277,28 @@ export function NeighborDetail({
       <RecipePeekCard
         recipeId={peekRecipeId}
         onClose={() => setPeekRecipeId(null)}
-        onOpenWorkbench={
-          onJumpToRecipe
-            ? (recipeId) => {
-                setPeekRecipeId(null);
-                onJumpToRecipe(recipeId);
-              }
-            : undefined
-        }
+        onOpenWorkbench={onJumpToRecipe && ((recipeId) => leave(() => onJumpToRecipe(recipeId)))}
       />
       <GiftTagPeek
         tag={peekTag}
-        label={nt}
+        neighborId={neighbor.id}
+        label={itemLabel}
         onClose={() => setPeekTag(null)}
         living={living}
-        onOpenLiving={setPeekLiving}
+        opener={openGift}
+        market={Boolean(onSearchAggregator)}
       />
       <LivingPeekCard
-        entry={(peekLiving && living.get(peekLiving)) || null}
+        entry={(peekLiving && living.get(peekLiving.name)) || null}
+        gift={peekLiving?.gift}
         onClose={() => setPeekLiving(null)}
-        onSearchAggregator={
-          onSearchAggregator
-            ? (query) => {
-                setPeekLiving(null);
-                setPeekTag(null);
-                onSearchAggregator(query);
-              }
-            : undefined
-        }
+        onSearchAggregator={searchMarket}
+      />
+      <GiftItemPeek
+        item={peekItem === null ? null : giftItem(peekItem)}
+        label={itemLabel}
+        onClose={() => setPeekItem(null)}
+        onSearchAggregator={searchMarket}
       />
     </>
   );

@@ -36,6 +36,8 @@ DISC_COLOURS = np.array(((196, 202, 203), (186, 184, 137), (162, 128, 155), (66,
 QUALITIES = range(1, len(DISC_COLOURS) + 1)
 SHIMMER = 5
 DISC_DELTA = 12  # the four still colours were never further off than 3; the fifth is 20 or more away
+# Clothing for neighbors stands on a disc with two ears (``has_ears``). The white one is darker there.
+EARED_WHITE = np.array((175, 194, 199), np.float32)
 
 # An item in the album: ``ALBUM_ABOVE`` px above the middle of its name and 20 below, 180 wide.
 ALBUM_ABOVE, ALBUM_BELOW, ALBUM_HALF = 140, 20, 90
@@ -62,6 +64,15 @@ _far = _x ** 2 + _y ** 2
 # The part of a cell compared: its disc without the number (lower right) and the marks (upper left).
 COMPARED = ((_far < 28 ** 2) & ~((_x > 4) & (_y > 12) & (_far > 17 ** 2)) & ~((_x < -10) & (_y < -10) & (_far > 19 ** 2)))
 RIM = (_far < 28 ** 2) & (_far > 25.5 ** 2) & ~((_x > 4) & (_y > 6))
+# The ears are at the upper left and right of a disc, in its colour. Any other disc is round: the smallest circle
+# around what shows of it below ``EAR_ROWS`` holds its top as well, wherever it stands in the cell (it can be 3 px
+# off, alone in the last row) and whatever covers that top. Of 28 000 round discs on recordings no more than 3
+# pixels were outside, of an ear 39 or more. The 新 badge can cover the right ear.
+EAR_ROWS = 20
+EAR_DELTA, EAR_SHOWN = 20, 15
+EARS_FROM, BETWEEN_TO = 10, 8  # columns, from the middle of the disc
+BADGE, BADGE_DELTA, BADGE_SHOWN = np.array((114, 224, 245), np.float32), 40, 20
+BADGE_AT = (slice(0, CELL // 2), slice(44, 57))
 
 
 @dataclass(frozen=True, eq=False)
@@ -131,6 +142,24 @@ def shimmer(pixels: Frame, where: Mask) -> tuple[Frame, Mask] | None:
     return np.clip(place @ plane, 0, 255).astype(np.float32), shown
 
 
+def has_ears(cell: Frame, colour: Frame) -> bool:
+    """Whether the disc of a cell, of this ``colour``, is one with ears."""
+    pixels = cell.astype(np.float32)
+    near = (np.abs(pixels - colour).max(axis=2) < EAR_DELTA).astype(np.uint8)
+    disc = np.argwhere(cv2.morphologyEx(near, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)))  # not the thin edge of an item
+    below = disc[disc[:, 0] >= EAR_ROWS]
+    if not len(below):
+        return False
+    middle, radius = cv2.minEnclosingCircle(below.astype(np.float32))
+    outside = disc[np.linalg.norm(disc - middle, axis=1) > radius + 1, 1] - middle[1]  # how far to the right
+    # With something over its side the circle is too small, and the top of a round disc is outside as well.
+    if np.count_nonzero(outside < -EARS_FROM) < EAR_SHOWN or np.any(np.abs(outside) < BETWEEN_TO):
+        return False
+    if np.count_nonzero(outside > EARS_FROM) >= EAR_SHOWN:
+        return True
+    return int(np.count_nonzero(np.abs(pixels[BADGE_AT] - BADGE).max(axis=2) < BADGE_DELTA)) >= BADGE_SHOWN
+
+
 def cell_disc(cell: Frame) -> tuple[int, Frame]:
     """The quality the disc of a backpack cell shows, and its colour (one, or one for every pixel)."""
     pixels = cell.astype(np.float32)
@@ -139,6 +168,8 @@ def cell_disc(cell: Frame) -> tuple[int, Frame]:
     if off.min() <= DISC_DELTA:
         quality = int(off.argmin()) + 1
         return quality, DISC_COLOURS[quality - 1]
+    if np.abs(EARED_WHITE - rim).max() <= DISC_DELTA and has_ears(cell, EARED_WHITE):
+        return 1, EARED_WHITE
     found = shimmer(pixels, RIM)
     return SHIMMER, DISC_COLOURS[SHIMMER - 1] if found is None else found[0]
 

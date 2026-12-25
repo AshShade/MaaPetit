@@ -217,6 +217,7 @@ describe('CreatureWorkbenchModal exclusion filter UI', () => {
     );
     dom.flushFrames();
 
+    await click(findByAttr('data-creature-filters-toggle'), 'advanced filters'); // time and weather are chosen there
     await click(findByAttr('data-creature-exclude-toggle'), 'exclude toggle');
 
     const weatherLabel = i18n.t('handbook.labels.weather');

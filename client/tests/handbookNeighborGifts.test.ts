@@ -90,16 +90,23 @@ const withAttribute = (name: string): WorkbenchElement[] =>
 const summary = (count: number) => i18n.t('handbook.poolSummary', { total: count, missing: count, rare: 0, avgPrice: 0 }).split('·')[0].trim();
 
 describe('the creature handbook filtered by neighbor and season', () => {
+  // The less common filters are behind the button, which counts those in use.
+  const more = () => withAttribute('data-creature-filters-toggle')[0];
+  const openMore = () => React.act(async () => more().click());
+
   it('lists only neighbors that react to creatures, splits by reaction, and resets', { timeout: 20_000 }, async () => {
     vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 0, 15).getTime());
     await React.act(async () => root.render(React.createElement(CreatureWorkbenchModal, { open: true, onClose: () => {} })));
-    expect(select('handbook.labels.season')).toBeUndefined();
     expect(withAttribute('role').some((el) => el.getAttribute('role') === 'switch')).toBe(false);
+    expect(select('handbook.neighborFilter')).toBeUndefined();
+    await openMore();
+    expect(select('handbook.labels.season')).toBeUndefined();
     expect(options('handbook.neighborFilter')).toEqual(['any', 'medowlyn', 'isaki', 'dorjelang']);
     expect(select('handbook.neighborReaction')).toBeUndefined();
 
     await choose('handbook.neighborFilter', 'isaki');
     expect(options('handbook.neighborReaction')).toEqual(['any', 'love', 'like', 'dislike']);
+    expect(more().textContent).toBe(`${i18n.t('handbook.filters')}1`);
     expect(withAttribute('data-neighbor-beetles')).toHaveLength(1);
     await choose('handbook.neighborReaction', 'love');
     const text = dom.document.body.textContent;
@@ -122,6 +129,7 @@ describe('the creature handbook filtered by neighbor and season', () => {
     await React.act(async () => root.render(React.createElement(CreatureWorkbenchModal, {
       open: true, onClose: () => {}, variant: 'page',
     })));
+    await openMore();
     const counts = () => select('handbook.labels.area')!.elements('button').map((entry) => entry.textContent);
     expect(select('handbook.labels.season')).toBeUndefined();
     expect(select('handbook.currentSeason')).toBeUndefined();
@@ -148,6 +156,7 @@ describe('the creature handbook filtered by neighbor and season', () => {
     const body = dom.document.body;
     const search = body.elements('input').find((entry) =>
       entry.getAttribute('placeholder') === i18n.t('handbook.creatureSearchPlaceholder'))!;
+    await openMore();
     await choose('handbook.labels.time', 'night');
     await choose('handbook.matchMode', 'exclusive');
     await React.act(async () => search.input('红纹刺鳅'));

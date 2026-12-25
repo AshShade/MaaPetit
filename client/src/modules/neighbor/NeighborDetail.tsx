@@ -10,7 +10,7 @@ import { HandbookItemIcon } from '@/components/handbook/HandbookItemIcon';
 import { RecipePeekCard } from '@/components/handbook/RecipePeekCard';
 import { GiftTagPeek } from '@/components/handbook/GiftTagPeek';
 import { LivingPeekCard } from '@/components/living/LivingPeekCard';
-import { giftTagItems } from '@/utils/handbookGiftTags';
+import { giftTagCount, giftTagItems } from '@/utils/handbookGiftTags';
 import { useLivingEntries } from '@/utils/livingLookup';
 import { giftTarget } from './gifts';
 
@@ -32,7 +32,7 @@ export function NeighborDetail({
 }: DetailProps) {
   const { t } = useTranslation();
   const [peekRecipeId, setPeekRecipeId] = useState<string | null>(null);
-  const [peekTag, setPeekTag] = useState<{ name: string; itemCount?: number } | null>(null);
+  const [peekTag, setPeekTag] = useState<{ name: string } | null>(null);
   const [peekLiving, setPeekLiving] = useState<string | null>(null);
   const living = useLivingEntries(open);
   const outfit = neighbor.bestieOutfit?.names['zh-CN'];
@@ -84,14 +84,15 @@ export function NeighborDetail({
               {neighbor.gifts[kind]?.map((gift) =>
                 gift.kind === 'tag' ? (
                   (() => {
-                    // 有清单的标签整张卡可点，弹出全部物品；没有的保持纯展示。资料没给件数的不写「0 件」。
-                    const listed = Boolean(giftTagItems(gift.name, living));
+                    // 有清单的标签整张卡可点，弹出全部物品；没有的保持纯展示。件数按清单写，没有清单时用资料里的。
+                    const list = giftTagItems(gift.name, living);
+                    const count = list ? giftTagCount(list) : gift.itemCount;
                     const content = (
                       <>
                         <span className="block">
                           <strong>{nt(gift.name.replace(/^#/, ''))}</strong>
-                          {gift.itemCount ? ` · ${t('handbook.itemCount', { count: gift.itemCount })}` : ''}
-                          {listed && <span className="text-text-secondary"> ›</span>}
+                          {count ? ` · ${t(list?.source === 'recipe' ? 'handbook.giftTagRecipe' : 'handbook.itemCount', { count })}` : ''}
+                          {list && <span className="text-text-secondary"> ›</span>}
                         </span>
                         <span className="mt-1 flex flex-wrap gap-1">
                           {gift.preview?.map((itemName, index) => (
@@ -103,7 +104,7 @@ export function NeighborDetail({
                       </>
                     );
                     const card = 'block w-full rounded-sm border border-border bg-bg-elevated p-2 text-left text-xs';
-                    return listed ? (
+                    return list ? (
                       <button
                         key={gift.name}
                         type="button"
@@ -142,7 +143,6 @@ export function NeighborDetail({
             </div>
           ))}
         </div>
-        <p className="text-xs text-text-secondary">{t('handbook.giftTagsOpen')}</p>
       </HandbookSection>
 
       <HandbookSection title={t('handbook.signatureRecipe')}>

@@ -12,8 +12,10 @@ import { EMPTY_NEIGHBOR_GIFT_FILTER, type NeighborGiftFilter } from '@/utils/nei
 import {
   HandbookBack,
   HandbookFilterRow,
+  HandbookFilterToggle,
   HandbookLayoutToggle,
   HandbookProgressPill,
+  HandbookTabLabel,
   WorkbenchBackPill,
   WorkbenchNavigationBack,
   handbookSelected,
@@ -32,7 +34,6 @@ import {
   Plus,
   ChefHat,
   RotateCcw,
-  SlidersHorizontal,
   Sparkles,
   UtensilsCrossed,
   X,
@@ -144,6 +145,7 @@ export function CookingWorkbenchModal({
   const [levelFilter, setLevelFilter] = useState<UnlockLevelKey[]>([]);
   const [showCollection, setShowCollection] = useState(false);
   const [sortBy, setSortBy] = useState<RecipeSortMode>('default');
+  const highlight = sortBy === 'efficiency_desc' ? 'efficiency' : sortBy === 'profit_desc' ? 'profit' : null;
 
   const {
     cuisineRecord, inventory, owned, albumKnown, isLocked, statusById, cookableById, uncookedById,
@@ -324,14 +326,7 @@ export function CookingWorkbenchModal({
               activeId={tab}
               items={cookingTabs.map((item) => ({
                 id: item.id,
-                content: (
-                  <>
-                    <span>{item.label}</span>
-                    {'badge' in item && item.badge && (
-                      <span className="text-xs tabular-nums opacity-75">({item.badge})</span>
-                    )}
-                  </>
-                ),
+                content: <HandbookTabLabel label={item.label} count={'badge' in item ? Number(item.badge ?? 0) : 0} />,
               }))}
               layoutKey={cookingTabs.map((item) => `${item.label}${'badge' in item ? item.badge ?? '' : ''}`).join('|')}
               onSelect={(id) => {
@@ -479,17 +474,14 @@ export function CookingWorkbenchModal({
                     ]}
                   />
 
-                  <button
-                    type="button"
-                    className="mp-btn mp-btn-sm ml-auto"
-                    aria-expanded={filtersOpen}
-                    onClick={() => setFiltersOpen((open) => !open)}
-                    data-cooking-filters-toggle
-                  >
-                    <SlidersHorizontal className="size-3.5" />
-                    {t('handbook.filters')}
-                    {advancedFilterCount > 0 && <span className="text-accent">{advancedFilterCount}</span>}
-                  </button>
+                  <span className="ml-auto">
+                    <HandbookFilterToggle
+                      open={filtersOpen}
+                      count={advancedFilterCount}
+                      onToggle={() => setFiltersOpen((open) => !open)}
+                      data-cooking-filters-toggle
+                    />
+                  </span>
                   {hasActiveCatalogFilter && (
                     <button
                       type="button"
@@ -745,7 +737,7 @@ export function CookingWorkbenchModal({
                 layout === 'grid' ? (
                   <div
                     data-cooking-grid="true"
-                    className="grid grid-cols-[repeat(auto-fill,minmax(285px,1fr))] gap-4 pt-2 pr-2 items-stretch"
+                    className="grid grid-cols-[repeat(auto-fill,minmax(285px,1fr))] gap-3 items-stretch"
                   >
                     {filteredRecipes.map((recipe) => {
                       return (
@@ -764,6 +756,7 @@ export function CookingWorkbenchModal({
                             />
                           }
                           actionSlot={planButton(recipe)}
+                          highlight={highlight}
                         />
                       );
                     })}
@@ -771,6 +764,7 @@ export function CookingWorkbenchModal({
                 ) : (
                   <CookingCatalogList
                     recipes={filteredRecipes}
+                    highlight={highlight}
                     onOpen={openDetail}
                     isLocked={isLocked}
                     renderStatus={(recipeId) => (

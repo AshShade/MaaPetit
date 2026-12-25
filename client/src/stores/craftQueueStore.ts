@@ -6,6 +6,7 @@ import {
   CRAFT_QUEUE_KEY,
   CRAFT_RUN_KEY,
   moveCraft,
+  putBackCrafts,
   sameCrafts,
   sanitizeCraftQueue,
   sanitizeNotedCraft,
@@ -58,8 +59,11 @@ interface CraftQueueStore extends SavedQueue {
   /** 这次制作到现在一共做好了这些：还没减过的从队列里减掉，所以同一份报告再读一遍也不会多减 */
   take: (session: string, lines: readonly Made[]) => Promise<void>;
   remove: (id: string) => void;
-  /** 清空页面上看到的，别的页面刚加的留着 */
-  clear: () => void;
+  /**
+   * 清空页面上看到的，别的页面刚加的留着。返回放回去的办法（`putBackCrafts`），完成时是有几种放不下、没有放回；又有一次制作没收尾时
+   * 不放，是 null：做好的会又排进来
+   */
+  clear: () => () => Promise<number | null>;
 }
 
 /** 这个浏览器最后开始的那一次。`made` 是开始时队列里的那份，以前各次减掉的都在里面 */
@@ -139,7 +143,21 @@ export const useCraftQueueStore = create<CraftQueueStore>((set, get) => {
     remove: (id) => edit((entries) => entries.filter((entry) => entry.id !== id)),
     clear: () => {
       const seen = new Set(get().entries.map(({ id }) => id));
-      edit((entries) => entries.filter(({ id }) => !seen.has(id)));
+      let cleared: SavedQueue = get(); // 不止做一次，最后一次是存着的里面真正清掉的，件数可能已经在别的页面改过
+      change((now) => {
+        cleared = { ...now, entries: now.entries.filter(({ id }) => seen.has(id)) };
+        return { ...now, entries: now.entries.filter(({ id }) => !seen.has(id)) };
+      });
+      return async () => {
+        let leftOut: number | null = null; // 不止算一次，最后一次是照存着的算的
+        await change((now) => {
+          // 清掉以后才报告做好的不放回来
+          const back = now.unsettled ? null : putBackCrafts(now.entries, deduct(cleared, beyond(now.made, cleared.made)).entries);
+          leftOut = back && back.leftOut;
+          return back ? { ...now, entries: back.entries } : now;
+        });
+        return leftOut;
+      };
     },
   };
 });

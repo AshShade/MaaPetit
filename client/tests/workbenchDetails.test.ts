@@ -14,7 +14,7 @@ import { islets } from '@/utils/handbookStarsea';
 import { CUISINE_RECIPES } from '@/utils/cuisineRecipes';
 import { MAX_FERTILIZER_INPUT_ITEMS } from '@/utils/cropPlanting';
 import { giftReactions } from '@/utils/cookingNeighborGifts';
-import { creatureById } from '@/utils/handbookCreatures';
+import { creatureById, creatures, isCreatureAvailableInSeason } from '@/utils/handbookCreatures';
 import { CROP_CATALOG } from '@/utils/cropPlantingData';
 import i18n, { setLanguage } from '@/i18n';
 import { makeWorkbenchDom, WorkbenchEvent, type WorkbenchElement } from './stubs/workbenchDom';
@@ -229,6 +229,7 @@ describe('workbench detail navigation', () => {
     const toggle = () => card().elements('button').find((entry) => entry.getAttribute('data-flower-collected') !== null)!;
     const chip = () => card().elements('button').find((entry) => entry.getAttribute('data-flower-stock') !== null)!;
     expect([toggle().getAttribute('aria-pressed'), chip().getAttribute('data-flower-stock')]).toEqual(['false', '0']);
+    expect(toggle().getAttribute('class')).toContain('mp-chip-blue'); // the quality shows before it is collected
     await click(chip());
     const input = card().elements('input').find((entry) => entry.getAttribute('data-flower-stock-input') !== null)!;
     expect(input).toBeDefined();
@@ -287,12 +288,14 @@ describe('workbench detail navigation', () => {
     expect([icon().getAttribute('aria-pressed'), icon().getAttribute('data-collect-icon')]).toEqual(['true', 'yes']);
     // The icon is the only toggle on the card, and a line above the cards says how it works.
     expect(buttons().filter((entry) => entry.getAttribute('aria-label') === icon().getAttribute('aria-label'))).toHaveLength(1);
-    const hint = dom.document.body.elements('p').find((entry) => entry.getAttribute('data-collect-icon-hint') !== null);
+    const hint = ['p', 'span'].flatMap((tag) => dom.document.body.elements(tag)).find((entry) => entry.getAttribute('data-collect-icon-hint') !== null);
     expect(hint).toBeDefined();
     // The line sits above the cards, not in the first cell of their grid: what holds the card
-    // next to it holds every card.
+    // beside it holds every card.
+    const around = new Set<unknown>();
+    for (let node = hint!.parentNode; node; node = node.parentNode) around.add(node);
     let holder: WorkbenchElement = icon();
-    while (holder.parentNode !== hint!.parentNode) holder = holder.parentNode as WorkbenchElement;
+    while (!around.has(holder.parentNode)) holder = holder.parentNode as WorkbenchElement;
     expect(holder.elements('button').filter((entry) => entry.getAttribute('data-collect-icon') !== null).length).toBeGreaterThan(1);
   });
 
@@ -1192,14 +1195,14 @@ describe('creature album layout', () => {
   it('updates collection links on rollover without changing full set progress', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 1, 28).getTime());
     await render(React.createElement(CreatureWorkbenchModal, { open: true, onClose, initialCreatureId: '41059' }));
-    const progress = () => dom.document.body.elements('progress')
-      .find((el) => el.getAttribute('aria-label') === i18n.t('handbook.collection'));
-    expect(progress()?.getAttribute('max')).toBe('20');
+    const progress = () => dom.document.body.elements('span')
+      .find((el) => el.getAttribute('aria-label') === `${i18n.t('handbook.labels.owned')} 0/20`);
+    expect(progress()).toBeDefined();
     expect(buttons().some((el) => text(el).includes('红钻吸鳅'))).toBe(false);
     clock.mockReturnValue(new Date(2026, 2, 1).getTime());
     await React.act(async () => { dom.document.dispatchEvent(new WorkbenchEvent('visibilitychange')); });
     expect(buttons().some((el) => text(el).includes('红钻吸鳅'))).toBe(true);
-    expect(progress()?.getAttribute('max')).toBe('20');
+    expect(progress()).toBeDefined();
   });
 
   it('updates the pool summary, paged layouts and original album slots together', { timeout: 20_000 }, async () => {
@@ -1267,15 +1270,28 @@ describe('creature album layout', () => {
     const card = (id: string) => dom.document.body.elements('article').find((entry) => entry.getAttribute('data-creature-card') === id)!;
     expect(text(card('43070'))).toContain(`${i18n.t('handbook.labels.winter')} · ${i18n.t('handbook.labels.day')} · ${i18n.t('handbook.labels.snow')}`);
     expect(card('41009')).toBeUndefined();
-    expect(text(card('41013'))).toContain(`${i18n.t('handbook.whereShort.home')} · ${i18n.t('handbook.labels.lowlake')}`);
-    expect(text(card('41104'))).toContain(i18n.t('handbook.labels.gold'));
+    // One that lives on both planets says only what waters it is in.
+    expect(text(card('41013'))).toContain(i18n.t('handbook.labels.lowlake'));
+    expect(text(card('41013'))).not.toContain(i18n.t('handbook.whereShort.home'));
+    expect(text(card('41104'))).toContain(i18n.t('handbook.whereShort.starsea'));
+    // The background tells the quality, as in the game, and the icon names it; common ones are grey.
+    const icon = (id: string) => card(id).elements('button').find((entry) => entry.getAttribute('data-collect-icon') !== null)!;
+    const common = creatures.find((creature) => creature.rank === 1 && isCreatureAvailableInSeason(creature, 'winter'))!.id;
+    expect(icon('41104').getAttribute('class')).toContain('mp-chip-gold');
+    expect(icon('41104').getAttribute('aria-label')).toContain(i18n.t('handbook.labels.gold'));
+    expect(icon(common).getAttribute('class')).not.toContain('mp-chip');
+    expect(icon(common).getAttribute('aria-label')).toContain(i18n.t('handbook.labels.common'));
+    // Only the part that narrows it down stands out.
+    const limited = (id: string) => card(id).elements('span').filter((entry) => entry.getAttribute('data-creature-limited') !== null).map(text);
+    expect(limited('43070')).toEqual([i18n.t('handbook.labels.winter'), `${i18n.t('handbook.labels.day')} · ${i18n.t('handbook.labels.snow')}`]);
+    expect(limited('41104')).toEqual([]);
     expect(text(card('41104'))).toContain(`${i18n.t('handbook.labels.yearRound')} · ${i18n.t('handbook.labels.allDay')}`);
     expect(text(card('41104'))).toContain(i18n.t('handbook.coinsAmount', { price: 152 }));
     await click(button(i18n.t('album.star')));
     expect(dom.document.body.elements('details')).toHaveLength(6);
     const first = dom.document.body.elements('details')[0];
     expect(text(first)).toContain('浪潮涌岸·沐雪');
-    const mark = buttons().find((b) => b.getAttribute('aria-label') === `${i18n.t('handbook.markOwned')} · 拟海螯虾`)!;
+    const mark = buttons().find((b) => b.getAttribute('aria-label')?.startsWith(`${i18n.t('handbook.markOwned')} · 拟海螯虾`))!;
     await click(mark);
     expect(mark.getAttribute('aria-pressed')).toBe('true');
     expect(text(first)).toContain('1 / 12');
@@ -1363,8 +1379,7 @@ describe('neighbor gift tags', () => {
     await render(React.createElement(NeighborWorkbenchModal, { open: true, onClose, initialNeighborId: 'manna' }));
     const tagButtons = buttons().filter((entry) => entry.getAttribute('data-gift-tag'));
     expect(tagButtons.map((entry) => entry.getAttribute('data-gift-tag'))).toEqual(['黑色', '白色', '含水果', '拖鞋', '辣椒']);
-    // The data gives no count for this one, and that is not zero.
-    expect(tagButtons[2].textContent).not.toMatch(/\d/);
+    expect(tagButtons[2].textContent).toContain(i18n.t('handbook.giftTagRecipe', { count: 36 }));
 
     await click(tagButtons[3]);
     const peek = dom.document.body.elements('div').find((entry) => entry.getAttribute('data-gift-tag-peek') === '拖鞋');
@@ -1372,7 +1387,10 @@ describe('neighbor gift tags', () => {
     expect(text(peek!)).toContain('简单人字拖');
     const source = peek!.elements('p').find((entry) => entry.getAttribute('data-gift-tag-source'));
     expect(source?.getAttribute('data-gift-tag-source')).toBe('wiki');
-    expect(text(source!)).toContain('15');
+    // The card and the list it opens give the same number.
+    const shown = String(peek!.elements('li').length);
+    expect(text(source!)).toContain(shown);
+    expect(tagButtons[3].textContent).toContain(i18n.t('handbook.itemCount', { count: Number(shown) }));
 
     await escape();
     expect(dom.document.body.elements('div').some((entry) => entry.getAttribute('data-gift-tag-peek'))).toBe(false);

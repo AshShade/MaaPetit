@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Hammer, Heart, Minus, Plus, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useBag } from '@/services/bagService';
 import { dismissCraftRun, startCraftQueue, stopCraftQueue, useCraftRun } from '@/services/craftQueueService';
 import { useCraftQueueStore } from '@/stores/craftQueueStore';
@@ -27,6 +28,7 @@ import { NumberInput } from '../FormControls';
 import { HandbookItemIcon } from '../handbook/HandbookItemIcon';
 import { HandbookSection } from '../handbook/HandbookUI';
 import { SearchInput } from '../ui/SearchInput';
+import { undoToast } from '../ui/undoToast';
 import { BagCount, bagTime } from './BagControls';
 
 const STEP_CLASS =
@@ -54,7 +56,7 @@ export function CraftQueuePanel({ catalog, onOpen }: {
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const { entries, atLeast, move, setCount, remove, clear } = useCraftQueueStore();
+  const { entries, unsettled, atLeast, move, setCount, remove, clear } = useCraftQueueStore();
   const { busy, stopping, lines, progress, collected, otherAccount } = useCraftRun();
   const wishes = useWishlistStore((state) => state.wishes);
   const shelves = useBag((state) => state.shelves);
@@ -68,6 +70,16 @@ export function CraftQueuePanel({ catalog, onOpen }: {
   const nameOf = (id: string, fallback = id) => {
     const item = catalog.byId.get(id);
     return item ? livingItemName(item, language) : fallback;
+  };
+
+  /** 撤销的提示留 8 秒，这期间可能又开始了一次，就不放回去了 */
+  const clearQueue = () => {
+    const putBack = clear();
+    undoToast(t('craftQueue.cleared', { count: entries.length }), async () => {
+      const leftOut = useCraftRun.getState().busy ? null : await putBack();
+      if (leftOut === null) toast.info(t('craftQueue.busyTip'));
+      else if (leftOut) toast.info(t('craftQueue.notAllBack', { count: leftOut, max: MAX_CRAFT_KINDS }));
+    }, t);
   };
 
   const row = ({ id, count }: CraftEntry, index: number) => {
@@ -139,9 +151,6 @@ export function CraftQueuePanel({ catalog, onOpen }: {
           {t('craftQueue.fromWishlist', { count: wanted.length })}
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {entries.length > 0 && !busy && (
-            <button type="button" className="mp-btn mp-btn-sm mp-btn-ghost mp-btn-destructive" onClick={clear}>{t('craftQueue.clear')}</button>
-          )}
           {busy ? (
             <button type="button" className="mp-btn mp-btn-sm mp-btn-danger" disabled={stopping} onClick={stopCraftQueue} data-craft-run="running">
               <Square className="h-3.5 w-3.5 shrink-0" />
@@ -155,18 +164,21 @@ export function CraftQueuePanel({ catalog, onOpen }: {
           )}
         </div>
       </div>
-      <ul className="list-disc space-y-1 pl-4 text-caption leading-relaxed text-text-secondary">
-        <li>{t('craftQueue.noteStart')}</li>
-        <li>{t('craftQueue.noteOrder')}</li>
-        <li>{t('craftQueue.noteConfirm')}</li>
-      </ul>
+      <p className="text-caption text-text-secondary">{t('craftQueue.note')}</p>
 
       {lines.length > 0 && (
         <CraftProgress lines={lines} progress={progress} collected={collected} otherAccount={otherAccount} busy={busy} nameOf={nameOf} language={language} />
       )}
 
       {entries.length > 0 ? (
-        <HandbookSection title={t('craftQueue.queue')}>
+        <HandbookSection
+          title={t('craftQueue.queue')}
+          actions={!busy && !unsettled && (
+            <button type="button" className="mp-btn mp-btn-xs mp-btn-ghost mp-btn-destructive" data-craft-clear onClick={clearQueue}>
+              {t('craftQueue.clear')}
+            </button>
+          )}
+        >
           <ul className="divide-y divide-border/60">
             <CraftTotal materials={estimate.materials} known={known} total={earnings.total} language={language} />
             {entries.map(row)}
@@ -174,8 +186,6 @@ export function CraftQueuePanel({ catalog, onOpen }: {
           <p className="flex flex-wrap gap-x-2 text-caption text-text-secondary" data-craft-notes>
             {scanned && <span>{t('craftQueue.scanned', { time: bagTime(scanned.at, language) })}</span>}
             {!known && <span>{t('craftQueue.notScanned')}</span>}
-            {known && estimate.materials.some(({ have }) => have === null) && <span>{t('craftQueue.unsure')}</span>}
-            {earnings.total?.starred && <span>{t('craftQueue.earningsStars')}</span>}
             {earnings.unpriced > 0 && <span>{t('craftQueue.earningsUnpriced', { count: earnings.unpriced })}</span>}
           </p>
         </HandbookSection>
@@ -191,7 +201,7 @@ export function CraftQueuePanel({ catalog, onOpen }: {
 /** 收益用金色；亏的不用 */
 const profitClass = (profit: number) => (profit > 0 ? 'text-[var(--mp-chip-gold-text)]' : 'text-text-secondary');
 
-/** 一条的收益：每个多少，这几件一共多少 */
+/** 一条的收益：每个多少，这几件一共多少；只做 1 件时两个数一样，只写一个 */
 function CraftProfitCell({ each, count }: { each: number | null; count: number }) {
   const { t } = useTranslation();
   if (each === null) {
@@ -203,7 +213,7 @@ function CraftProfitCell({ each, count }: { each: number | null; count: number }
   }
   return (
     <span className={clsx(PROFIT_CLASS, profitClass(each))} data-craft-profit={each * count}>
-      <span className="text-caption">{t('craftQueue.profitEach', { profit: signed(each) })}</span>
+      {count > 1 && <span className="text-caption">{t('craftQueue.profitEach', { profit: signed(each) })}</span>}
       <span className="text-sm font-semibold">{t('craftQueue.profitAll', { profit: signed(each * count) })}</span>
     </span>
   );
@@ -229,7 +239,8 @@ function CraftTotal({ materials, known, total, language }: {
               short ? 'border-warning/50' : 'border-border')}>
             <HandbookItemIcon name={name} size={22} />
             <span className="text-text-primary">{livingMaterialName(name, language)}</span>
-            <span className={clsx('tabular-nums', short ? 'font-semibold text-warning' : 'text-text-secondary')}>
+            <span className={clsx('tabular-nums', short ? 'font-semibold text-warning' : 'text-text-secondary')}
+              data-mp-tooltip={have === null && known ? t('craftQueue.unsureNote') : undefined}>
               {have === null && !known ? `×${need}` : `${have ?? '?'} / ${need}`}
             </span>
           </li>
@@ -237,7 +248,10 @@ function CraftTotal({ materials, known, total, language }: {
       </ul>
       {total && profit !== null && (
         <span className={clsx(PROFIT_CLASS, 'text-sm font-bold', profitClass(profit))} data-craft-earnings={profit}
-          data-mp-tooltip={t('handbook.living.profitValue', { profit: signed(profit), sell: total.sell, materials: total.materials })}>
+          data-mp-tooltip={[
+            t('handbook.living.profitValue', { profit: signed(profit), sell: total.sell, materials: total.materials }),
+            ...(total.starred ? [t('craftQueue.earningsStars')] : []),
+          ].join('\n')}>
           {t('craftQueue.profitTotal', { profit: signed(profit) })}
         </span>
       )}

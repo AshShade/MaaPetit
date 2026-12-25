@@ -108,6 +108,7 @@ describe('clothing workbench group/slot/style flow and furniture isolation', () 
 
     await click(buttons().find((btn) => btn.textContent.trim() === i18n.t('handbook.living.groups.wear'))!);
     await React.act(async () => dropdowns.get(i18n.t('handbook.living.kind'))!.onChange('footwear'));
+    await click(buttons().find((btn) => btn.getAttribute('data-living-filters-toggle') !== null)!); // the style is among the other filters
     await React.act(async () => dropdowns.get(i18n.t('handbook.living.style'))!.onChange('帅气'));
     expect(elements().some((el) => el.getAttribute('data-living-card') === '60270')).toBe(true);
 

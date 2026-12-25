@@ -631,6 +631,78 @@ it('does not bring back what was made with a change that another tab makes in th
   expect([first.queue(), second.queue()]).toEqual([{ [BED]: 1 }, { [BED]: 1 }]);
 });
 
+const many = (from: number, kinds: number) => Array.from({ length: kinds }, (_, index) => ({ id: `piece-${from + index}`, count: 1 }));
+it.each([true, false])('a cleared queue comes back as another tab had changed it, though the tab that cleared it had not heard of that (taking turns: %s)', async (taking) => {
+  if (!taking) vi.stubGlobal('navigator', {});
+  const [first, second] = [await open(), await open()];
+  first.add(CHAIR, 3);
+  first.add(BED, 1);
+  await wait();
+  windows = [];
+  second.change(({ setCount, move }) => { setCount(CHAIR, 9); move(BED, -1); });
+  await wait();
+  expect(first.queue()).toEqual({ [CHAIR]: 3, [BED]: 1 });
+  let putBack!: ReturnType<Queue['clear']>;
+  first.change(({ clear }) => { putBack = clear(); });
+  await wait();
+  expect(saved().entries).toEqual([]);
+  expect(await Promise.all([putBack(), wait()])).toEqual([0, undefined]);
+  expect(saved().entries).toEqual([{ id: BED, count: 1 }, { id: CHAIR, count: 9 }]);
+  expect(first.queue()).toEqual({ [CHAIR]: 9, [BED]: 1 });
+});
+
+it('a cleared queue that is taken back before its turn comes is as another tab had changed it, too', async () => {
+  const [first, second] = [await open(), await open()];
+  first.add(CHAIR, 3);
+  await wait();
+  windows = [];
+  second.change(({ setCount }) => setCount(CHAIR, 9));
+  await wait();
+  const release = locks.hold();
+  first.change(({ clear }) => void clear()());
+  expect(first.queue()).toEqual({ [CHAIR]: 3 }); // as far as it knows
+  release();
+  await wait();
+  expect([saved().entries, first.queue()]).toEqual([[{ id: CHAIR, count: 9 }], { [CHAIR]: 9 }]);
+});
+
+it.each<[string, { id: string; count: number }[], boolean, { id: string; count: number }[], number | null]>([
+  ['comes back with what another tab has added since', [{ id: BED, count: 2 }], false, [{ id: CHAIR, count: 5 }, { id: BED, count: 2 }], 0],
+  ['leaves a piece as another tab wants it now', [{ id: CHAIR, count: 9 }], false, [{ id: CHAIR, count: 9 }], 0],
+  ['says what does not fit in with what another tab has added since', many(0, 100), false, many(0, 100), 1],
+  ['does not come back once another tab has started a run', [{ id: BED, count: 2 }], true, [{ id: BED, count: 2 }], null],
+])('a cleared queue %s, though the tab that cleared it has not heard of that', async (_, added, started, entries, leftOut) => {
+  const [first, second] = [await open(), await open()];
+  first.add(CHAIR, 5);
+  let putBack!: ReturnType<Queue['clear']>;
+  first.change(({ clear }) => { putBack = clear(); });
+  await wait();
+  windows = [];
+  second.change(({ atLeast }) => atLeast(added));
+  if (started) await second.start();
+  const back = putBack();
+  if (!started) expect(first.queue()).toEqual({ [CHAIR]: 5 }); // at once, as it knows it
+  await wait();
+  expect(saved().entries).toEqual(entries);
+  expect(await back).toBe(leftOut);
+  expect(first.queue()).toEqual(Object.fromEntries(entries.map(({ id, count }) => [id, count])));
+});
+
+it('a cleared queue comes back without what was reported made since', async () => {
+  const [first, second] = [await open(), await open()];
+  first.add(CHAIR, 5);
+  first.add(BED, 1);
+  await first.start();
+  await crafts(CHAIR, 2);
+  let putBack!: ReturnType<Queue['clear']>;
+  second.change(({ clear }) => { putBack = clear(); });
+  await crafts(CHAIR, 5);
+  await ends('stopped');
+  expect(saved()).toMatchObject({ entries: [], unsettled: null });
+  expect(await Promise.all([putBack(), wait()])).toEqual([0, undefined]);
+  expect(saved().entries).toEqual([{ id: BED, count: 1 }]);
+});
+
 it('does not take the place of a run that another tab has not settled, though it has not heard of that one', async () => {
   const [first, second] = [await open(), await open()];
   windows = [];

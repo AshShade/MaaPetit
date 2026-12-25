@@ -65,6 +65,14 @@ export function atLeastCrafts(entries: readonly CraftEntry[], wanted: readonly C
   return sanitizeCraftQueue([...counts].map(([id, count]) => ({ id, count })));
 }
 
+/** 把移出去的放回前面。现在队列里有的都不动，件数以现在的为准；满了时放不下原来排在最后的，`leftOut` 是有几种 */
+export function putBackCrafts(entries: readonly CraftEntry[], removed: readonly CraftEntry[]): { entries: CraftEntry[]; leftOut: number } {
+  const queued = new Set(entries.map(({ id }) => id));
+  const missing = removed.filter(({ id }) => !queued.has(id));
+  const back = missing.slice(0, Math.max(0, MAX_CRAFT_KINDS - entries.length));
+  return { entries: [...back, ...entries], leftOut: missing.length - back.length };
+}
+
 export function moveCraft(entries: readonly CraftEntry[], id: string, offset: -1 | 1): CraftEntry[] {
   const from = entries.findIndex((entry) => entry.id === id);
   const to = from + offset;

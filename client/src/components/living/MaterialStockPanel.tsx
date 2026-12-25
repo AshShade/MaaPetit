@@ -85,7 +85,7 @@ export function MaterialStockPanel({ catalog }: { catalog: LivingCatalog }) {
       {/* 从空页面开始的扫描读到材料后换成这一页，它的窗口和进度要留着：按钮只是藏起来 */}
       <div key="scan" hidden><BagControls section={CRAFT_MATERIAL_TABS} /></div>
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-sm font-bold text-text-primary">{t('materialStock.held', { count: held, total: materials.length })}</h3>
+        <h3 className="text-sm font-bold text-text-primary" data-mp-tooltip={t('materialStock.heldNote')}>{t('materialStock.held', { count: held, total: materials.length })}</h3>
         <span className="text-xs text-text-secondary">
           {tabs.map(({ key, name, shelf }) => (
             <span key={key} className="mr-3 inline-block" data-material-tab={key}>

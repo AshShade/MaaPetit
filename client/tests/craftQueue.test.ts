@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   apiGet: vi.fn(),
   getAllStates: vi.fn(),
   runWorkbenchTask: vi.fn(),
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock('@/utils/backendApi', () => ({ apiGet: mocks.apiGet }));
 vi.mock('@/utils/paths', () => ({ isTauri: () => false }));
@@ -34,7 +34,7 @@ import { useCraftQueueStore } from '@/stores/craftQueueStore';
 import { useWishlistStore } from '@/stores/wishlistStore';
 import { bagShelves, countBag, type BagShelves, type BagTabResult } from '@/utils/bagLiving';
 import {
-  atLeastCrafts, craftEarnings, craftLines, craftSeen, craftWishes, estimateCrafts, MAX_CRAFT_COUNT, MAX_CRAFT_KINDS, moveCraft, sanitizeCraftQueue, takeCrafted,
+  atLeastCrafts, craftEarnings, craftLines, craftSeen, craftWishes, estimateCrafts, MAX_CRAFT_COUNT, MAX_CRAFT_KINDS, moveCraft, putBackCrafts, sanitizeCraftQueue, takeCrafted,
 } from '@/utils/craftQueue';
 import { furnitureCatalog } from '@/utils/furnitureCatalog';
 import { getMaterialById, getMaterialByName } from '@/utils/materialPrices';
@@ -78,6 +78,16 @@ describe('the queue', () => {
     // A full queue still takes more of what is in it
     const full = Array.from({ length: MAX_CRAFT_KINDS }, (_, index) => ({ id: String(index), count: 1 }));
     expect(atLeastCrafts(full, [{ id: 'new', count: 1 }, { id: '7', count: 2 }])).toEqual(full.map((entry) => (entry.id === '7' ? { id: '7', count: 2 } : entry)));
+  });
+
+  it('puts back only what is not in it again, in front, and as much as there is room for', () => {
+    const removed = [{ id: 'a', count: 3 }, { id: 'b', count: 1 }, { id: 'c', count: 2 }];
+    expect(putBackCrafts([], removed)).toEqual({ entries: removed, leftOut: 0 });
+    expect(putBackCrafts([{ id: 'new', count: 1 }, { id: 'b', count: 9 }], removed))
+      .toEqual({ entries: [removed[0], removed[2], { id: 'new', count: 1 }, { id: 'b', count: 9 }], leftOut: 0 });
+    const full = Array.from({ length: MAX_CRAFT_KINDS }, (_, index) => ({ id: String(index), count: 1 }));
+    expect(putBackCrafts([{ id: 'new', count: 1 }], full)).toEqual({ entries: [...full.slice(0, -1), { id: 'new', count: 1 }], leftOut: 1 });
+    expect(putBackCrafts(full, removed)).toEqual({ entries: full, leftOut: 3 });
   });
 
   it('moves within its ends', () => {
@@ -308,6 +318,51 @@ describe('the tab', () => {
     expect(at('data-craft-run').getAttribute('disabled')).toBeNull();
   });
 
+  it('clears the queue at once and can take it back', async () => {
+    useCraftQueueStore.setState({ entries: [{ id: chair, count: 3 }] });
+    await show();
+    await React.act(async () => at('data-craft-clear').click());
+    expect(useCraftQueueStore.getState().entries).toEqual([]);
+    const tower = String(byName('人和家顺红包塔').id);
+    await React.act(async () => useCraftQueueStore.getState().atLeast([{ id: tower, count: 1 }]));
+    await React.act(async () => mocks.toast.success.mock.lastCall![1].action.onClick());
+    expect(useCraftQueueStore.getState().entries).toEqual([{ id: chair, count: 3 }, { id: tower, count: 1 }]);
+    await React.act(async () => useCraftRun.setState({ busy: true }));
+    expect(at('data-craft-clear')).toBeUndefined();
+    await React.act(async () => useCraftRun.setState({ busy: false }));
+    // A run that is not settled takes off what it makes: with the queue taken back, that would be made again.
+    await React.act(async () => useCraftQueueStore.setState({ unsettled: { session: 'a', run: 'b', taken: {} } }));
+    expect(at('data-craft-clear')).toBeUndefined();
+    await React.act(async () => useCraftQueueStore.setState({ unsettled: null }));
+    expect(at('data-craft-clear')).toBeDefined();
+  });
+
+  it('says how many of a cleared queue did not fit in any more', async () => {
+    const full = Array.from({ length: MAX_CRAFT_KINDS }, (_, index) => ({ id: `old-${index}`, count: 1 }));
+    useCraftQueueStore.setState({ entries: full });
+    await show();
+    await React.act(async () => at('data-craft-clear').click());
+    await React.act(async () => useCraftQueueStore.getState().atLeast([{ id: chair, count: 1 }, { id: 'old-0', count: 9 }]));
+    await React.act(async () => mocks.toast.success.mock.lastCall![1].action.onClick());
+    expect(useCraftQueueStore.getState().entries).toEqual([...full.slice(1, -1), { id: chair, count: 1 }, { id: 'old-0', count: 9 }]);
+    expect(mocks.toast.info.mock.calls).toEqual([[`craftQueue.notAllBack(count=1,max=${MAX_CRAFT_KINDS})`]]);
+  });
+
+  it.each([
+    ['is starting', () => useCraftRun.setState({ busy: true })],
+    ['is not settled', () => useCraftQueueStore.setState({ unsettled: { session: 'a', run: 'b', taken: {} } })],
+  ])('does not bring a cleared queue back while another run %s, or what that one makes would be made again', async (_, starts) => {
+    useCraftQueueStore.setState({ entries: [{ id: chair, count: 3 }] });
+    await show();
+    await React.act(async () => at('data-craft-clear').click());
+    const { onClick: undo } = mocks.toast.success.mock.lastCall![1].action;
+    await React.act(async () => useCraftQueueStore.getState().atLeast([{ id: chair, count: 1 }]));
+    await React.act(async () => starts());
+    await React.act(async () => undo());
+    expect(useCraftQueueStore.getState().entries).toEqual([{ id: chair, count: 1 }]);
+    expect(mocks.toast.info).toHaveBeenCalledWith('craftQueue.busyTip');
+  });
+
   it('sums up the materials in one row above the entries, without a number nobody can place', async () => {
     useCraftQueueStore.getState().atLeast([{ id: chair, count: 1 }]);
     useBag.setState({ shelves: { furniture: { at: 1, unknown: 0, counts: { [chair]: 2 } } } });
@@ -330,6 +385,8 @@ describe('the tab', () => {
     expect(total().textContent).toBe('craftQueue.profitTotal(profit=+240)');
     expect(total().getAttribute('data-mp-tooltip')).toBe('handbook.living.profitValue(profit=+240,sell=1440,materials=1200)');
     expect(at('data-craft-notes').textContent).toContain('craftQueue.earningsUnpriced(count=1)');
+    await React.act(async () => useCraftQueueStore.getState().setCount(bridge, 1));
+    expect(profits()[0]).toBe('craftQueue.profitAll(profit=+120)'); // each and all are the same
     await React.act(async () => useCraftQueueStore.getState().setCount(bridge, 3));
     expect(profits()[0]).toContain('profitAll(profit=+360)');
     expect(total().textContent).toContain('profit=+360');
@@ -344,19 +401,19 @@ describe('the tab', () => {
     useCraftQueueStore.getState().atLeast([{ id: chair, count: 1 }]);
     await show();
     expect(text()).toContain(`×${ORE_EACH}`);
-    expect(text()).not.toContain('craftQueue.unsure');
+    const why = () => elements().filter((element) => element.getAttribute('data-mp-tooltip') === 'craftQueue.unsureNote').map((element) => element.textContent);
+    expect(why()).toEqual([]);
     await React.act(async () => useBag.setState({ shelves: { planting: { at: 1, unknown: 1, counts: {} } } }));
-    expect(text()).toContain(`? / ${ORE_EACH}`);
-    expect(text()).toContain('craftQueue.unsure');
+    expect(why()).toEqual([`? / ${ORE_EACH}`]);
     expect(at('data-craft-possible')).toBeUndefined();
     await React.act(async () => useBag.setState({ shelves: planting({}) }));
     expect(text()).toContain(`0 / ${ORE_EACH}`);
-    expect(text()).not.toContain('craftQueue.unsure');
+    expect(why()).toEqual([]);
     // Some other material entered by hand is no scan.
     await React.act(async () => useBag.setState({ shelves: { planting: { at: 1, unknown: 0, counts: { 1: 2 }, manual: true } } }));
     expect(text()).toContain(`×${ORE_EACH}`);
     expect(text()).toContain('craftQueue.notScanned');
-    expect(text()).not.toContain('craftQueue.unsure');
+    expect(why()).toEqual([]);
   });
 
   it('adds a piece from the search, and only pieces one can craft', async () => {

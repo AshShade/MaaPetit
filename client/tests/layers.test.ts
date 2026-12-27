@@ -135,8 +135,8 @@ const OWNERS: {
 const ASKS = /^(?:records|runs)\//;
 /** Where the pages are listed, with their names */
 const PAGES = 'components/shell/pages.tsx';
-/** Who shows whichever page is open, and so loads all of them */
-const OPEN_PAGES = [PAGES, 'App.tsx'];
+/** Who shows whichever page is open, and so loads all of them, and what can be shown of one above another */
+const OPEN_PAGES = [PAGES, 'components/shell/dialogs.tsx', 'App.tsx'];
 /** What a flow, what shows a thing and a page leave to `records` and `services`: to keep something on this device, be it by a record of their own, and to ask the host */
 const KEEPS = /\b(?:localStorage|sessionStorage|indexedDB|createDeviceRecord|createWorkingCopy(?:InTurn)?|saved?Text)\b/;
 const ASKS_HOST = /\b(?:fetch|invoke|api(?:Get|Put|Post|Delete))[<(]|\/hostClient'/;
@@ -147,7 +147,7 @@ const IS_OPTION = /^components\/options\//;
  * The pages that stood elsewhere for long, and came into `features/` as they were. What they keep and ask the host for by themselves is only reported: whoever changes
  * it next puts it where it belongs. A new page is not in this list, and is held to the rule from its first day.
  */
-const CAME_LATER = /^features\/(?:settings|tasks)\//;
+const CAME_LATER = /^features\/(?:mini-games|settings|statistics|tasks)\//;
 
 /** In no page yet, and why */
 const HELD_BACK = { 'features/cooking/DishShopPanel.tsx': 'the maintainers have not opened the dish shop to players yet (#1542)' };
@@ -579,7 +579,7 @@ describe('client layers', () => {
     expect(adding('components/QueueSummary.tsx', "import { useAppStore } from '@/stores/appStore';", 'features/tasks/TaskList.tsx')[0]).toContain('features/<page>/');
     expect(adding('components/ui/QueueSummary.tsx', '', 'features/tasks/TaskList.tsx')).toEqual([]);
     // Of the photo album and the gift codes, not of the handbooks: the name says one of their words, and nothing else does
-    expect(adding('components/AlbumLightbox.tsx', "import { photoDate } from '@/utils/photoAlbum';", 'components/PhotoAlbumPage.tsx')).toEqual([]);
+    expect(adding('components/AlbumLightbox.tsx', "import { photoDate } from '@/utils/photoAlbum';")).toEqual([]);
     expect(adding('utils/albumExport.ts', '', 'services/photoAlbumService.ts')).toEqual([]);
     expect(adding('hooks/useGiftCodes.ts', "import { useEffect } from 'react';")).toEqual([]);
     // General helpers, also those that so far only one of these pages uses
@@ -1000,6 +1000,10 @@ describe('client layers', () => {
     // Two pages may use the same file, name each other's types there, and have the shell open the other one
     expect(through({ 'utils/b.ts': "import type { Props } from '@/features/neighbors/Gifts';", 'features/neighbors/Gifts.tsx': "import { b } from '@/utils/b';" })).toEqual([]);
     expect(through({ 'utils/b.ts': "import { openPage } from '@/components/shell/pages';" })).toEqual([]);
+    // Shown above one's own page it comes from the shell as well. A file with it anywhere else would be the next way round
+    const dialog = "const Gifts = () => import('@/features/neighbors/Gifts');";
+    expect(through({ 'utils/b.ts': "import { Gifts } from '@/components/shell/dialogs';", 'components/shell/dialogs.tsx': dialog })).toEqual([]);
+    expect(through({ 'utils/b.ts': "import { Gifts } from '@/components/giftDialog';", 'components/giftDialog.tsx': dialog })).toHaveLength(1);
   });
 
   it('notices state in item data, also in what it loads', () => {

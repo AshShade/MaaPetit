@@ -3,7 +3,7 @@ import { SortControl } from '@/components/ui/SortControl';
 import { mark, tracing, useIslandTrace } from '@/utils/islandTrace';
 import { PageFrame, PageHeader, PageHeaderTabs, PageToolbar } from '@/components/ui/PageFrame';
 import { SearchInput } from '@/components/ui/SearchInput';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { uiLanguage } from '@/i18n';
 import { apiGet, apiPost, query, watchJournal } from '@/services/hostClient';
@@ -42,6 +42,7 @@ import { useAppStore } from '@/stores/appStore';
 import { gameDay, petitServerDayKey } from '@/stores/accountStateStore';
 import { HelpTip } from './ui/HelpTip';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { CreatureDialog } from '@/components/shell/dialogs';
 import { useOptionalShell } from '@/components/shell/ShellContext';
 import { useExplorationStore } from '@/services/explorationService';
 import { isTauri } from '@/utils/paths';
@@ -137,11 +138,6 @@ const defaultFilters: SpeciesFilters = {
   rarity: 'all',
   location: DEFAULT_FISH_LOCATION_FILTER,
 };
-
-const CreatureWorkbenchModal = lazy(async () => {
-  const module = await import('@/features/creatures/CreatureWorkbenchModal');
-  return { default: module.CreatureWorkbenchModal };
-});
 
 /** 将带有 `{{value}}` 的整句译文拆成前后两段，便于在数字处插入加粗等元素。 */
 function splitAroundValue(text: string): [string, string] {
@@ -1636,7 +1632,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
 
       {previewCreatureId && (
         <Suspense fallback={null}>
-          <CreatureWorkbenchModal
+          <CreatureDialog
             key={previewCreatureId}
             open
             variant="modal"

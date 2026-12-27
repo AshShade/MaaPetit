@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createFlowerBound, exactFlowerCandidate, searchFlowerExact, type FlowerExactCursor,
-} from '@/utils/flowerExact';
+} from '@/catalog/flowerLayout/flowerExact';
 import {
   createFastMultiEvalContext, estimateYieldDistribution, evaluateGarden, fastEvaluateMultiGrid,
   getFamilyRecipes, getMultiRecipeTopology, TRIAL_RECIPES, type CandidateScore,
   type FlowerPlantCell, type SolveMultiRecipeParams,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 
 const small: SolveMultiRecipeParams = {
   family: 'dahlia',

@@ -2,21 +2,21 @@ import { useFlowerPlan, loadInitialFlowerPlan } from '@/components/flowerWorkben
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { FlowerWorkbenchModal } from '@/components/FlowerWorkbenchModal';
+import { FlowerWorkbenchModal } from '@/features/flowers/FlowerWorkbenchModal';
 import i18n from '@/i18n';
 import { FLOWER_INVENTORY_KEY } from '@/utils/flowerBoard';
 import { defaultFlowerPlan, FLOWER_PLAN_KEY } from '@/utils/flowerPlan';
-import * as gardenView from '@/utils/flowerGardenView';
-import * as hybrid from '@/utils/flowerHybrid';
+import * as gardenView from '@/features/flowers/flowerGardenView';
+import * as hybrid from '@/catalog/flowerHybrid';
 import * as journal from '@/utils/flowerJournal';
-import { getColorName } from '@/utils/flowerLabels';
-import { inspectFlowerLayout } from '@/utils/flowerSolver';
+import { getColorName } from '@/catalog/flowerLabels';
+import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 import { FLOWER_SECONDS_KEY } from '@/utils/flowerTimeBudget';
 import type { FlowerReply, FlowerRequest } from '@/workers/flowerSolver.worker';
 import { makeWorkbenchDom, WorkbenchElement, WorkbenchEvent } from './stubs/workbenchDom';
 
 // The DOM fixture has no geometry for the recipe graph.
-vi.mock('@/components/FlowerBreedingChart', () => ({ FlowerBreedingChart: () => null }));
+vi.mock('@/features/flowers/FlowerBreedingChart', () => ({ FlowerBreedingChart: () => null }));
 
 let root: Root;
 let dom: ReturnType<typeof makeWorkbenchDom>;

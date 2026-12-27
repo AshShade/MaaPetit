@@ -7,7 +7,7 @@ import {
   evaluateFertilizerBlend,
   getFertilizerTiersForLevel,
   recommendFertilizerCombos,
-} from '@/utils/cropPlanting';
+} from '@/catalog/cropPlanting';
 
 describe('fertilizer tier boundaries and recommendation safety', () => {
   it.each([15, 15.5, 16])('preserves the established inclusive 15-bag threshold at %s score', score => {

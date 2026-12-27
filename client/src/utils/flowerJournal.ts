@@ -1,5 +1,5 @@
 import { flowerKey, type BreedingModel, type FlowerColorId, type FlowerFamilyId,
-  type FlowerPlantCell, type FlowerRecipe, type BoundaryMode } from './flowerHybrid';
+  type FlowerPlantCell, type FlowerRecipe, type BoundaryMode } from '@/catalog/flowerHybrid';
 import { KNOWN_FLOWER_KEYS, type FlowerInventory } from './flowerBoard';
 
 export const LEDGER_KEY = 'maapetit-flower-ledger-v1';

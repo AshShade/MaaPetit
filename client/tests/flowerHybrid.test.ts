@@ -15,7 +15,7 @@ import {
   type FlowerColorId,
   type FlowerFamilyId,
   type FlowerPlantCell,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 
 function plant(color: FlowerColorId, family: FlowerFamilyId = 'moon_rose'): FlowerPlantCell {
   return { family, color };

@@ -14,14 +14,14 @@ import {
   type FlowerFamilyId,
   type FlowerPlantCell,
   type SolveMultiRecipeParams,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 import {
   COMMUNITY_DAILY_CAPS, cappedSharedYield, cappedYield, summarizeJournal,
   type GardenSnapshot, type Observation,
 } from '@/utils/flowerJournal';
-import { exceedsStockYield } from '@/utils/flowerCandidates';
-import { searchFlowerExact } from '@/utils/flowerExact';
-import { inspectFlowerLayout, preservesLayout, solveFlowerPlan } from '@/utils/flowerSolver';
+import { exceedsStockYield } from '@/catalog/flowerLayout/flowerCandidates';
+import { searchFlowerExact } from '@/catalog/flowerLayout/flowerExact';
+import { inspectFlowerLayout, preservesLayout, solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 function makeGrid(
   rows: number,

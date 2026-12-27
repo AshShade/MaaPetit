@@ -1,4 +1,4 @@
-import type { SolveMultiRecipeParams, SolveMultiRecipeResult as Layout } from '@/utils/flowerHybrid';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult as Layout } from '@/catalog/flowerHybrid';
 import type { FlowerCheckpoint, FlowerMinimums, FlowerProgress, FlowerResume } from '@/utils/flowerSearch';
 import { flowerInputKey, flowerSeconds } from '@/utils/flowerTimeBudget';
 import type { FlowerReply, FlowerRequest } from '@/workers/flowerSolver.worker';

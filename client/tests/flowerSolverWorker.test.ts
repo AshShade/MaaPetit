@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { useFlowerSolver } from '@/hooks/useFlowerSolver';
 import { FlowerSolverWorker, type FlowerSolution } from '@/services/flowerSolverWorker';
-import { getFamilyRecipes, solveMultiRecipeFlowerLayout, type SolveMultiRecipeParams } from '@/utils/flowerHybrid';
+import { getFamilyRecipes, solveMultiRecipeFlowerLayout, type SolveMultiRecipeParams } from '@/catalog/flowerHybrid';
 import type { FlowerCheckpoint, FlowerMinimums, FlowerProgress, FlowerResume } from '@/utils/flowerSearch';
 import { FLOWER_SECONDS_KEY, flowerInputKey, loadFlowerSeconds } from '@/utils/flowerTimeBudget';
 import type { FlowerReply, FlowerRequest } from '@/workers/flowerSolver.worker';

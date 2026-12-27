@@ -21,12 +21,12 @@ import {
   type FertilizerInputItem,
   type MaterialRank,
   type RecommendedFertilizerCombo,
-} from '@/utils/cropPlanting';
+} from '@/catalog/cropPlanting';
 import {
   EXTRA_FERTILIZER_MATERIALS,
   EXTRA_FERTILIZER_TYPES,
   resolveExtraCropLocale,
-} from '@/utils/cropPlantingLocales';
+} from '@/catalog/cropPlantingLocales';
 
 function useFertilizerLabels() {
   const { t, i18n } = useTranslation();

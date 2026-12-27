@@ -2,15 +2,15 @@ import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FlowerPlacementPanel } from '@/components/FlowerPlacementPanel';
-import { FlowerWorkbenchModal } from '@/components/FlowerWorkbenchModal';
+import { FlowerWorkbenchModal } from '@/features/flowers/FlowerWorkbenchModal';
 import { dispatchWorkbenchProgressReload } from '@/hooks/useSaveWorkbenchProgress';
 import i18n from '@/i18n';
 import { FLOWER_INVENTORY_KEY } from '@/utils/flowerBoard';
-import { getFlowerIconName, summarizeFlowerLayout, TRIAL_RECIPES } from '@/utils/flowerHybrid';
+import { getFlowerIconName, summarizeFlowerLayout, TRIAL_RECIPES } from '@/catalog/flowerHybrid';
 import { JOURNAL_KEY, LEDGER_KEY, type GardenSnapshot, type Observation } from '@/utils/flowerJournal';
-import { getColorName, getFlowerDisplayName } from '@/utils/flowerLabels';
+import { getColorName, getFlowerDisplayName } from '@/catalog/flowerLabels';
 import { defaultFlowerPlan, FLOWER_PLAN_KEY } from '@/utils/flowerPlan';
-import { inspectFlowerLayout } from '@/utils/flowerSolver';
+import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 import type { FlowerReply, FlowerRequest } from '@/workers/flowerSolver.worker';
 import { freshMarks } from './stubs/marks';
 import { marksHost } from './stubs/marksHost';
@@ -26,7 +26,7 @@ vi.mock(import('@tauri-apps/api/core'), async original => ({
   invoke: host.invoke,
   convertFileSrc: (path, scheme = 'asset') => scheme + '://localhost/' + path,
 }));
-vi.mock('@/components/FlowerBreedingChart', () => ({ FlowerBreedingChart: () => null }));
+vi.mock('@/features/flowers/FlowerBreedingChart', () => ({ FlowerBreedingChart: () => null }));
 vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/marksHost')).withMarks(await original<object>()));
 
 let root: Root;

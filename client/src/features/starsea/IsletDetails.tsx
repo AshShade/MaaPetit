@@ -8,7 +8,7 @@ import clsx from 'clsx';
 import { handbookName, neighborText } from '@/catalog/gameNames';
 import { getCompanions, neighborById } from '@/catalog/handbookNeighbors';
 import { flowerTargets } from '@/catalog/handbookFlowers';
-import { type FlowerFamilyId, type FlowerColorId } from '@/utils/flowerHybrid';
+import { type FlowerFamilyId, type FlowerColorId } from '@/catalog/flowerHybrid';
 import {
   galaxies,
   getIsletCreatureCount,

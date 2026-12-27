@@ -1,6 +1,6 @@
 import { isVietnameseLanguage } from '@/catalog/gameNames';
-import { formatExtraMarketAdvice, resolveExtraCropLocale } from '@/utils/cropPlantingLocales';
-import type { CropDef } from '@/utils/cropPlantingData';
+import { formatExtraMarketAdvice, resolveExtraCropLocale } from './cropPlantingLocales';
+import type { CropDef } from './cropPlantingData';
 
 export const CROP_MARKET_CONSTANTS = {
   dailyTotalLimit: 200,

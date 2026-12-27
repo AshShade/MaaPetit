@@ -7,7 +7,7 @@ import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/marksHost')).withMarks(await original<object>()));
-vi.mock('@/components/FlowerBreedingChart', () => ({ FlowerBreedingChart: () => null }));
+vi.mock('@/features/flowers/FlowerBreedingChart', () => ({ FlowerBreedingChart: () => null }));
 // The real dropdown portals its menu, which the test DOM does not support: options become buttons.
 vi.mock('@/components/ui/SelectDropdown', async original => ({
   ...await original<typeof import('@/components/ui/SelectDropdown')>(),
@@ -26,8 +26,8 @@ vi.mock('@/components/ui/SelectDropdown', async original => ({
 }));
 
 import { CreatureWorkbenchModal } from '@/features/creatures/CreatureWorkbenchModal';
-import { FlowerWorkbenchModal } from '@/components/FlowerWorkbenchModal';
-import { FLOWER_FAMILIES, getFamilyColorTiers } from '@/utils/flowerHybrid';
+import { FlowerWorkbenchModal } from '@/features/flowers/FlowerWorkbenchModal';
+import { FLOWER_FAMILIES, getFamilyColorTiers } from '@/catalog/flowerHybrid';
 import { defaultFlowerPlan, FLOWER_PLAN_KEY } from '@/utils/flowerPlan';
 import { creatures, type Creature } from '@/catalog/handbookCreatures';
 import { creatureGiftReactions, flowerGiftReactions, usesWikiCreatures } from '@/catalog/giftReactions';

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { flowerCandidates } from '@/utils/flowerCandidates';
+import { flowerCandidates } from '@/catalog/flowerLayout/flowerCandidates';
 import {
   computeEffectiveBreedingRate, getFamilyRecipes, summarizeFlowerLayout,
   type SolveMultiRecipeParams as Params, type SolveMultiRecipeResult as Layout,
-} from '@/utils/flowerHybrid';
-import { flowerPatterns } from '@/utils/flowerPatterns';
+} from '@/catalog/flowerHybrid';
+import { flowerPatterns } from '@/catalog/flowerLayout/flowerPatterns';
 import { searchFlowerPlan } from '@/utils/flowerSearch';
-import { inspectFlowerLayout, solveFlowerPlan } from '@/utils/flowerSolver';
+import { inspectFlowerLayout, solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 const rose: Params = {
   family: 'moon_rose', recipes: getFamilyRecipes('moon_rose').filter(r => r.result === 'cream'),

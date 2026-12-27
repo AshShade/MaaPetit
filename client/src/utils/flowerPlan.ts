@@ -28,7 +28,7 @@ import {
   type SolveMultiRecipeResult,
   type SolveObjective,
   type SpaceMode,
-} from './flowerHybrid';
+} from '@/catalog/flowerHybrid';
 import { getFlowerDetails } from '@/catalog/handbookFlowers';
 
 export const FLOWER_PLAN_KEY = 'maapetit-flower-plan-v1';

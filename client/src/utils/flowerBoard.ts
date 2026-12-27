@@ -8,8 +8,8 @@ import {
   type FlowerColorId,
   type FlowerFamilyId,
   type FlowerRecipe,
-} from './flowerHybrid';
-import { getFlowerDisplayName } from './flowerLabels';
+} from '@/catalog/flowerHybrid';
+import { getFlowerDisplayName } from '@/catalog/flowerLabels';
 
 export type FlowerInventory = Record<string, number>;
 export const MAX_FLOWER_STOCK = 99;

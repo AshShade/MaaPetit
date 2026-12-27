@@ -3,7 +3,7 @@ import {
   canToggleMultiRecipe, computeEffectiveBreedingRate, flowerRoutes, getFamilyRecipes,
   getMultiRecipeByproductColors, getMultiRecipeTopology, minimumFlowerParents, trialRecipe,
   type FlowerColorId, type FlowerFamilyId, type QuantityMode, type SolveMultiRecipeParams,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 import { selectedFlowerRecipes, type FlowerPlan } from '@/utils/flowerPlan';
 
 /** 选中的配方决定亲本、目标和画布评估，不能随库存不足而消失。 */

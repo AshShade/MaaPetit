@@ -55,7 +55,7 @@ import { accountName } from '@/records/account';
 import { CLOTHING_TABS, FURNITURE_TABS, resolveAlbumItemId, type AlbumResults } from '@/records/album/albumSync';
 import { clothingCatalog } from '@/catalog/clothingCatalog';
 import { RECIPES } from '@/catalog/recipes';
-import { getAllBaseFlowerKeys } from '@/utils/flowerHybrid';
+import { getAllBaseFlowerKeys } from '@/catalog/flowerHybrid';
 import { furnitureCatalog } from '@/catalog/furnitureCatalog';
 import type { LivingCatalog } from '@/catalog/livingCatalog';
 import { creatureHandbook, creatures } from '@/catalog/handbookCreatures';

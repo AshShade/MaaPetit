@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { reconcileStockNotes, availableStock, cappedYield, compactGarden, padSnapshotForManualLayout, parentNeeds, requirements, summarizeJournal,
   validSnapshot, unlockStages, type GardenSnapshot, type Observation } from '../src/utils/flowerJournal';
 import { EMPIRICAL_NEW_COLOR_SHARE, estimateYieldDistribution, flowerRoutes, getFamilyRecipes, getNextUnlockableRecipes,
-  TRIAL_RECIPES, FLOWER_RECIPES, getMultiRecipeByproductColors, evaluateGarden, createFastMultiEvalContext, fastEvaluateMultiGrid } from '../src/utils/flowerHybrid';
-import { buildFamilyTree } from '../src/components/FlowerBreedingChart';
+  TRIAL_RECIPES, FLOWER_RECIPES, getMultiRecipeByproductColors, evaluateGarden, createFastMultiEvalContext, fastEvaluateMultiGrid } from '../src/catalog/flowerHybrid';
+import { buildFamilyTree } from '../src/features/flowers/FlowerBreedingChart';
 
 const garden: GardenSnapshot = { rows: 5, cols: 5, cells: Array(25).fill(null), obstacles: Array(25).fill(false),
   targets: ['lime'], boundaryMode: 'walled', family: 'daisy' };

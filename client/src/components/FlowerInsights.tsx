@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
 import { FLOWER_RECIPES, getFamilyDef, type BreedingModel, type FlowerPlantCell,
-  type GardenEvaluationOptions, type YieldEstimate } from '@/utils/flowerHybrid';
+  type GardenEvaluationOptions, type YieldEstimate } from '@/catalog/flowerHybrid';
 import {
   COMMUNITY_DAILY_CAPS, cappedSharedYield, compactGarden, grades,
   JOURNAL_KEY, loadJournal, summarizeJournal, unlockStages,
@@ -10,8 +10,8 @@ import {
 } from '@/utils/flowerJournal';
 import type { FlowerInventory } from '@/utils/flowerBoard';
 import { getFlowerDetails } from '@/catalog/handbookFlowers';
-import { getFlowerDisplayName } from '@/utils/flowerLabels';
-import { useFlowerCopy } from './FlowerStock';
+import { getFlowerDisplayName } from '@/catalog/flowerLabels';
+import { useFlowerCopy } from '@/features/flowers/FlowerStock';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 
 interface Props {

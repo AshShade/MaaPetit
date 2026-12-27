@@ -12,7 +12,7 @@ import {
   type FlowerColorId,
   type FlowerFamilyId,
   type FlowerPlantCell,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 
 function plant(color: FlowerColorId, family: FlowerFamilyId = 'daisy'): FlowerPlantCell {
   return { family, color };

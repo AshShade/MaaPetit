@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CircleHelp, Crosshair, Play, ScanSearch, Square } from 'lucide-react';
 import { isTauri, isWindowsOS } from '@/utils/paths';
 import { exceedsPlacementLimit, MAX_PLACEMENT_SIDE, placementCells } from '@/utils/flowerPlan';
-import type { FlowerPlantCell } from '@/utils/flowerHybrid';
+import type { FlowerPlantCell } from '@/catalog/flowerHybrid';
 import { DialogFrame } from './ui/DialogFrame';
 import { SelectDropdown } from './ui/SelectDropdown';
 import { Tooltip } from './ui/Tooltip';

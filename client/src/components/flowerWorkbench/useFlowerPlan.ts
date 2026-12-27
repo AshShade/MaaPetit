@@ -5,7 +5,7 @@ import { getInventoryLayoutInputs, MAX_FLOWER_STOCK, type FlowerInventory } from
 import {
   canToggleMultiRecipe, getFamilyColorTiers, getFamilyRecipes, getMultiRecipeTopology,
   trialRecipe, type FlowerColorId, type FlowerPlantCell, type FlowerRecipe,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 import { padSnapshotForManualLayout, validSnapshot, type GardenSnapshot } from '@/utils/flowerJournal';
 import {
   CUSTOM_GARDEN_MAX_SIZE, CUSTOM_GARDEN_MIN_SIZE, FLOWER_PLAN_KEY, MAX_MAX_FLOWER_COUNT,

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as anneal from '@/utils/flowerAnneal';
-import { exceedsStockYield, flowerCandidates } from '@/utils/flowerCandidates';
+import * as anneal from '@/catalog/flowerLayout/flowerAnneal';
+import { exceedsStockYield, flowerCandidates } from '@/catalog/flowerLayout/flowerCandidates';
 import {
   EMPIRICAL_NEW_COLOR_SHARE,
   getFamilyRecipes,
   summarizeFlowerLayout,
   type SolveMultiRecipeParams as Params,
   type SolveMultiRecipeResult as Layout,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 import { inspectFlowerLayout, searchFlowerPlan, type FlowerCheckpoint } from '@/utils/flowerSearch';
-import { solveFlowerPlan } from '@/utils/flowerSolver';
+import { solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 const winter = getFamilyRecipes('winter_adonis');
 const pair: Params = {

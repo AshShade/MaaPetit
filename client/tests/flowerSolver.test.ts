@@ -8,8 +8,8 @@ import {
   solveMultiRecipeFlowerLayout,
   type SolveMultiRecipeParams,
   type SolveMultiRecipeResult,
-} from '@/utils/flowerHybrid';
-import { inspectFlowerLayout, solveFlowerPlan } from '@/utils/flowerSolver';
+} from '@/catalog/flowerHybrid';
+import { inspectFlowerLayout, solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 const winter = getFamilyRecipes('winter_adonis');
 const pair: SolveMultiRecipeParams = {

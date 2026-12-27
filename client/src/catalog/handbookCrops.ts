@@ -1,7 +1,7 @@
 import data from '@/data/handbook/cropDetails.json';
 import { RECIPES, expandPantrySelection, type CookingTag } from './recipes';
 import { cookingDetails } from './handbookCooking';
-import { CROP_CATALOG } from '@/utils/cropPlantingData';
+import { CROP_CATALOG } from './cropPlantingData';
 
 interface CropDetails {
   enName: string;

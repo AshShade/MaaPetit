@@ -1,5 +1,5 @@
-import type { FlowerMinimums } from './flowerCandidates';
-import type { SolveMultiRecipeParams } from './flowerHybrid';
+import type { FlowerMinimums } from '@/catalog/flowerLayout/flowerCandidates';
+import type { SolveMultiRecipeParams } from '@/catalog/flowerHybrid';
 
 export const FLOWER_SECONDS_KEY = 'maapetit-flower-solver-seconds-v1';
 export const DEFAULT_FLOWER_SECONDS = 5;

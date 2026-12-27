@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFlowerSolver } from '@/hooks/useFlowerSolver';
 import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
-import type { SolveMultiRecipeParams } from '@/utils/flowerHybrid';
-import { getColorName } from '@/utils/flowerLabels';
-import type { FlowerMinimums } from '@/utils/flowerCandidates';
-import { inspectFlowerLayout } from '@/utils/flowerSolver';
+import type { SolveMultiRecipeParams } from '@/catalog/flowerHybrid';
+import { getColorName } from '@/catalog/flowerLabels';
+import type { FlowerMinimums } from '@/catalog/flowerLayout/flowerCandidates';
+import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 import {
   FLOWER_SECONDS_KEY, MAX_FLOWER_SECONDS, MIN_FLOWER_SECONDS, flowerSeconds, loadFlowerSeconds,
 } from '@/utils/flowerTimeBudget';
-import { ColorChip } from './FlowerColorChip';
+import { ColorChip } from '@/features/flowers/FlowerColorChip';
 
 export function useFlowerOptimization(params: SolveMultiRecipeParams, manual: boolean, open: boolean) {
   const [seconds, setSeconds] = useState(loadFlowerSeconds);

@@ -6,7 +6,7 @@ import { exceedsPlacementLimit, placementCells } from '@/utils/flowerPlan';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildBreedRecommendations, collectFlowers, KNOWN_FLOWER_KEYS, mergeFlowerScan } from '../src/utils/flowerBoard';
-import { flowerKey } from '../src/utils/flowerHybrid';
+import { flowerKey } from '../src/catalog/flowerHybrid';
 
 describe('buildBreedRecommendations', () => {
   it('空库存没有任何推荐', () => {
@@ -179,7 +179,7 @@ describe('格连商店的花', () => {
   it('试算里商店花没手填时按固定株数算，阵型放得进自动摆阵，也不提示库存超过上限', async () => {
     const { withShopFlowers } = await import('../src/records/inventory/flowerStock');
     const { getInventoryLayoutInputs, SHOP_FLOWER_TRIAL } = await import('../src/utils/flowerBoard');
-    const { flowerRoutes, solveMultiRecipeFlowerLayout, MAX_PLACEMENT_SIDE } = await import('../src/utils/flowerHybrid');
+    const { flowerRoutes, solveMultiRecipeFlowerLayout, MAX_PLACEMENT_SIDE } = await import('../src/catalog/flowerHybrid');
     const recipe = flowerRoutes('moon_rose').find(({ parentA, parentB }) => parentA === 'pink' && parentB === 'blue')!;
     const inputs = getInventoryLayoutInputs([recipe], withShopFlowers({}), {}, 99);
     expect(inputs.displayCounts).toEqual({ pink: SHOP_FLOWER_TRIAL, blue: SHOP_FLOWER_TRIAL });

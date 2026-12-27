@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlowerSolverWorker, type FlowerSolution } from '@/services/flowerSolverWorker';
 import { flowerInputKey } from '@/utils/flowerTimeBudget';
-import type { SolveMultiRecipeParams } from '@/utils/flowerHybrid';
+import type { SolveMultiRecipeParams } from '@/catalog/flowerHybrid';
 import type { FlowerMinimums, FlowerProgress } from '@/utils/flowerSearch';
-import { solveFlowerPlan } from '@/utils/flowerSolver';
+import { solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 interface PendingSearch {
   id: number;

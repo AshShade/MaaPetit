@@ -4,8 +4,8 @@ import {
   minimumFlowerParents,
   solveMultiRecipeFlowerLayout,
   type SolveMultiRecipeParams,
-} from '@/utils/flowerHybrid';
-import { inspectFlowerLayout } from '@/utils/flowerSolver';
+} from '@/catalog/flowerHybrid';
+import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 
 const winter = getFamilyRecipes('winter_adonis');
 const chain = getFamilyRecipes('violet').slice(0, 3);

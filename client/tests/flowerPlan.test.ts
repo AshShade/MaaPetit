@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FlowerColorId, FlowerFamilyId } from '@/utils/flowerHybrid';
+import type { FlowerColorId, FlowerFamilyId } from '@/catalog/flowerHybrid';
 import {
   FLOWER_INVENTORY_KEY, getInventoryLayoutInputs, getParentStockUpdate, readInventory,
   syncParentDraft, updateFlowerStock,
@@ -16,8 +16,8 @@ import {
   solveMultiRecipeFlowerLayout,
   type FlowerColorId,
   type SolveMultiRecipeParams,
-} from '@/utils/flowerHybrid';
-import { inspectFlowerLayout } from '@/utils/flowerSolver';
+} from '@/catalog/flowerHybrid';
+import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 import {
   FLOWER_PLAN_KEY,
   canEditFlowerLayout,

@@ -19,7 +19,7 @@ import { showAccount } from '@/records/account/shownAccount';
 import { loadMarks, marked, markSeen, readMarks, saveMarks, useMarksStore } from '@/records/marks/handbookMarksStore';
 import { useHandbookMarks, useMarks } from '@/records/marks/useHandbookMarks';
 import { useOldMarks } from '@/records/marks/useOldMarks';
-import { flowerKey, getAllBaseFlowerKeys, getFlowerIconName } from '@/utils/flowerHybrid';
+import { flowerKey, getAllBaseFlowerKeys, getFlowerIconName } from '@/catalog/flowerHybrid';
 import { freshMarks } from './stubs/marks';
 import { LONG_AGO, marksHost } from './stubs/marksHost';
 import { makeWorkbenchDom } from './stubs/workbenchDom';

@@ -6,7 +6,7 @@ import {
 } from '@/utils/flowerBoard';
 import {
   flowerKey, getAllBaseFlowerKeys, getFamilyColorTiers, type FlowerColorId, type FlowerFamilyId,
-} from '@/utils/flowerHybrid';
+} from '@/catalog/flowerHybrid';
 import { availableStock, LEDGER_KEY, loadLedger, reconcileStockNotes, type Ledger } from '@/utils/flowerJournal';
 import { flowerHandbook, isShopFlower } from '@/catalog/handbookFlowers';
 import { withShopFlowers } from '@/records/inventory';

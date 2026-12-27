@@ -41,7 +41,7 @@ STARSEA_REGIONS = ("hexia-zone-h83", "season-of-snowfall-hexia-zone-h84", "taffe
 FLOWER_GUIDES = {"breeding", "hair-dye"}
 ZH_VARIANT_ALIASES = {"大花马齿苋": "马齿苋"}
 
-# gameta flower slug -> client FlowerFamilyId (client/src/utils/flowerHybrid.ts)
+# gameta flower slug -> client FlowerFamilyId (client/src/catalog/flowerHybrid.ts)
 FLOWER_FAMILY_IDS = {
     "lily": "lily",
     "king-protea": "king_protea",

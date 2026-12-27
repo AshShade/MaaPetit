@@ -1,4 +1,4 @@
-import { PLANTING_LEVELS } from '@/utils/cropPlantingData';
+import { PLANTING_LEVELS } from './cropPlantingData';
 
 export type FertilizerId = 'PROLIFIC' | 'SUPERIOR' | 'FASTER';
 

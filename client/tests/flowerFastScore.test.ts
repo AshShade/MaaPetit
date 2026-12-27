@@ -16,7 +16,7 @@ import {
   type BreedingModel,
   type FlowerRecipe,
   type SolveMultiRecipeParams,
-} from '../src/utils/flowerHybrid';
+} from '../src/catalog/flowerHybrid';
 
 // Independent 3×3 empirical oracle (no padded-grid / bitmask optimization).
 // Verifies the zero-allocation fast evaluator reproduces the exact M3 / M1 formulas.

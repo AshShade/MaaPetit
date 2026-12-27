@@ -1,10 +1,10 @@
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import type { GameServer } from '@/types/config';
-import { getPlannerCrop, KING_SQUARE, kingSetsFromStock, MAX_CROP_PLOTS } from './cropPlannerData';
+import { getPlannerCrop, KING_SQUARE, kingSetsFromStock, MAX_CROP_PLOTS } from '@/catalog/cropPlannerData';
 import {
   checkCropTarget, checkPityCount, rateProbability, resolveCropRates,
   type CropRates, type CropRatesBySeed, type CropTarget,
-} from './cropPlannerRates';
+} from '@/catalog/cropPlannerRates';
 
 export type CropGoal = CropTarget & {
   count: number;

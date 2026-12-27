@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
 import { ticked, useEditableMarks } from '@/records/marks/store';
 import { cropHandbook } from '@/catalog/handbookCrops';
-import { CROP_CATALOG } from '@/utils/cropPlanting';
+import { CROP_CATALOG } from '@/catalog/cropPlanting';
 import { CROP_META_KEY, loadCropMeta } from './cropProgress';
 
 export function useCropProgress(open: boolean) {

@@ -1,8 +1,8 @@
-import type { SolveMultiRecipeParams, SolveMultiRecipeResult as Layout } from '@/utils/flowerHybrid';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult as Layout } from '@/catalog/flowerHybrid';
 import {
   searchFlowerPlan, type FlowerCheckpoint, type FlowerMinimums, type FlowerProgress, type FlowerResume,
 } from '@/utils/flowerSearch';
-import { solveFlowerPlan } from '@/utils/flowerSolver';
+import { solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 interface RequestKey {
   id: number;

@@ -21,9 +21,7 @@ enum Page {
     Browser,
 }
 
-/// The desktop answers the same questions by command. It needs a window to run, so it is read.
-const REGISTERED: &str = include_str!("../../../src/commands/mod.rs");
-const COMMANDS: &str = include_str!("../../../src/commands/core_bridge.rs");
+/// The desktop passes the events on to its windows. It needs one to run, so it is read.
 const EMITTED: &str = include_str!("../../../src/lib.rs");
 
 fn cases(folder: &str) -> Vec<(String, Value)> {
@@ -51,32 +49,9 @@ fn host() -> WebState {
     }
 }
 
-/// The desktop has this command, and a parameter for every argument the pages send with it.
-fn check_command(command: &str, args: &Value) {
-    let listed = REGISTERED.contains(&format!("core_bridge::{command},"));
-    let start = COMMANDS.find(&format!("fn {command}(")).filter(|_| listed);
-    let declared = &COMMANDS[start.unwrap_or_else(|| panic!("no command {command}"))..];
-    let parameters = &declared[..declared.find("->").unwrap()];
-    for name in args.as_object().unwrap().keys() {
-        let mut parameter = String::new();
-        for letter in name.chars() {
-            if letter.is_uppercase() {
-                parameter.push('_');
-            }
-            parameter.extend(letter.to_lowercase());
-        }
-        let mut words = parameters.split(|letter: char| letter != '_' && !letter.is_alphanumeric());
-        assert!(
-            words.any(|word| word == parameter),
-            "{command} does not take {name}"
-        );
-    }
-}
-
 /// What a page gets.
-async fn ask(host: &WebState, on: Page, request: &str, args: &Value) -> Value {
+async fn ask(host: &WebState, on: Page, request: &str, body: Option<Value>) -> Value {
     let (method, path) = request.split_once(' ').unwrap();
-    let body = (method == "POST").then(|| args.clone());
     if on == Page::Desktop {
         let answer = Inside::new(host.host()).ask("main", method, path, body).await;
         return serde_json::from_str(&answer.unwrap_or_else(|reason| panic!("{request}: {reason}"))).unwrap();
@@ -149,9 +124,8 @@ async fn play(home: &Path, on: Page, name: &str, exchanges: &Value) {
         }
         let mut events = host.events.subscribe();
         for question in exchange["asked"].as_array().unwrap() {
-            let (command, request) = (question[0].as_str().unwrap(), question[1].as_str().unwrap());
-            check_command(command, &question[2]);
-            let answer = ask(&host, on, request, &question[2]).await;
+            let request = question[0].as_str().unwrap();
+            let answer = ask(&host, on, request, question.get(1).cloned()).await;
             let answer = shortened(answer, &exchange["answers"], &exchange["some_of"]);
             assert_eq!(
                 timeless(&answer),

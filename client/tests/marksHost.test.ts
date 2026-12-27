@@ -19,9 +19,9 @@ it('answers what the real one does: whose marks they are, for a page and for a f
   const played = (CASE as (Exchange & { signed_in?: string | null; found?: unknown })[]).filter(({ found }) => !found);
   for (const { signed_in: active, asked, answers } of played) {
     if (active !== undefined) marksHost.active = active;
-    for (const [, request, args] of asked) {
+    for (const [request, body = {}] of asked) {
       const [method, address] = request.split(' ');
-      const answer = await (method === 'POST' ? apiPost(address, args) : apiGet(address));
+      const answer = await (method === 'POST' ? apiPost(address, body) : apiGet(address));
       expect(timeless(answer), request).toEqual(timeless(answers));
     }
   }

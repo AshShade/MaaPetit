@@ -1,7 +1,7 @@
 //! Web 服务器
 //!
 //! 基于 axum 提供 HTTP API，供浏览器客户端（本机/局域网/公网）访问。
-//! 与 Tauri invoke IPC 并列，实现同一套后端状态的双通道访问。
+//! 桌面端的页面在同一个进程里问同一批地址（`inside.rs`）；只有它能做的事另有 Tauri 命令。
 
 use axum::{
     extract::{
@@ -787,6 +787,12 @@ protected_routes! {
     delete "/session" => session::logout,
 }
 
+/// The method and the address of each line in the four tables.
+#[cfg(test)]
+fn every_endpoint() -> Vec<(&'static str, &'static str)> {
+    [ENDPOINTS, BROWSER_ENDPOINTS, maa::ENDPOINTS, maa::BROWSER_ENDPOINTS].concat()
+}
+
 /// Normalize before CORS so all origin checks see the same authority.
 async fn normalize_host(mut request: Request, next: Next) -> axum::response::Response {
     let mut hosts = request.headers().get_all(header::HOST).iter();
@@ -1089,5 +1095,16 @@ mod security_hardening_tests {
         ));
     }
 
-
+    /// Whoever writes a script or another client looks there (`HOST_API.md`).
+    #[test]
+    fn the_document_names_every_address_and_no_other() {
+        use std::collections::BTreeSet;
+        let is_address = |code: &&str| ["GET /", "PUT /", "POST /", "DELETE /"].iter().any(|start| code.starts_with(start));
+        let document = include_str!("../../../HOST_API.md").split('`').skip(1).step_by(2);
+        let told: BTreeSet<String> = document.filter(is_address).map(str::to_owned).collect();
+        let there = every_endpoint().into_iter().map(|(method, path)| format!("{} {path}", method.to_uppercase()));
+        let there = there.chain(["POST /session/pair".to_owned()]).collect();
+        let one_sided: Vec<_> = told.symmetric_difference(&there).collect();
+        assert!(one_sided.is_empty(), "only in HOST_API.md, or only in the tables of routes: {one_sided:?}");
+    }
 }

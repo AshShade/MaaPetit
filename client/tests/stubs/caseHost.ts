@@ -6,8 +6,8 @@
  */
 import { expect, vi } from 'vitest';
 
-/** For the desktop the command and its arguments, for a browser the request; a POST has the same arguments for its body */
-export type Question = [command: string, request: string, args: Record<string, unknown>];
+/** The method and the address, and for a POST what is sent along */
+export type Question = [request: string, body?: Record<string, unknown>];
 
 /**
  * `found` and `stored`, the files the agent leaves for the host and the host for the agent, are for the tests of those two, and so is
@@ -39,16 +39,13 @@ const sorted = (questions: unknown[][]) => [...questions].sort((one, other) => (
 
 /** Plays the host until `vi.unstubAllGlobals()`. What the case does not mention at all cannot be reached. */
 export function playHost(exchanges: Exchange[], desktop: boolean) {
-  const known = exchanges.flatMap(({ asked, answers }) => asked.map(([, request, args]) => ({
-    question: request.startsWith('POST') ? [request, args] : [request],
-    answers,
-  })));
+  const known = exchanges.flatMap(({ asked, answers }) => asked.map((question) => ({ question, answers })));
   const asked = new Map<string, unknown[]>();
   const listened = new Set<string>();
-  /** The command or the path, and for a record of an account which one: they are all asked for in one way */
-  const about = ([name, args]: unknown[]): string => {
-    const [path, query] = String(name).split('?');
-    return `${path} ${new URLSearchParams(query).get('record') ?? (isTable(args) ? String(args.record) : '')}`;
+  /** The address, and for a record of an account which one: they are all asked for in one way */
+  const about = ([request, body]: unknown[]): string => {
+    const [path, query] = String(request).split('?');
+    return `${path} ${new URLSearchParams(query).get('record') ?? (isTable(body) ? String(body.record) : '')}`;
   };
 
   const answer = (...question: unknown[]): unknown => {

@@ -71,7 +71,7 @@ export function createConfigPersistence(getState: AppStore['getState']) {
     legacyCredentialFields = {};
     if (!saved) return { ...defaultMirrorChyanSettings };
     // 迁移失败时旧配置里可能仍残留明/密文字段；绝不把它们放进 Zustand，
-    // 只保留非敏感元数据，具体状态通过 credential_status 命令查询。
+    // 只保留非敏感元数据，具体状态向 `/credentials` 查询。
     const savedRaw = saved as unknown as Record<string, unknown>;
     const safe: Record<string, unknown> = { ...savedRaw };
     for (const key of LEGACY_CREDENTIAL_KEYS) {

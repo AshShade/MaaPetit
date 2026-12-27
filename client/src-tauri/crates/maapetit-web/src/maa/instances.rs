@@ -5,7 +5,7 @@ use super::{
 };
 
 /// GET /api/maa/state
-/// 返回所有 Maa 实例状态快照（与 maa_get_all_states invoke 命令返回格式相同）
+/// 返回所有 Maa 实例状态快照
 pub(super) async fn get_maa_state(State(state): State<Host>) -> impl IntoResponse {
     match maapetit_maa::get_all_states(&state.maa_state) {
         Ok(states) => Json(states).into_response(),
@@ -181,7 +181,7 @@ pub(super) async fn destroy_instance(
 }
 
 /// POST /api/maa/instances/:id/disconnect
-/// 只断开游戏窗口，保留实例、资源、日志和任务结果，与 Tauri invoke `maa_release_controller` 使用同一套实现
+/// 只断开游戏窗口，保留实例、资源、日志和任务结果
 pub(super) async fn release_controller(
     State(state): State<Host>,
     axum::extract::Path(instance_id): axum::extract::Path<String>,

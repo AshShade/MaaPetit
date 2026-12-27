@@ -3,10 +3,10 @@
     "signed_in": null,
     "asked": [
       [
-        "update_account_record", "POST /account-record",
+        "POST /account-record",
         { "record": "marks", "accountKey": "default", "changes": { "ticked": { "creature": { "41002": true, "41006": true } } } }
       ],
-      ["get_account_record", "GET /account-record?record=marks", { "record": "marks", "accountKey": null }]
+      ["GET /account-record?record=marks"]
     ],
     "answers": {
       "account_key": "default",
@@ -19,7 +19,7 @@
   },
   {
     "asked": [
-      ["get_account_record", "GET /account-record?record=marks&accountKey=CN%3A500000001&toChange=true", { "record": "marks", "accountKey": "CN:500000001", "toChange": true }]
+      ["GET /account-record?record=marks&accountKey=CN%3A500000001&toChange=true"]
     ],
     "answers": {
       "account_key": "CN:500000001",
@@ -32,7 +32,7 @@
   {
     "signed_in": "CN:500000001",
     "asked": [
-      ["get_account_record", "GET /account-record?record=marks&accountKey=CN%3A500000002&toChange=true", { "record": "marks", "accountKey": "CN:500000002", "toChange": true }]
+      ["GET /account-record?record=marks&accountKey=CN%3A500000002&toChange=true"]
     ],
     "answers": {
       "account_key": "CN:500000002",
@@ -43,7 +43,7 @@
     }
   },
   {
-    "asked": [["get_account_record", "GET /account-record?record=marks&accountKey=CN%3A500000001", { "record": "marks", "accountKey": "CN:500000001" }]],
+    "asked": [["GET /account-record?record=marks&accountKey=CN%3A500000001"]],
     "answers": {
       "account_key": "CN:500000001",
       "accounts": [{ "key": "CN:500000001", "uid": "500000001", "is_active": true }],
@@ -55,7 +55,7 @@
   {
     "asked": [
       [
-        "update_account_record", "POST /account-record",
+        "POST /account-record",
         {
           "record": "marks",
           "accountKey": "CN:500000001",
@@ -80,10 +80,10 @@
   {
     "asked": [
       [
-        "update_account_record", "POST /account-record",
+        "POST /account-record",
         { "record": "marks", "accountKey": "CN:500000001", "changes": { "ticked": { "flower": { "daisy:yellow": false } } } }
       ],
-      ["get_account_record", "GET /account-record?record=marks&accountKey=CN%3A500000002", { "record": "marks", "accountKey": "CN:500000002" }]
+      ["GET /account-record?record=marks&accountKey=CN%3A500000002"]
     ],
     "answers": {
       "account_key": "CN:500000001",
@@ -116,7 +116,7 @@
   {
     "asked": [
       [
-        "update_account_record", "POST /account-record",
+        "POST /account-record",
         { "record": "marks", "accountKey": "CN:500000001", "changes": { "whole": { "creature/fish": false } } }
       ]
     ],
@@ -151,7 +151,7 @@
   {
     "asked": [
       [
-        "update_account_record", "POST /account-record",
+        "POST /account-record",
         {
           "record": "marks",
           "accountKey": "CN:500000001",
@@ -166,7 +166,7 @@
         }
       ],
       [
-        "update_account_record", "POST /account-record",
+        "POST /account-record",
         { "record": "marks", "accountKey": "CN:500000001", "changes": { "old": { "islet": { "things": ["glasswater"], "whole": false } } } }
       ]
     ],
@@ -213,7 +213,7 @@
       }
     ],
     "asked": [
-      ["update_account_record", "POST /account-record", { "record": "marks", "accountKey": "CN:500000001", "changes": { "ticked": { "creature": { "41010": true } } } }]
+      ["POST /account-record", { "record": "marks", "accountKey": "CN:500000001", "changes": { "ticked": { "creature": { "41010": true } } } }]
     ],
     "answers": {
       "account_key": "CN:500000001",

@@ -231,7 +231,7 @@ mod tests {
         let web = format!("http://127.0.0.1:{actual_port}/api");
         let client = || reqwest::Client::builder().no_proxy();
         for client in [client().build().unwrap(), client().http2_prior_knowledge().build().unwrap()] {
-            for (method, path) in [ENDPOINTS, BROWSER_ENDPOINTS, maa::ENDPOINTS, maa::BROWSER_ENDPOINTS].concat() {
+            for (method, path) in every_endpoint() {
                 let address = path.replace(":id", "test").replace(":task_id", "42").replace(":hold_id", "42");
                 for way in [web.clone(), format!("http://127.0.0.1:{inside}")] {
                     let url = format!("{way}{address}?window=main&desktop=true");

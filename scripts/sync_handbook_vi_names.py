@@ -323,7 +323,7 @@ def main() -> None:
         add(item["name"], item.get("enName"))
     # Crop names live in the planner catalog; English names and seeds come from cropDetails.json.
     crop_details = json.loads((HANDBOOK / "cropDetails.json").read_text(encoding="utf-8"))["crops"]
-    catalog = (ROOT / "client" / "src" / "utils" / "cropPlantingData.ts").read_text(encoding="utf-8")
+    catalog = (ROOT / "client" / "src" / "catalog" / "cropPlantingData.ts").read_text(encoding="utf-8")
     for seed_id, zh in re.findall(r'"seedId": (\d+),\s*"name": "([^"]+)"', catalog):
         if crop := crop_details.get(seed_id):
             add(zh, crop.get("enName"))

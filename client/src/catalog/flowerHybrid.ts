@@ -672,23 +672,22 @@ export function getFamilyColorTiers(
 export function buildBreedingTree(
   family: FlowerFamilyId,
   color: FlowerColorId,
-  visited: Set<FlowerColorId> = new Set(),
+  above: Set<FlowerColorId> = new Set(),
 ): BreedingTreeNode {
   const recipes = getFamilyRecipes(family).filter((r) => r.result === color);
-  if (recipes.length === 0 || visited.has(color)) {
+  if (recipes.length === 0 || above.has(color)) {
     const registeredTier = FLOWER_COLOR_TIERS[family]?.find((tier) => tier.color === color);
     return { family, color, isBase: recipes.length === 0 && (!registeredTier || registeredTier.generation === 0), recipes: [] };
   }
-  const nextVisited = new Set(visited);
-  nextVisited.add(color);
+  const path = new Set(above).add(color);
   return {
     family,
     color,
     isBase: false,
     recipes: recipes.map((recipe) => ({
       recipe,
-      parentA: buildBreedingTree(family, recipe.parentA, nextVisited),
-      parentB: buildBreedingTree(family, recipe.parentB, nextVisited),
+      parentA: buildBreedingTree(family, recipe.parentA, path),
+      parentB: buildBreedingTree(family, recipe.parentB, path),
     })),
   };
 }

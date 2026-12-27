@@ -601,7 +601,7 @@ def main() -> None:
     cooking = json.loads((HANDBOOK / "cookingDetails.json").read_text(encoding="utf-8"))
     crop_details = json.loads((HANDBOOK / "cropDetails.json").read_text(encoding="utf-8"))["crops"]
     starsea = json.loads((HANDBOOK / "starsea.json").read_text(encoding="utf-8"))
-    catalog_txt = (ROOT / "client" / "src" / "utils" / "cropPlantingData.ts").read_text(encoding="utf-8")
+    catalog_txt = (ROOT / "client" / "src" / "catalog" / "cropPlantingData.ts").read_text(encoding="utf-8")
 
     # Collect all zh names referenced in starsea.json items + cropPlantingData trees/bushes
     starsea_item_zh = {item["zh-CN"] for item in starsea["items"].values()}

@@ -25,7 +25,7 @@ What takes facts from several modules to decide is decided once, in one function
 
 There are three ways of joining, kept apart because they change for different reasons: how a task is run, whichever it is, in `runs/`; taking a reading into a record, in the host's `scan_reports.rs`; and one thing somebody wants done, in `flows/`, a file for each.
 
-The pages of cooking, the handbooks, furniture and outfits, neighbors, starsea and the aggregator (聚合站), in `client/src/`:
+The pages of cooking, the handbooks, furniture and outfits, neighbors, starsea, the aggregator (聚合站), flowers and crops, in `client/src/`:
 
 | Ask | Folder | Examples |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ When somebody wants one thing of a module and gets a whole string of others with
 
 In `records/` only the files whose names end in `Store` or `Record`, and those that begin with `use`, read and save. All the others calculate: whoever asks hands them what they need, and they do not look up which account it is now, or what is in the backpack now. So a question has the same answer on every page, and a test of it needs no stand-in for the host.
 
-The pages of crops and flowers are still in `components/`; what the handbooks show of them is in `catalog/` already.
+The pages of flowers and crops, and what the game has of them, are in these layers. What they keep and the tasks they run are still in `components/`, `hooks/`, `services/` and `utils/`, and move in one by one.
 
 The agent, in `agent/`:
 

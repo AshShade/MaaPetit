@@ -1,6 +1,6 @@
 # 染发速查维护说明
 
-工作台通过 `@/features/flower-dye` 导入 `useFlowerDye`。后续染发功能优先在本目录内修改，模块外的生产代码只引用这个入口。配方和花朵用色对每个玩家都一样，和别的游戏资料一起放在 `client/src/catalog/`。
+花朵工作台通过 `@/features/flowers/dye` 导入 `useFlowerDye`。后续染发功能优先在本目录内修改，模块外的生产代码只引用这个入口。配方和花朵用色对每个玩家都一样，和别的游戏资料一起放在 `client/src/catalog/`。
 
 | 修改内容 | 对应文件 |
 | --- | --- |

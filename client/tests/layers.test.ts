@@ -6,7 +6,7 @@ import { inLayers, LAYERS } from './layers';
 import { report } from './report';
 
 /**
- * Cooking, the handbooks, furniture and outfits, neighbors and starsea stand in layers. Each uses itself and those below it:
+ * Cooking, the handbooks, furniture and outfits, neighbors, starsea, flowers and crops stand in layers. Each uses itself and those below it:
  * `catalog` (what the game has, the same for everybody who plays) <- `records` (what is the player's own, and what is worked out
  * from it) <- `runs` (how a task in the game is run, whichever it is) <- `flows` (one thing somebody wants done with several of
  * these, a file each) <- `components/items` (how a thing is shown) <- `features` (pages). Pages do not use each other, and no layer
@@ -187,8 +187,9 @@ const asksNetwork = (sources: Sources, file: string) => file.startsWith('service
 const WHERE = 'what the game has, the same for everybody, goes to catalog/. A task in the game, and what takes two modules or more and changes what is kept for the '
   + 'player, goes to flows/, however many pages use it. What is the player\'s own, or worked out from it, goes to records/, how a thing is shown to '
   + 'components/items/, and what is a page\'s own to features/<page>/. How a task is run, whichever it is, goes to runs/, and only what asks the network to services/.';
-/** What is somebody's own, by the names it has as an argument. With a word behind it it is a key: `wanted` is one of the lists of the aggregator, too */
-const SOMEBODYS = /\b(owned|collected|marked|met|visited|caught|planted|inventory|stock|wishes|wanted|wants)\??:(?!\s*['"`])/g;
+/** What is somebody's own, by the names it has as an argument. With a word behind it it is a key: `wanted` is one of the lists of the aggregator, too. A
+ * number of plants belongs to the layout that is handed in */
+const SOMEBODYS = /\b(owned|collected|marked|met|visited|caught|planted(?!\??:\s*number\b)|inventory|stock|wishes|wanted|wants)\??:(?!\s*['"`])/g;
 
 /** What to do about each file that is about these pages and was put into another folder */
 function misplaced(sources: Sources): string[] {
@@ -805,6 +806,8 @@ describe('client layers', () => {
     const adding = (source: string) => personal(new Map([['catalog/a.ts', source]]));
     expect(adding('export const missing = (kind: string, collected: ReadonlySet<string>) => [];')[0]).toContain('goes to records/');
     expect(adding('export function enough({ stock, recipe }: { stock?: Stock; recipe: Recipe }) {}')).toHaveLength(1);
+    expect(adding('export const ripe = (planted: ReadonlyMap<string, Date>) => [];')).toHaveLength(1);
+    expect(adding('export interface Score { planted: number }')).toEqual([]);
     expect(adding("// owned: by the player\nexport const birdHandbook = { marksKey: 'maapetit-bird-owned-v1' };")).toEqual([]);
     expect(adding("export const LISTS = { shop: 'shop_items', wanted: 'wanted_items' };")).toEqual([]);
   });

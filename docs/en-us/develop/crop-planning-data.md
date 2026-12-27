@@ -1,6 +1,6 @@
 # Crop Planning Data and Open Questions
 
-This reference covers a single crop planning calculation. The modules live under `client/src/utils/`. For the existing catalog and Radiant tools, see [Crop & Compost Workbench](../manual/features/crops.md).
+This reference covers a single crop planning calculation. The data and the rates are in `client/src/catalog/`, what the player enters in `client/src/utils/cropPlannerInput.ts`. For the existing catalog and Radiant tools, see [Crop & Compost Workbench](../manual/features/crops.md).
 
 ## Data shared with the community and player inputs
 

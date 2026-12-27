@@ -5,7 +5,7 @@
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCropProgress } from '@/components/cropWorkbench/useCropProgress';
+import { useCropProgress } from '@/features/crops/useCropProgress';
 import { useOldMarksNotice } from '@/components/items/oldMarksNotice';
 import { useFlowerMarks } from '@/features/flowers/useFlowerMarks';
 import { creatureHandbook, creatures } from '@/catalog/handbookCreatures';

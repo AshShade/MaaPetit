@@ -2,31 +2,23 @@ import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { AlertTriangle, Info, Minus, Plus, Trash2, Wand2 } from 'lucide-react';
-import { FertilizerTimerCard } from './FertilizerTimerCard';
-import { formatDuration } from './duration';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { uiLanguage } from '@/i18n';
+import { PLANTING_LEVELS } from '@/catalog/cropPlanting';
 import {
-  FERTILIZER_MATERIALS,
-  FERTILIZER_TYPES,
-  MAX_FERTILIZER_INPUT_ITEMS,
-  PLANTING_LEVELS,
-  evaluateFertilizerBlend,
-  getFertilizerTiersForLevel,
-  recommendFertilizerCombos,
-  type FertilizerBlendEvaluation,
-  type FertilizerId,
-  type FertilizerInputItem,
-  type MaterialRank,
-  type RecommendedFertilizerCombo,
-} from '@/catalog/cropPlanting';
+  FERTILIZER_MATERIALS, FERTILIZER_TYPES, MAX_FERTILIZER_INPUT_ITEMS, NPK_NEEDED, evaluateFertilizerBlend,
+  getFertilizerTiersForLevel, recommendFertilizerCombos, type FertilizerBlendEvaluation, type FertilizerId,
+  type FertilizerInputItem, type MaterialRank, type RecommendedFertilizerCombo,
+} from '@/catalog/fertilizer';
 import {
   EXTRA_FERTILIZER_MATERIALS,
   EXTRA_FERTILIZER_TYPES,
   resolveExtraCropLocale,
 } from '@/catalog/cropPlantingLocales';
+import { formatDuration } from './duration';
+import { FertilizerTimerCard } from './FertilizerTimerCard';
 
 function useFertilizerLabels() {
   const { t, i18n } = useTranslation();
@@ -223,22 +215,22 @@ function BlendSummary({ blendEval }: { blendEval: FertilizerBlendEvaluation }) {
             key: 'N',
             label: t('cropWorkbench.npkN'),
             value: blendEval.totalN,
-            threshold: 8,
-            hit: blendEval.totalN >= 8,
+            threshold: NPK_NEEDED.N,
+            hit: blendEval.totalN >= NPK_NEEDED.N,
           },
           {
             key: 'P',
             label: t('cropWorkbench.npkP'),
             value: blendEval.totalP,
-            threshold: 6,
-            hit: blendEval.totalP >= 6,
+            threshold: NPK_NEEDED.P,
+            hit: blendEval.totalP >= NPK_NEEDED.P,
           },
           {
             key: 'K',
             label: t('cropWorkbench.npkK'),
             value: blendEval.totalK,
-            threshold: 2,
-            hit: blendEval.totalK >= 2,
+            threshold: NPK_NEEDED.K,
+            hit: blendEval.totalK >= NPK_NEEDED.K,
           },
         ].map((bar) => (
           <div

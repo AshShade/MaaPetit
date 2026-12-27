@@ -54,12 +54,12 @@ async function open(kept: Kept) {
   const [shopping, listed, prices, aggregator] = await Promise.all([
     import('@/records/shoppingList/store'), import('@/records/shoppingList/shoppingList'), import('@/records/priceAlerts/store'), import('@/records/aggregator/store'),
   ]);
-  const [marks, marking, album, corrections, albumMarks, plans, plan, reserve, queue, gifts, dishes, neighbors, starsea, flowers, flowerPlan, flowerJournal] = await Promise.all([
+  const [marks, marking, album, corrections, albumMarks, plans, plan, reserve, queue, gifts, dishes, neighbors, starsea, flowers, flowerPlan, flowerJournal, cropNotes] = await Promise.all([
     import('@/records/marks/handbookMarksStore'), import('@/records/marks/handbookMarks'), import('@/records/album/albumSync'),
     import('@/records/album/albumCorrectionsStore'), import('@/records/album/albumMarksStore'), import('@/records/cookingPlan/cookingAutoCookPlanStore'),
     import('@/records/cookingPlan/cookingAutoCookPlan'), import('@/records/cookingPlan/cookingPlanReserve'), import('@/records/craftQueue/craftQueueStore'),
     import('@/records/giftPlan/giftPlanOptionsStore'), import('@/records/cooking/collectedRecipes'), import('@/catalog/handbookNeighbors'), import('@/catalog/handbookStarsea'),
-    import('@/records/flowerInventory/store'), import('@/records/flowerPlan/store'), import('@/records/flowerJournal/store'),
+    import('@/records/flowerInventory/store'), import('@/records/flowerPlan/store'), import('@/records/flowerJournal/store'), import('@/records/cropNotes/store'),
   ]);
   await (await import('@/catalog/livingCatalogs')).loadLivingCatalogs(['furniture', 'clothing']);
   const handbooks: Handbook<MarkId>[] = [
@@ -68,7 +68,7 @@ async function open(kept: Kept) {
   return {
     kept: () => Object.fromEntries([...storage].map(([key, text]) => [key, WORDS.includes(key) ? text : JSON.parse(text) as unknown])) as Kept,
     ...shopping, ...listed, ...prices, ...aggregator,
-    ...marks, ...marking, ...corrections, ...albumMarks, ...plans, ...plan, ...reserve, ...queue, ...gifts, ...dishes, ...flowers, ...flowerPlan, ...flowerJournal, handbooks,
+    ...marks, ...marking, ...corrections, ...albumMarks, ...plans, ...plan, ...reserve, ...queue, ...gifts, ...dishes, ...flowers, ...flowerPlan, ...flowerJournal, ...cropNotes, handbooks,
   };
 }
 type Pages = Awaited<ReturnType<typeof open>>;
@@ -130,6 +130,10 @@ const READ: Record<string, Read> = {
     return [{ plan: settings, showSimulator }, saved];
   },
   'maapetit-flower-journal-v1': ({ useFlowerJournal }, rows: object[]) => [useFlowerJournal.getState().rows, rows],
+  'maapetit-crop-meta-v1': ({ useCropNotes }, saved: object) => {
+    const { plantingLevel, pityCount } = useCropNotes.getState();
+    return [{ plantingLevel, pityCount }, saved];
+  },
   'maapetit-flower-max-count-v1': ({ useFlowerPlanStore }, count: number) => [useFlowerPlanStore.getState().maxFlowerCount, count],
   'maapetit-flower-solver-seconds-v1': ({ useFlowerPlanStore }, seconds: number) => [useFlowerPlanStore.getState().seconds, seconds],
 };
@@ -206,6 +210,8 @@ describe('what the pages keep now', () => {
     flowerPlan.setShowSimulator(true);
     flowerPlan.setMaxFlowerCount(120);
     flowerPlan.setSeconds(9);
+    pages.useCropNotes.getState().setLevel(9);
+    pages.useCropNotes.getState().setPity(3);
     pages.useFlowerJournal.getState().add({
       day: '2026-12-27', version: '1.2', weather: '雪', stage: '盛开', watered: true, guest: 2, npc: 1, rate: 0.417, model: 'm1', predicted: 1.5, actual: [0, 2, 1, 0], byproducts: 0, interference: false,
       garden: { family: 'daisy', rows: 3, cols: 3, cells: [null, 'white', null, 'yellow', null, null, null, null, null], obstacles: Array.from({ length: 9 }, () => false), boundaryMode: 'open_grass', targets: ['pastel_pink'] },

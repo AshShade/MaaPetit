@@ -45,7 +45,7 @@ import { report } from './report';
 const OLD_FOLDER = /^components\/(?:aggregator|handbook|living)\//;
 const OTHER_FOLDER = /^(?:components(?:\/aggregator|\/handbook|\/living)?|hooks|services|stores|utils)\/[^/]+$/;
 /** What these pages are about: the word that the name of such a file starts with. Alone it says too little: the album is the photo album, too */
-const WORDS = new Set(('aggregator album backpack bag clothing cook cooking craft creature cuisine dish flower furniture garden gift handbook ingredient '
+const WORDS = new Set(('aggregator album backpack bag clothing cook cooking craft creature crop cuisine dish fertilizer flower furniture garden gift handbook ingredient '
   + 'islet listing living material neighbor recipe shopping starsea stock wish wishlist').split(' '));
 /** Words that the glossary (`docs/zh-cn/develop/layered-framework.md`) has another one for */
 const RETIRED = { cuisine: 'cooking', bag: 'backpack', owned: 'collected', tier: 'quality or proficiency' };
@@ -91,8 +91,8 @@ const OWNERS: {
     word: /\bmaapetit-(?:(?:creature|crop|flower|furniture|clothing)-owned|neighbor-met|starsea-(?:visited|chest))-v1\b/ },
   { certain: true, decides: 'how many there are of a thing', word: /\bHost(?:Inventory|Item|Level)\b/, files: ['records/inventory/inventory.ts'] },
   // Two changes sent by themselves can be saved the wrong way round
-  { certain: true, decides: 'how a change to a record is sent to the host, and in which order (`createAccountRecordStore`)',
-    word: /\b(?:command|api(?:Post|Put|Delete))(?:<[^(]*>)?\(/, within: /^records\//, files: ['records/account/accountRecord.ts'] },
+  { certain: true, decides: 'how a change to a record is sent to the host, and in which order (`createAccountRecordStore`, or `createHostRecord` for what is no account\'s)',
+    word: /\b(?:command|api(?:Post|Put|Delete))(?:<[^(]*>)?\(/, asks: /\bcreateHostRecord\b/, within: /^records\//, files: ['records/account/accountRecord.ts'] },
   { certain: true, decides: 'whether what was read of a record is still known (`record`, and `lastRead` for a page that says it is not)', files: ['records/account/accountRecord.ts'],
     word: /\.told\b|\{[^{}=]*\btold\b[^{}=]*\}\s*(?:=(?!>)|:)/ },
   { certain: true, decides: 'when the record of an account is read again, and which answer counts', files: ['records/account/accountRecord.ts'],
@@ -585,6 +585,9 @@ describe('client layers', () => {
     expect(refusing('records/catchPlan/catchPlanStore.ts', "import { creatureHandbook } from '@/catalog/handbookCreatures';\nimport { useMarks } from '@/records/marks/store';\nexport const useCaught = () => useMarks(creatureHandbook);")).toEqual([]);
     expect(refusing('records/wishWatch/wishWatchStore.ts', "watchJournal('account-record-changed', () => void read());")).toHaveLength(1);
     expect(refusing('records/umbrellas/umbrellaStore.ts', "watchJournal('umbrellas-changed', () => void read());")).toEqual([]);
+    // Of no account, and sent in the same order all the same. By itself, an answer from before would bring back what was just taken away
+    expect(refusing('records/umbrellas/umbrellaStore.ts', "const host = createHostRecord<View>({ name, event, read, show, loadFailed });\nexport const lend = (id) => host.save(() => command<View>('lend_umbrella', '/umbrellas/lend', { id }));")).toEqual([]);
+    expect(refusing('records/umbrellas/umbrellaStore.ts', "watchJournal('umbrellas-changed', () => void read());\nexport const lend = (id) => command('lend_umbrella', '/umbrellas/lend', { id });")).toHaveLength(1);
     // It was another player's game, and the page goes back to the one before: what was given is there, and he does not see it
     const gifts = "import { createReportRun, reportReader } from '@/runs';\nconst run = createReportRun<GiftReport>({ instanceId, read: reportReader('gifts') });";
     expect(refusing('flows/giveGifts.ts', `${gifts}\nimport { taskEnded } from '@/records/account/store';\nexport const start = () => run.start({ succeeded: async () => taskEnded({}) });`)[0]).toContain('whose things the pages show after a task');

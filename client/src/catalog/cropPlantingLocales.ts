@@ -2,10 +2,10 @@
  * Traditional Chinese (zh-TW), Japanese (ja-JP), and Korean (ko-KR) localization
  * tables for the Crop Planting, Compost N-P-K, Market Profit, and Lv.1–12 Roadmap
  * workbench. Simplified Chinese (zh-CN), English (en-US), and Vietnamese (vi-VN)
- * live directly in cropPlanting.ts / cropPlantingData.ts.
+ * live directly in cropPlantingData.ts, cropPlanting.ts, fertilizer.ts and cropMarket.ts.
  */
-import type { FertilizerId } from '@/catalog/fertilizer';
 import type { MutantColorTag } from './cropPlantingData';
+import type { FertilizerId } from './fertilizer';
 
 export type ExtraCropLocale = 'zh-TW' | 'ja' | 'ko';
 

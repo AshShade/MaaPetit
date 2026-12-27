@@ -7,7 +7,8 @@ import { Slider } from '@/components/ui/Slider';
 import { useCropLabels } from './useCropLabels';
 import { useAppStore } from '@/stores/appStore';
 import { cropMarketWindowInfo } from '@/stores/accountStateStore';
-import { CROP_CATALOG, CROP_MARKET_CONSTANTS, evaluateCropMarketPlan, type MarketPlanResult } from '@/catalog/cropPlanting';
+import { CROP_MARKET_CONSTANTS, evaluateCropMarketPlan, type MarketPlanResult } from '@/catalog/cropMarket';
+import { CROP_CATALOG } from '@/catalog/cropPlanting';
 
 const marketCrops = CROP_CATALOG.filter(crop => crop.inCropMarket);
 

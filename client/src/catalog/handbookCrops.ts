@@ -16,7 +16,6 @@ interface CropDetails {
 }
 
 export const cropDetails: Readonly<Record<string, CropDetails>> = data.crops;
-export const dreamcrownNotes = data.dreamcrownGuideNotes;
 
 /** What can be marked as collected, and what the record of the marks calls it (`records/marks/handbookMarks.ts`) */
 export const cropHandbook = { id: 'crop', ids: new Set(CROP_CATALOG.flatMap(({ fruits }) => fruits.map(({ id }) => id))) };

@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { handbookSelected } from '@/components/ui/HandbookUI';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { useCropLabels } from './useCropLabels';
-import type { useCropProgress } from '@/components/cropWorkbench/useCropProgress';
+import type { useCropProgress } from './useCropProgress';
 
 const radiantIds = CROP_CATALOG.flatMap(crop => crop.mutants.map(m => m.fruitId));
 

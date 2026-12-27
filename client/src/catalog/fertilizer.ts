@@ -1,4 +1,11 @@
+/**
+ * 肥料桶：放进去的材料合成多少氮磷钾，出哪种肥料、几袋，要发酵多久，想要一种肥料该放什么。
+ *
+ * 核验自客户端官方配置表 ed.obb：
+ * BFertilizerTypeCfg / BFertilizerNPKCfg / BFertilizerNumScoreCfg / BFertilizerNumScoreMapCfg / BFertilizerTimeCfg
+ */
 import { PLANTING_LEVELS } from './cropPlantingData';
+
 
 export type FertilizerId = 'PROLIFIC' | 'SUPERIOR' | 'FASTER';
 
@@ -276,6 +283,9 @@ export interface FertilizerInputItem {
   count: number;
 }
 
+/** 氮、磷、钾要到多少，才更可能出想要的那种：氮和钾够了是精品提质肥，磷和钾够了是速生促根肥 */
+export const NPK_NEEDED = { N: 8, P: 6, K: 2 } as const;
+
 /** 单次堆肥桶最多可投入的材料总数 */
 export const MAX_FERTILIZER_INPUT_ITEMS = 50;
 
@@ -334,8 +344,8 @@ export function evaluateFertilizerBlend(
   // 核验自 BFertilizerTypeCfg：
   // 精品提质肥 (prio=3): N >= 8 && K >= 2 -> +2000 权重
   // 速生促根肥 (prio=2): P >= 6 && K >= 2 -> +2000 权重（优先级低于提质肥）
-  const hitSuperior = totalN >= 8 && totalK >= 2;
-  const hitFaster = !hitSuperior && totalP >= 6 && totalK >= 2;
+  const hitSuperior = totalN >= NPK_NEEDED.N && totalK >= NPK_NEEDED.K;
+  const hitFaster = !hitSuperior && totalP >= NPK_NEEDED.P && totalK >= NPK_NEEDED.K;
   const triggeredBonus: 'SUPERIOR' | 'FASTER' | 'NONE' = hitSuperior
     ? 'SUPERIOR'
     : hitFaster

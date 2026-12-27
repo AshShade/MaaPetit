@@ -50,7 +50,6 @@
 
 `records/` 里，名字以 `Store`、`Record` 结尾和 `use` 开头的文件才读、才存，别的只算：要用的都由调用的人交给它，不自己去看现在是哪个账号、背包里现在有什么。所以同一个问题在哪个页面上问都是同一个答案，测它也不用假装一个主机端。
 
-农作物的页面和资料已经在这几层里；种植等级、果王保底、堆肥计时和种植规划还在 `components/cropWorkbench/` 和 `utils/` 下，下一步挪进来。
 
 智能体，在 `agent/`：
 
@@ -227,6 +226,12 @@
 | 排阵计算器上选了什么：哪些存着，哪些只在这一次用，别的窗口改了以后哪些还算数 | 客户端 `records/flowerPlan/flowerPlan.ts`：存的是 `FlowerSettings`；试着改的株数、浇水和手绘的花位（`FlowerTrial`）由页面拿着，`trialOn` 说它们还算不算数。连在一起才说得通的几项，改了一项就一起存（`changedSettings`） | 客户端 `flowerPlan.test.ts`；`twoPages.test.ts`：两个页面各改一处，有一处没了会报 |
 | 每种亲本拿几株、哪几条配方去问求解器 | 客户端 `records/flowerPlan/layoutInputs.ts` | 客户端 `flowerPlan.test.ts` |
 | 花田实测记下什么，加起来说明什么 | 客户端 `records/flowerJournal/flowerJournal.ts` | 客户端 `flowerJournal.test.ts` |
+| 放进肥料桶的材料合成什么、几袋、要多久，想要一种肥料该放什么 | 客户端 `catalog/fertilizer.ts` | 客户端 `fertilizer.test.ts` |
+| 正在发酵的那桶肥什么时候好 | 主机端 `maapetit-app/src/fertilizer.rs` 记着，到点发提醒；客户端 `records/fertilizerTimer/fertilizerTimerStore.ts` 只看和清掉，几点按主机端的钟算 | 客户端 `fertilizerTimer.test.ts` |
+| 一种作物在菜市怎么卖最划算 | 客户端 `catalog/cropMarket.ts` | 客户端 `cropMarket.test.ts` |
+| 种出一种果实的机会有多大，焕彩的又有多大 | 客户端 `catalog/cropPlannerRates.ts`、`catalog/cropRadiant.ts` | 客户端 `cropPlan.test.ts`、`cropRadiant.test.ts` |
+| 手头的种子和移栽株够凑几套果王的阵料，一次种植规划拿什么去算 | 客户端 `records/cropPlan/cropPlan.ts`。库存和保底都由页面交给它，它不自己去看背包 | 客户端 `cropPlan.test.ts` |
+| 种植等级和果王保底 | 客户端 `records/cropNotes/cropNotesStore.ts`，玩家自己记的，留在这台设备上 | 客户端 `cropNotes.test.ts` |
 | 手头有了的花，什么时候标成已收集 | 客户端 `flows/flowerCounted.ts`：玩家填了几株的，和扫描数到的，各走收集标记的一个口子 | 客户端 `flowerPlacementPanel.test.ts` |
 
 ### 账号和记录
@@ -250,12 +255,12 @@
 | 一个账号的记录在哪个文件，没有账号时记的在哪、归谁；写它要拿哪把锁 | `agent/shared/account_files.py`，主机端 `account_files.rs`：每种记录在那里占一行，哪里和别的不一样就写在那一行里。给一个账号存东西从哪一份改起，是它自己的，还是它会接手的、没有账号时记的那份，也只由主机端说，在打开时判断一次（`open`），先问的和真去改的照同一句。只是去看什么都不挪：到要存的那一刻，或者页面已经读出来要显示时，才照打开时的答案归这个账号（`take_over`），中间换了人玩也不再判断，所以被拒绝的改动和扫描不动任何文件。用没有账号时的名字来的改动，只有知道的账号仅此一个时才归它（`changed_key`），分不清的留在默认记录里。没有锁就没法写，拿的不是这种记录的锁也写不进。读不出来、存不下、拿不到锁时，原因里只说是哪种记录、怎么了，不带路径和 UID（主机端 `file`，智能体 `file_io.py` 的 `RecordError`）：它会到网页、日志和任务日志里。钓鱼和收获的统计还用自己的 `ledger_path`，文件名是一样的 | 类型检查，和两种语言各一个测试；`tests/test_layers.py` 的 `KEPT`：这些包里别的模块自己拼 `config` 下的路径会报；`tests/test_host_modules.py`：主机端的一个模块去开另一种记录的文件会报；`maapetit-account/tests/account_records.rs`：先问到的和改的时候找到的不是同一份，被拒绝的改动挪了文件，或者报错里有路径、UID，会报；`tests/test_account_file_errors.py`：智能体里谁绕过 `file_io.py` 去读、写、锁这些文件，或者报错里有路径、UID，会报 |
 | 这个账号是不是客户端现在的，主机端有没有它 | 客户端 `records/account/accountRecord.ts` 的 `isActive` 和 `isKnown` | 客户端 `layers.test.ts` 的 `OWNERS` |
 | 页面上显示的是谁的，现在玩的是谁 | 客户端 `records/account/shownAccount.ts`，所有页面只有这一个答案：每种记录的 store 都照它去要，换了人就先放下手里那份。在哪个页面挑了账号（`showAccount`，页头的选择用 `useAccountChoice`），所有页面都换过去，谁登录游戏都不再变；没挑过时跟着游戏走。页面开始的任务结束后，存进了谁的记录就显示谁的（`taskEnded`，只有 `runs/` 说）：是现在玩的那个，就重新跟着游戏走；没给谁存下东西，就不动。游戏里是谁由主机端 `account_files.rs` 的 `account_in_use` 说，问哪种记录都一样 | 客户端 `shownAccount.test.ts`：不管答复谁先谁后，两个账号的东西不会并排。`layers.test.ts`：给每个账号各开一个 store，页面自己去读某个账号的，或者流程自己说任务结束后显示谁，会报。`scanRun.test.ts`：扫描怎样结束，显示谁。主机端 `maapetit-account/tests/account_records.rs`：每种记录打开的是同一个账号 |
-| 主机端存的记录：怎么读、怎么存、先后怎么排 | 主机端 `maapetit-account/src/account_records.rs` 的 `records!`，客户端 `records/account/accountRecord.ts`，读和改的先后在 `records/account/hostRecord.ts`：背包、料理、食材组、收集标记、友邻和愿望单都用同一对命令，问答一个样子。页面问的是给它看谁的：点名的账号主机端没有时，收集标记、友邻和愿望单给现在玩的那个（第一个账号会接手没有账号时记的那份），别的给一份空的。流程要给一个账号存，先读的时候（store 的 `read`）问的是从哪一份改起（`toChange`）：这个账号主机端还没有也答得出来，流程不用猜。改了就发 `account-record-changed`，各页面照原来的账号重读；智能体自己写了，或者它的任务结束了，发 `records-written`，这时游戏里可能换了人，没有挑过账号时页面跟过去。知道的时候 store 的 `record` 里才有内容；还没读、读不出来时都是 null，以前读到过的也一样，照它推出来的就都是说不准。页面要接着显示以前的，用 `lastRead`，不照它算什么 | 类型检查：别的文件拿不到原始的读和写；忘了问知不知道的页面编译不过。客户端 `unknownRecord.test.ts`：一样都没问的代码，答的也是说不准。`layers.test.ts`：自己再去问主机端，给一种记录再开一个 store，或者流程照以前读到的去做，会报。每种记录一份用例，没有会报；测试里演主机端的 `stubs/marksHost.ts` 也照用例答，`marksHost.test.ts` 会报 |
+| 主机端存的记录：怎么读、怎么存、先后怎么排 | 主机端 `maapetit-account/src/account_records.rs` 的 `records!`，客户端 `records/account/accountRecord.ts`，读和改的先后在 `records/account/hostRecord.ts`：背包、料理、食材组、收集标记、友邻和愿望单都用同一对命令，问答一个样子；不归哪个账号的，例如堆肥计时，有自己的命令，先后也由 `createHostRecord` 排。页面问的是给它看谁的：点名的账号主机端没有时，收集标记、友邻和愿望单给现在玩的那个（第一个账号会接手没有账号时记的那份），别的给一份空的。流程要给一个账号存，先读的时候（store 的 `read`）问的是从哪一份改起（`toChange`）：这个账号主机端还没有也答得出来，流程不用猜。改了就发 `account-record-changed`，各页面照原来的账号重读；智能体自己写了，或者它的任务结束了，发 `records-written`，这时游戏里可能换了人，没有挑过账号时页面跟过去。知道的时候 store 的 `record` 里才有内容；还没读、读不出来时都是 null，以前读到过的也一样，照它推出来的就都是说不准。页面要接着显示以前的，用 `lastRead`，不照它算什么 | 类型检查：别的文件拿不到原始的读和写；忘了问知不知道的页面编译不过。客户端 `unknownRecord.test.ts`：一样都没问的代码，答的也是说不准。`layers.test.ts`：自己再去问主机端，给一种记录再开一个 store，或者流程照以前读到的去做，会报。每种记录一份用例，没有会报；测试里演主机端的 `stubs/marksHost.ts` 也照用例答，`marksHost.test.ts` 会报 |
 | 一份记录还在读、读不出来、没存下，或者有几条读不出来，页面上怎么说 | 客户端 `records/account/recordNotice.ts`：说是哪一份、怎么了，不带主机端或浏览器给的原因，那是给日志看的；几份一样时合成一句（`together`）。六种语言的话在 `i18n/locales/records/`。写在页头下面（`components/ui/PageNotices.tsx`），窗口和弹出的卡片里用 `components/items/RecordLine.tsx`。没存下时，用不着它的页面上弹一句（`createAccountRecordStore` 的 `message`）。不知道的东西页面上没有数字（`utils/uiText.ts` 的 `countText`），也不说没收集：`useHandbookMarks` 的 `marked` 是 null 时，`isMarked`、`countMarked` 答的也是 null，图标变浅、不能点 | 类型检查：给 null 当成一样都没有，编译不过。`layers.test.ts`：别处自己看一份记录的 `error`、`unsaved`，会报。`unknownRecord.test.ts`；少一种语言的名字，`shownAccount.test.ts` 会报 |
 | 存档里有一条读不出来怎么办 | 主机端 `entries.rs`，料理记录也用它：其余的照常给页面，读不出来的原样留在文件里，页面说有几条。智能体的 `cooking/record.py` 写同一份料理记录，也原样留着。背包分三层：文件头读不出来，整份不读也不写；一栏读不出来，只有这一栏没有数，主机端在 `unreadable` 里点名，和从没扫描过分得开，再扫描一次这一栏才会换掉它；栏里一格读不出来，算多一格没认准。食材那一栏和食材组有一条不对就整份不读，做菜照着它们来，原因写在 `entries.rs` 里 | 类型检查：`records!` 里的记录只交得出 `Entries`，整份不读的在它的 `Form` 里写着 `whole`；`maapetit-account/tests/account_records.rs` 把每种都试一遍。用例 `tests/fixtures/records/cooking.json`、`tests/fixtures/cooking/inventory_answers.json`：主机端和智能体只改一边会报 |
 | 存过的东西，以后每一版都读得出来 | `tests/fixtures/saved/`：各版本真正写出来的文件，发版时由 `scripts/saved_files.py` 添上这一版的，只增不改。旧写法在读的时候换成新的：主机端记录的 `from_earlier`，客户端图鉴的 `renamed` | `tests/test_saved_files.py`、主机端 `maapetit-account/tests/saved_files.rs`、客户端 `savedFiles.test.ts` 每次都把它们读一遍，少一样会报 |
 | 一样东西在记录里按什么认 | 按游戏里的编号。没有编号的，按我们起的短名：友邻、星屿、花（`daisy:white`，编号在 `resource/data/flower_ids.json`）；标签写 `#绿色`。名字会改，也会重。菜在已经发布的料理记录、方案和收集标记里按名字，不改；游戏给菜改了名，就在 `resource/data/cuisine_renamed.json` 加一行「以前的名字 → 现在的」，三边读的时候都换成现在的，谁也不认识的名字原样留着 | 友邻记录：类型检查（`GiftKey`），主机端也不收名字。我们起的短名改了，或者菜改了名没加那一行：客户端 `savedFiles.test.ts`。新的记录，评审人问 |
-| 留在这台设备上的东西：旧的、坏的怎么读，没存下怎么办，别的窗口和任务改了怎么跟上，两个页面一起改怎么都留着 | 客户端 `records/device/deviceRecord.ts`。农作物页面自己的东西还由以前的 `hooks/useSaveWorkbenchProgress.ts` 存，新的不用它 | 客户端 `layers.test.ts` 的 `OWNERS`；`twoPages.test.ts`：两个页面各改一处，有一处没留下会报 |
+| 留在这台设备上的东西：旧的、坏的怎么读，没存下怎么办，别的窗口和任务改了怎么跟上，两个页面一起改怎么都留着 | 客户端 `records/device/deviceRecord.ts`。页面不自己存 | 客户端 `layers.test.ts` 的 `OWNERS`；`twoPages.test.ts`：两个页面各改一处，有一处没留下会报 |
 | 游戏里今天是哪一天，从什么时候开始，下一天什么时候开始，各区服的钟现在几点，菜价什么时候换 | 客户端 `catalog/gameClock.ts`。一天从区服时间 06:00 开始，所以每天夜里有几个小时，电脑上的日期和游戏里的不是同一天。按天记的东西用 `petitServerDayKey` 作键。智能体自己的在 `daily/clock.py`，主机端的在 `crates/maapetit-game-time` | 客户端 `layers.test.ts` 的 `OWNERS`，和 `gameClock.test.ts`。只改了一种语言，评审人看 |
 
 ### 任务，和三边互相说的话
@@ -303,8 +308,9 @@
 | 要做什么 | 用什么 |
 | --- | --- |
 | 在这台设备上留一样东西，页面跟着它变 | `records/device/deviceRecord.ts` 的 `createDeviceRecord`、`useDeviceRecord` |
-| 一份清单、一个队列，没存下也接着用 | `records/device/deviceRecord.ts` 的 `createWorkingCopy`。丢掉一次改动，玩家就会在游戏里多花东西的，改用 `createWorkingCopyInTurn`，照着 `records/craftQueue/craftQueueStore.ts` 写：几个窗口碰巧同时改，也一个接一个地存；按存着的决定一件收不回来的事，用它的 `inTurn` |
+| 一份清单、一个队列，没存下也接着用 | `records/device/deviceRecord.ts` 的 `createWorkingCopy`，照着 `records/cropNotes/cropNotesStore.ts` 写。丢掉一次改动，玩家就会在游戏里多花东西的，改用 `createWorkingCopyInTurn`，照着 `records/craftQueue/craftQueueStore.ts` 写：几个窗口碰巧同时改，也一个接一个地存；按存着的决定一件收不回来的事，用它的 `inTurn` |
 | 每个账号留一份；挑看哪个账号的 | `records/account/accountRecord.ts` 的 `createAccountRecordStore`；`records/account/useAccountChoice.ts`，交给 `components/ui/AccountPicker.tsx` 画，再放进页头的 `account`：手机上它自己占一行，不挤掉页签 |
+| 主机端记着、不归哪个账号的一样东西 | `records/account/hostRecord.ts` 的 `createHostRecord`，照着 `records/fertilizerTimer/fertilizerTimerStore.ts` 写 |
 | 说一声成了、没成 | `utils/notifyToast.ts` |
 | 跟玩家说是哪个账号 | `records/account/accountName.ts` 的 `accountName`，遮住 UID 中间几位 |
 | 点一下就改，改完能撤销 | `components/ui/undoToast.ts` |

@@ -1,24 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Sprout } from 'lucide-react';
-import { uiLanguage } from '@/i18n';
-import { formatDuration } from './duration';
-import { command, query, watchJournal } from '@/services/hostClient';
-import { isTauri } from '@/utils/paths';
-import { canObserveFertilizer } from '@/types/exploration';
-import { useAppStore } from '@/stores/appStore';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { uiLanguage } from '@/i18n';
+import { useFertilizerTimer } from '@/records/fertilizerTimer/store';
+import { useAppStore } from '@/stores/appStore';
+import { canObserveFertilizer } from '@/types/exploration';
+import { isTauri } from '@/utils/paths';
+import { formatDuration } from './duration';
 
-interface FertilizerTimer {
-  id: string;
-  bags: number;
-  minutes: number;
-  startedAt: number;
-  dueAt: number;
-  hostNow: number;
-  handled: boolean;
-}
-
+/** 正在发酵的那一桶：还要多久，能取消，好了能清掉；没开提醒时指到开的地方 */
 export function FertilizerTimerCard({ onClose, onOpenAssist }: {
   onClose: () => void;
   onOpenAssist?: () => void;
@@ -27,63 +18,33 @@ export function FertilizerTimerCard({ onClose, onOpenAssist }: {
   const label = (key: string) => t('cropWorkbench.fertilizerTimer.' + key);
   const enabled = useAppStore(s => s.explorationSettings.AssistFertilizerReminder);
   const notifications = useAppStore(s => s.externalNotification.delivery.enable);
-  const [timer, setTimer] = useState<FertilizerTimer | null>();
-  const [now, setNow] = useState(Date.now);
+  const { timer, clockAhead, failed, load, clear } = useFertilizerTimer();
+  // What the clock of the host shows. It is asked with every picture of the page, and a tick asks for another one
+  const now = Date.now() + clockAhead;
+  const [, tick] = useState(0);
   const [confirmId, setConfirmId] = useState<string>();
-  const [failed, setFailed] = useState(false);
-  const request = useRef(0);
-  const hostOffset = useRef(0);
-  const refresh = useCallback(async () => {
-    const seq = ++request.current;
-    try {
-      const next = await query<FertilizerTimer | null>('get_fertilizer_timer', '/fertilizer-timer');
-      if (seq !== request.current) return;
-      const localNow = Date.now();
-      hostOffset.current = next ? next.hostNow - localNow : 0;
-      setNow(next?.hostNow ?? localNow);
-      setTimer(next);
-      setFailed(false);
-    } catch {
-      if (seq === request.current) setFailed(true);
-    }
-  }, []);
 
   useEffect(() => {
-    const unwatch = watchJournal('fertilizer-timer-changed', refresh);
-    void refresh();
-    window.addEventListener('focus', refresh);
-    return () => {
-      request.current++;
-      window.removeEventListener('focus', refresh);
-      unwatch();
-    };
-  }, [refresh]);
+    const again = () => void load();
+    again();
+    window.addEventListener('focus', again);
+    return () => window.removeEventListener('focus', again);
+  }, [load]);
 
   // Only the host can turn cancellation into a one-click clear, even when the
   // browser's clock is fast or the host is still restoring notification channels.
   const finished = timer?.handled;
   useEffect(() => {
     if (!timer || finished) return;
-    const tick = window.setInterval(() => {
-      const current = Date.now() + hostOffset.current;
-      setNow(current);
-      if (current >= timer.dueAt) {
-        window.clearInterval(tick);
-        void refresh();
-      }
+    const clock = window.setInterval(() => {
+      tick((seconds) => seconds + 1);
+      if (Date.now() + clockAhead < timer.dueAt) return;
+      window.clearInterval(clock);
+      void load();
     }, 1000);
-    return () => window.clearInterval(tick);
-  }, [timer, finished, refresh]);
+    return () => window.clearInterval(clock);
+  }, [timer, finished, clockAhead, load]);
 
-  const clear = async (id: string) => {
-    setConfirmId(undefined);
-    try {
-      await command('clear_fertilizer_timer', '/fertilizer-timer/clear', { id });
-      await refresh();
-    } catch {
-      setFailed(true);
-    }
-  };
   if (!canObserveFertilizer && !timer && !failed) return null;
   const openAssist = () => {
     onClose();
@@ -138,9 +99,9 @@ export function FertilizerTimerCard({ onClose, onOpenAssist }: {
         </div>}
         <ConfirmDialog open={!finished && timer.id === confirmId} title={label('cancel')} message={label('confirm')}
           confirmText={label('cancel')} cancelText={label('keep')} destructive confirmOnEnter={false}
-          onConfirm={() => void clear(timer.id)} onCancel={() => setConfirmId(undefined)} />
+          onConfirm={() => { setConfirmId(undefined); void clear(timer.id); }} onCancel={() => setConfirmId(undefined)} />
       </>}
-      {failed && <div role="alert">{label('error')} <button className={link} onClick={refresh}>{t('common.retry')}</button></div>}
+      {failed && <div role="alert">{label('error')} <button className={link} onClick={() => void load()}>{t('common.retry')}</button></div>}
       {(!enabled || !notifications) && <div className="flex flex-wrap gap-x-5 gap-y-2">
         {!enabled && (isTauri() && canObserveFertilizer ? <button type="button" className={link} onClick={openAssist}>
           {label('disabled')} · {t('redesign.nav.assist')} <ArrowUpRight size={14} />

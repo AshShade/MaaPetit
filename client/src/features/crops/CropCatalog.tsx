@@ -11,7 +11,7 @@ import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { HandbookChoice, HandbookLayoutToggle, HandbookSearch, type HandbookLayout, type ProgressFilter } from '@/components/ui/HandbookUI';
 import { useCropLabels } from './useCropLabels';
 import { ProgressPanel } from './ProgressPanel';
-import type { useCropProgress } from '@/components/cropWorkbench/useCropProgress';
+import type { useCropProgress } from './useCropProgress';
 
 /** 作物图标：有普通果实的作物点图标切换「已种植」，没有的只显示图标 */
 function CropIcon({ fruitId, planted, label, onToggle, className, children }: {

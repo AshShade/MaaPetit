@@ -1,24 +1,16 @@
 /**
- * 《星布谷地》（Petit Planet）农作物种植规划、68 种焕彩果王诱变计算、
- * 肥料桶 N-P-K 隐藏配比计算与今日菜市行情利润引擎。
+ * 《星布谷地》（Petit Planet）农作物：有哪些作物和果王（`cropPlantingData.ts`），它们和颜色标签在各种语言里叫什么，周围的颜色让果王焕彩的
+ * 机会有多大（`cropRadiant.ts`）。肥料怎么配见 `fertilizer.ts`，菜市卖多少见 `cropMarket.ts`。
  *
- * 所有规则与数值核验自客户端官方配置表 ed.obb：
- * - BCropPlantCfg / BCropFruitCfg / BCropGradeCfg / BCropMutantCfg / BCropMutantCheckCfg / BCropMutantTemplateCfg
- * - BFertilizerTypeCfg / BFertilizerNPKCfg / BFertilizerNumScoreCfg / BFertilizerNumScoreMapCfg / BFertilizerTimeCfg
- * - BCropTradingCfg / BCropTradingLimitCfg / BCropTradingNumCfg
+ * 规则与数值核验自客户端官方配置表 ed.obb：
+ * BCropPlantCfg / BCropFruitCfg / BCropGradeCfg / BCropMutantCfg / BCropMutantCheckCfg / BCropMutantTemplateCfg
  */
 import { uiLanguage } from '@/i18n';
-import { isVietnameseLanguage, localizedItemName, localizedPackName, resolveHandbookPackLocale } from '@/catalog/gameNames';
+import { MUTANT_COLOR_TAGS, type MutantColorTag, type MutantColorTagInfo } from './cropPlantingData';
+import { PLANT_NAME_FALLBACKS, resolveExtraCropLocale, EXTRA_COLOR_TAG_LABELS } from './cropPlantingLocales';
 import {
-  EXTRA_COLOR_TAG_LABELS,
-  PLANT_NAME_FALLBACKS,
-  resolveExtraCropLocale,
-} from './cropPlantingLocales';
-import {
-  MUTANT_COLOR_TAGS,
-  type MutantColorTag,
-  type MutantColorTagInfo,
-} from './cropPlantingData';
+  isVietnameseLanguage, resolveHandbookPackLocale, localizedPackName, localizedItemName,
+} from './gameNames';
 
 export * from './cropPlantingData';
 
@@ -55,8 +47,5 @@ export function getColorTagInfo(tag: MutantColorTag): MutantColorTagInfo {
   return MUTANT_COLOR_TAGS.find((t) => t.tag === tag) ?? MUTANT_COLOR_TAGS[0];
 }
 
-// ── 1. 焕彩果王诱变权重与保底概率计算 ────────────────────────────────────
 
 export { evaluateRadiantProbabilities, type RadiantEvalEntry, type RadiantEvalResult } from './cropRadiant';
-export * from '@/catalog/fertilizer';
-export * from '@/catalog/cropMarket';

@@ -1,6 +1,12 @@
-import { isVietnameseLanguage } from '@/catalog/gameNames';
-import { formatExtraMarketAdvice, resolveExtraCropLocale } from './cropPlantingLocales';
+/**
+ * 菜市：一种作物在自己的星球和好友那边各卖几个，一共卖多少钱。
+ *
+ * 核验自客户端官方配置表 ed.obb：BCropTradingCfg / BCropTradingLimitCfg / BCropTradingNumCfg
+ */
 import type { CropDef } from './cropPlantingData';
+import { resolveExtraCropLocale, formatExtraMarketAdvice } from './cropPlantingLocales';
+import { isVietnameseLanguage } from './gameNames';
+
 
 export const CROP_MARKET_CONSTANTS = {
   dailyTotalLimit: 200,

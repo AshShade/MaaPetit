@@ -1,3 +1,4 @@
+import { useOldMarksNotice } from '@/components/items/oldMarksNotice';
 import { useTabEntry } from '@/components/ui/useTabEntry';
 import { useEffect, useRef, useState } from 'react';
 import { Sprout, X } from 'lucide-react';
@@ -11,15 +12,14 @@ import { AccountPicker } from '@/components/ui/AccountPicker';
 import { PageNotices } from '@/components/ui/PageNotices';
 import { DialogFrame } from '@/components/ui/DialogFrame';
 import { AlbumControls } from '@/components/items/AlbumControls';
-import { useOldMarksNotice } from '@/components/items/oldMarksNotice';
 import { CropHandbookDetail } from './CropHandbookDetail';
 import { HandbookBack, HandbookProgressPill, WorkbenchNavigationBack } from '@/components/ui/HandbookUI';
 import { CropCatalog, useCatalogFilters } from './CropCatalog';
 import { RadiantPanel, useRadiantInputs } from './RadiantPanel';
-import { FertilizerPanel, useFertilizerInputs } from '@/components/cropWorkbench/FertilizerPanel';
+import { FertilizerPanel, useFertilizerInputs } from './FertilizerPanel';
 import { MarketPanel, useMarketInputs } from './MarketPanel';
 import { useCropLabels } from './useCropLabels';
-import { useCropProgress } from '@/components/cropWorkbench/useCropProgress';
+import { useCropProgress } from './useCropProgress';
 
 const CROP_BY_SEED = new Map(CROP_CATALOG.map(crop => [crop.seedId, crop]));
 
@@ -51,6 +51,7 @@ export function CropWorkbenchModal({
   onOpenAssist,
 }: CropWorkbenchModalProps) {
   const { t, cropName } = useCropLabels();
+  const oldMarks = useOldMarksNotice();
   const isPage = variant === 'page';
   const dialog = useRef<HTMLDivElement>(null);
   const [detailSeed, setDetailSeed] = useState(initialCropSeedId ?? null);
@@ -69,9 +70,8 @@ export function CropWorkbenchModal({
   const market = useMarketInputs();
   const cropProgress = useCropProgress(open);
   const {
-    ownedFruits, totalFruitsCount, plantingLevel, pityCount, notice, metaSaveFailed, toggleOwnedFruit, setLevel, setPity, otherAccount,
+    ownedFruits, totalFruitsCount, plantingLevel, pityCount, notice, toggleOwnedFruit, setLevel, setPity, otherAccount,
   } = cropProgress;
-  const oldMarks = useOldMarksNotice();
 
   const lastJump = useRef(0);
   const initializedModal = useRef(false);
@@ -158,9 +158,7 @@ export function CropWorkbenchModal({
           {navigation}
         </header>
       )}
-      {/* 种植等级和保底次数只在这台设备上 */}
-      <PageNotices notices={[notice, metaSaveFailed ? { tone: 'warning', text: t('common.deviceSaveFailed') } : null, oldMarks]}
-        className={isPage ? undefined : 'px-6 text-sm'} />
+      <PageNotices notices={[notice, oldMarks]} className={isPage ? undefined : 'px-6 text-sm'} />
       <div ref={body} className={clsx(
         isPage ? 'grow shrink-0' : 'flex-1 min-h-0 overflow-y-auto',
         'min-w-0 px-[var(--mp-page-gutter,24px)] py-4',

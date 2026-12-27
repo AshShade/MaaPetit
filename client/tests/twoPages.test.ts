@@ -29,10 +29,10 @@ async function open() {
   vi.resetModules();
   vi.stubGlobal('window', new EventTarget());
   const [shopping, prices, aggregator] = await Promise.all([import('@/records/shoppingList/store'), import('@/records/priceAlerts/store'), import('@/records/aggregator/store')]);
-  const [plans, queue, options, corrections, albumMarks, flowers, flowerPlan, flowerJournal] = await Promise.all([
+  const [plans, queue, options, corrections, albumMarks, flowers, flowerPlan, flowerJournal, cropNotes] = await Promise.all([
     import('@/records/cookingPlan/cookingAutoCookPlanStore'), import('@/records/craftQueue/craftQueueStore'), import('@/records/giftPlan/giftPlanOptionsStore'),
     import('@/records/album/albumCorrectionsStore'), import('@/records/album/albumMarksStore'), import('@/records/flowerInventory/store'),
-    import('@/records/flowerPlan/store'), import('@/records/flowerJournal/store'),
+    import('@/records/flowerPlan/store'), import('@/records/flowerJournal/store'), import('@/records/cropNotes/store'),
   ]);
   return {
     ...options, ...corrections, ...albumMarks, ...shopping, ...prices, ...aggregator,
@@ -40,6 +40,7 @@ async function open() {
     opened: aggregator.savedIdentities(),
     crafts: queue.useCraftQueueStore.getState(), cook: plans.useAutoCookPlanStore.getState(), explore: plans.useExplorePlanStore.getState(),
     flowers: flowers.useFlowerInventory.getState(), garden: flowerPlan.useFlowerPlanStore.getState(), journal: flowerJournal.useFlowerJournal.getState(),
+    crops: cropNotes.useCropNotes.getState(),
   };
 }
 type Page = Awaited<ReturnType<typeof open>>;
@@ -112,6 +113,9 @@ const CHANGES: Record<string, { says: string; kept?: unknown; beside?: Record<st
   'maapetit-flower-journal-v1': [
     { says: 'one writes a day down, one takes another out', kept: [observed('2026-01-01')], one: ({ journal }) => journal.add(observed('2026-01-02')), other: ({ journal }) => journal.remove('2026-01-01'),
       both: (saved: Observation[]) => [saved.map(({ day }) => day), ['2026-01-02']] },
+  ],
+  'maapetit-crop-meta-v1': [
+    { says: 'one sets the level, one the pity', one: ({ crops }) => crops.setLevel(9), other: ({ crops }) => crops.setPity(3), both: (saved) => [saved, { plantingLevel: 9, pityCount: 3 }] },
   ],
   // One number each: the later one counts
   'maapetit-flower-max-count-v1': [{ says: 'each sets another limit', one: ({ garden }) => garden.setMaxFlowerCount(50), other: ({ garden }) => garden.setMaxFlowerCount(60), both: (saved) => [saved, 60] }],

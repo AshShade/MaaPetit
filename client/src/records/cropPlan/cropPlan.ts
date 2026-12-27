@@ -1,10 +1,20 @@
-import { petitServerDayKey } from '@/stores/accountStateStore';
-import type { GameServer } from '@/types/config';
-import { getPlannerCrop, KING_SQUARE, kingSetsFromStock, MAX_CROP_PLOTS } from '@/catalog/cropPlannerData';
+/** 一次种植规划要用到的：想要什么，手头的种子和移栽株数够凑几套阵料，照哪天、哪些概率算。都由调用的人交进来，这里不存也不读 */
+import { KING_SQUARE, getPlannerCrop, MAX_CROP_PLOTS } from '@/catalog/cropPlannerData';
 import {
-  checkCropTarget, checkPityCount, rateProbability, resolveCropRates,
-  type CropRates, type CropRatesBySeed, type CropTarget,
+  checkPityCount, rateProbability, checkCropTarget, resolveCropRates, type CropTarget, type CropRatesBySeed,
+  type CropRates,
 } from '@/catalog/cropPlannerRates';
+import { petitServerDayKey, type GameServer } from '@/catalog/gameClock';
+
+/** 同一种作物扣除保留量后能凑齐的阵料套数。串行补阵可复用地块，此处不按面积截断。 */
+export function kingSetsFromStock(stock: { seeds: number; giant: number; alien: number } | undefined) {
+  if (!stock) return 0;
+  return Math.min(
+    Math.floor(stock.seeds / KING_SQUARE.seeds),
+    Math.floor(stock.giant / KING_SQUARE.giant),
+    Math.floor(stock.alien / KING_SQUARE.alien),
+  );
+}
 
 export type CropGoal = CropTarget & {
   count: number;

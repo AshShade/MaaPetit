@@ -1,18 +1,14 @@
 import { useState } from 'react';
-import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
-import { ticked, useEditableMarks } from '@/records/marks/store';
-import { cropHandbook } from '@/catalog/handbookCrops';
 import { CROP_CATALOG } from '@/catalog/cropPlanting';
-import { CROP_META_KEY, loadCropMeta } from './cropProgress';
+import { cropHandbook } from '@/catalog/handbookCrops';
+import { useCropNotes } from '@/records/cropNotes/store';
+import { ticked, useEditableMarks } from '@/records/marks/store';
 
+/** 收集了哪些果实，和玩家自己记的种植等级、果王保底 */
 export function useCropProgress(open: boolean) {
   const [codexPanel, setCodexPanel] = useState<'forms' | 'levels' | null>(null);
   const { marked: ownedFruits, setMarked: setOwnedFruits, notice, otherAccount } = useEditableMarks(cropHandbook, open);
-  const [meta, setMeta] = useState(loadCropMeta);
-  const metaSaveFailed = useSaveWorkbenchProgress(CROP_META_KEY, meta, open, JSON.stringify, {
-    load: loadCropMeta,
-    apply: setMeta,
-  });
+  const { plantingLevel, pityCount, setLevel, setPity } = useCropNotes();
   const toggleOwnedFruit = (fruitId: number) => {
     setOwnedFruits((prev) => ticked(prev, [fruitId], !prev.has(fruitId)));
   };
@@ -29,15 +25,14 @@ export function useCropProgress(open: boolean) {
     /** 收集了哪些果实；null 是还不知道 */
     ownedFruits,
     totalFruitsCount: cropHandbook.ids.size,
-    plantingLevel: meta.plantingLevel,
-    pityCount: meta.pityCount,
+    plantingLevel,
+    pityCount,
     notice,
-    metaSaveFailed,
     otherAccount,
     toggleOwnedFruit,
     toggleWholeCropOwned,
     clearOwned: ownedFruits?.size ? () => setOwnedFruits(new Set()) : undefined,
-    setLevel: (plantingLevel: number) => setMeta(prev => ({ ...prev, plantingLevel })),
-    setPity: (pityCount: number) => setMeta(prev => ({ ...prev, pityCount })),
+    setLevel,
+    setPity,
   };
 }

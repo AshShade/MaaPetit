@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { kingSetsFromStock } from '@/catalog/cropPlannerData';
-import { createCropPlanSnapshot, type CropPlanInput, type CropStock } from '@/utils/cropPlannerInput';
+import {
+  kingSetsFromStock, createCropPlanSnapshot, type CropPlanInput, type CropStock,
+} from '@/records/cropPlan/cropPlan';
 import {
   cropAttemptChance, KING_BASE_RATE_PCT, KING_SUPERIOR_RATE_PCT, poolCropObservations,
   PROVISIONAL_CROP_RATES, PURPLE_RATE_PCT, rateProbability, UNKNOWN_CROP_RATES,

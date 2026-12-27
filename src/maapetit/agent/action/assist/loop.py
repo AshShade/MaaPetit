@@ -6,7 +6,7 @@ there. ``Hands`` says why it does not go about it like a task.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Collection, Iterable
 import time as wall_time
 from typing import TYPE_CHECKING
 
@@ -17,17 +17,14 @@ from maapetit.agent.action.assist.help import Gap, Help, Look, Missing
 from maapetit.agent.action.assist.kinds import KINDS
 from maapetit.agent.action.assist.kinds.harvest import HarvestStats
 from maapetit.agent.action.assist.picture import Picture
-from maapetit.agent.img_types import Frame, I16Array
+from maapetit.agent.img_types import Frame
 from maapetit.agent.navigation.models import GameWindowClosed
 from maapetit.agent.scheduling import PeriodicSchedule
 from maapetit.agent.shared.dialogue import DialogueDetector
 from maapetit.agent.task_control import TaskStopped, active_session
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.crafting_vision import CraftingVision
     from maapetit.agent.action.assist.harvest_ledgers import ResidentHarvestCoordinator
-    from maapetit.agent.claim_assist import CollectionAssistVision
-    from maapetit.agent.cooking.vision import CookingVision
     from maapetit.agent.rhythm_audio_runtime import RhythmAudioRuntime
     from maapetit.agent.rhythm_charts import ChartLibrary
     from maapetit.agent.rhythm_free_press import RhythmFreePress
@@ -59,25 +56,36 @@ class Assist:
                                           horizontal_scale_fn=lambda: hands.capture_horizontal_scale))
         self.strength = Strength()
         self.helps = []
+        self._shared: dict[type, object] = {}
+
+    def shared[T](self, what: type[T], make: Callable[[], T]) -> T:
+        """One for all who ask for it: what kinds of help in the same file have in common."""
+        there = self._shared.get(what)
+        if not isinstance(there, what):
+            there = self._shared[what] = make()
+        return there
 
     def _prepare(self, kinds: Iterable[type[Help]]) -> None:
+        lacks: list[str] = []
         for kind in kinds:
             try:
                 self.helps.append(kind(self))
             except Missing as missing:
-                self.hands.log(str(missing))
+                lacks.append(str(missing))
+        for text in dict.fromkeys(lacks):  # two can lack the same picture
+            self.hands.log(text)
 
     def _pace(self) -> None:
         for help in self.helps:
             help.turn()
             self.schedule.intervals[help.name] = help.every
 
-    def _show(self, seen: Picture, due: list[Help]) -> bool:
+    def _show(self, seen: Picture, due: Collection[str]) -> bool:
         """Each kind of help in its order. False when one was busy for a while, and there is nothing left for the others."""
         for help in self.helps:
-            if help not in due or self._kept_from(help, seen):
+            if help.name not in due or self._kept_from(help, seen):
                 help.glance(seen)
-                if help in due:
+                if help.name in due:
                     self._missed(help)
                 continue
             came_of_it = help.look(seen)
@@ -85,7 +93,7 @@ class Assist:
             if came_of_it is Look.TOOK_OVER:
                 assert help.leaves is not None
                 self._say(help.leaves)
-                self._catch_up(help)
+                self._catch_up(help, due)
                 return False
         return True
 
@@ -98,12 +106,12 @@ class Assist:
         help.gap(Gap.MISSED)
         self.mark(help, False)
 
-    def _catch_up(self, busy: Help) -> None:
-        """Nobody looks at once for the turns missed meanwhile."""
+    def _catch_up(self, busy: Help, due: Collection[str]) -> None:
+        """Nobody looks at once for the turns missed meanwhile. After a reel that goes for all, else for those that were due."""
         now, schedule = wall_time.monotonic(), self.schedule
         schedule.intervals |= {help.name: help.every for help in self.helps}
         for name, at in schedule.next_check.items():
-            if name != busy.name and at <= now:
+            if name != busy.name and (at <= now if busy.leaves is Gap.REEL else name in due):
                 schedule.checked(name, now)
 
     def mark(self, help: Help, acted: bool) -> None:
@@ -122,26 +130,6 @@ class Exploration(Hands):
     COALESCE_WINDOW = 0.035
     RHYTHM_INTERVAL = 0.10
     RHYTHM_COOLDOWN = 2.0
-    COOKING_INTERVAL = 0.20
-    COOKING_MENU_INTERVAL = 0.10
-    COOKING_ARMED_INTERVAL = 0.05
-    COOKING_COOLDOWN = 0.40
-    COOKING_SKIP_COOLDOWN = 0.18
-    COOKING_STAGE2_COOLDOWN = 0.10
-    COOKING_STAGE2_BG_COOLDOWN = 0.25
-    COOKING_MENU_ARM_WINDOW = 8.0
-    COOKING_POST_SKIP_WINDOW = 10.0
-    CRAFTING_INTERVAL = 0.20
-    CRAFTING_MENU_INTERVAL = 0.10
-    CRAFTING_ARMED_INTERVAL = 0.08
-    CRAFTING_COOLDOWN = 0.40
-    CRAFTING_SKIP_COOLDOWN = 0.18
-    CRAFTING_MENU_ARM_WINDOW = 10.0
-    CRAFTING_POST_SKIP_WINDOW = 8.0
-    FOOTPRINTS_INTERVAL = 0.60
-    FOOTPRINTS_COOLDOWN = 1.60
-    ENCYCLOPEDIA_INTERVAL = 0.60
-    ENCYCLOPEDIA_COOLDOWN = 1.60
 
     def __init__(self, context):
         super().__init__(context)
@@ -150,9 +138,6 @@ class Exploration(Hands):
         self._rhythm_charts: ChartLibrary | None = None
         self._rhythm_song_card: SongCardReader | None = None
         self._rhythm_free_press: RhythmFreePress | None = None
-        self._cooking_vision: CookingVision | None = None
-        self._crafting_vision: CraftingVision | None = None
-        self._collection_vision: CollectionAssistVision | None = None
 
     def _open_rhythm_audio(self) -> RhythmAudioRuntime | None:
         """Start the game audio capture for audio rhythm charts; ``None`` means use vision."""
@@ -284,20 +269,8 @@ class Exploration(Hands):
         rhythm_on = self.switched_on("MaaPetit_Assist_Rhythm", False)
         rhythm_audio_on = rhythm_on and self.switched_on("MaaPetit_Assist_Rhythm_Audio", True)
         rhythm_free_press_on = rhythm_on and self.switched_on("MaaPetit_Assist_Rhythm_FreePress", False)
-        cooking_on = self.switched_on("MaaPetit_Assist_Cooking", False)
-        crafting_on = self.switched_on("MaaPetit_Assist_Crafting", False)
-        footprints_on = self.switched_on("MaaPetit_Assist_Footprints", False)
-        encyclopedia_on = self.switched_on("MaaPetit_Assist_Encyclopedia", False)
         fertilizer_on = self.switched_on("MaaPetit_Assist_FertilizerReminder", False)
-        if not any((
-            rhythm_on,
-            cooking_on,
-            crafting_on,
-            footprints_on,
-            encyclopedia_on,
-            fertilizer_on,
-            wanted,
-        )):
+        if not (rhythm_on or fertilizer_on or wanted):
             self.log("未开启任何辅助功能，常驻助手已退出。")
             return True
         assist._prepare(wanted)
@@ -325,74 +298,13 @@ class Exploration(Hands):
                         )
         else:
             run_rhythm_session = None
-        cook_ctrl = None
-        cook_continue_pt = (590, 660)
-        if cooking_on:
-            from maapetit.agent.cooking.after_start import SAFE_CONTINUE_CLICK, CookingSkipController
-            from maapetit.agent.cooking.vision import CookingVision
-            cook_continue_pt = SAFE_CONTINUE_CLICK
-            self._cooking_vision = CookingVision(
-                horizontal_scale_fn=lambda: self.capture_horizontal_scale,
-                vertical_scale_fn=lambda: self.capture_vertical_scale,
-            )
-            if not self._cooking_vision.ready:
-                self.log("缺少辅助做菜识别模板（resource/image/cooking/cook_*.png），辅助做菜将跳过。")
-                cooking_on = False
-            else:
-                cook_ctrl = CookingSkipController(
-                    self._cooking_vision,
-                    require_menu_gate=True,
-                    cook_menu_arm_window=self.COOKING_MENU_ARM_WINDOW,
-                    post_skip_window=self.COOKING_POST_SKIP_WINDOW,
-                    skip_cooldown=self.COOKING_SKIP_COOLDOWN,
-                    stage2_cooldown=self.COOKING_STAGE2_COOLDOWN,
-                    stage2_bg_cooldown=self.COOKING_STAGE2_BG_COOLDOWN,
-                    reward_cooldown=self.COOKING_COOLDOWN,
-                )
-        craft_ctrl = None
-        if crafting_on:
-            from maapetit.agent.action.assist.crafting_vision import CraftingSkipController, CraftingVision
-            self._crafting_vision = CraftingVision(
-                skip_vision=self._cooking_vision,
-                horizontal_scale_fn=lambda: self.capture_horizontal_scale,
-            )
-            if not self._crafting_vision.ready:
-                self.log("缺少辅助制作识别模板（resource/image/exploration/craft_*.png），辅助制作将跳过。")
-                crafting_on = False
-            else:
-                craft_ctrl = CraftingSkipController(
-                    self._crafting_vision,
-                    require_menu_gate=True,
-                    craft_menu_arm_window=self.CRAFTING_MENU_ARM_WINDOW,
-                    post_skip_window=self.CRAFTING_POST_SKIP_WINDOW,
-                    skip_cooldown=self.CRAFTING_SKIP_COOLDOWN,
-                    continue_cooldown=self.CRAFTING_COOLDOWN,
-                )
-        claim_helpers = None
-        if footprints_on or encyclopedia_on:
-            from maapetit.agent import claim_assist as claim_helpers
-            self._collection_vision = claim_helpers.CollectionAssistVision(
-                horizontal_scale_fn=lambda: self.capture_horizontal_scale
-            )
-            if not self._collection_vision.ready:
-                self.log("缺少橙色礼物角标模板（resource/image/ui/gift_badge.png），足迹手册/万象收藏自动领取将跳过。")
-                footprints_on = False
-                encyclopedia_on = False
         from maapetit.agent.action.assist.harvest_ledgers import ResidentHarvestCoordinator
 
         harvest_coord = assist.harvest = ResidentHarvestCoordinator(
             harvest_stats_on=HarvestStats in wanted,
             log_fn=lambda msg: self.log(msg, detail=True),
         )
-        if not any((
-            rhythm_on,
-            cooking_on,
-            crafting_on,
-            footprints_on,
-            encyclopedia_on,
-            fertilizer_on,
-            assist.helps,
-        )):
+        if not (rhythm_on or fertilizer_on or assist.helps):
             return False
 
         adapter = self._foreground_input()
@@ -400,14 +312,6 @@ class Exploration(Hands):
         if rhythm_on:
             rhythm_mode = "音频识别动作（不可用时改用视觉）" if rhythm_audio_on else "视觉识别动作"
             enabled_desc.append(f"自动节奏挑战（阿莱舞台对局中{rhythm_mode}并按节拍按键）")
-        if cooking_on:
-            enabled_desc.append("辅助做菜（过场按 Esc 跳过，展示与获得物品页点击安全空白处并自动归位鼠标，防误按 Esc 退界面）")
-        if crafting_on:
-            enabled_desc.append("辅助制作（识别手工制作页后按 Esc 跳过制作动画并点击「继续制作」回到列表，不误伤其他过场）")
-        if footprints_on:
-            enabled_desc.append("足迹手册自动领取（打开足迹手册时自动领取常驻与每日绕圈奖励）")
-        if encyclopedia_on:
-            enabled_desc.append("万象收藏自动领取（打开万象收藏或子页时自动领取橙色礼物角标奖励）")
         fertilizer = None
         if fertilizer_on:
             from maapetit.agent.action.assist.kinds.fertilizer import FertilizerWatcher
@@ -423,18 +327,6 @@ class Exploration(Hands):
         if rhythm_on:
             intervals["rhythm"] = self.RHYTHM_INTERVAL
             cooldowns["rhythm"] = self.RHYTHM_COOLDOWN
-        if cooking_on:
-            intervals["cooking"] = self.COOKING_INTERVAL
-            cooldowns["cooking"] = self.COOKING_COOLDOWN
-        if crafting_on:
-            intervals["crafting"] = self.CRAFTING_INTERVAL
-            cooldowns["crafting"] = self.CRAFTING_COOLDOWN
-        if footprints_on:
-            intervals["footprints"] = self.FOOTPRINTS_INTERVAL
-            cooldowns["footprints"] = self.FOOTPRINTS_COOLDOWN
-        if encyclopedia_on:
-            intervals["encyclopedia"] = self.ENCYCLOPEDIA_INTERVAL
-            cooldowns["encyclopedia"] = self.ENCYCLOPEDIA_COOLDOWN
         if fertilizer:
             intervals["fertilizer"] = fertilizer.interval
             cooldowns["fertilizer"] = fertilizer.interval
@@ -452,22 +344,11 @@ class Exploration(Hands):
         rhythm_reports = 0
         # Opened when the loop starts so the finally below always stops it.
         rhythm_audio: RhythmAudioRuntime | None = None
-        cooking_clicks = 0
-        crafting_clicks = 0
-        footprints_claims = 0
-        encyclopedia_claims = 0
         assist_started = wall_time.monotonic()
-        fp_reject_sig: I16Array | None = None
-        fp_stalled_sig: I16Array | None = None
-        enc_reject_sig: I16Array | None = None
-        enc_stalled_sig: I16Array | None = None
-        bg_capable_names = {"rhythm", "cooking", "crafting", *(help.name for help in assist.helps if help.behind is not None)}
+        bg_capable_names = {"rhythm", *(help.name for help in assist.helps if help.behind is not None)}
 
         def _loop() -> bool:
-            nonlocal rhythm_runs, cooking_clicks, crafting_clicks
-            nonlocal rhythm_rounds, rhythm_notes, rhythm_failures, rhythm_bar_sum, rhythm_bar_n, rhythm_reports
-            nonlocal footprints_claims, encyclopedia_claims
-            nonlocal fp_reject_sig, fp_stalled_sig, enc_reject_sig, enc_stalled_sig
+            nonlocal rhythm_runs, rhythm_rounds, rhythm_notes, rhythm_failures, rhythm_bar_sum, rhythm_bar_n, rhythm_reports
 
             while not self.stopped:
                 if not adapter.window_alive():
@@ -476,10 +357,6 @@ class Exploration(Hands):
                     assist._say(Gap.MINIMIZED)
                     if fertilizer:
                         fertilizer.reset()
-                    if cook_ctrl is not None:
-                        cook_ctrl.reset()
-                    if craft_ctrl is not None:
-                        craft_ctrl.reset()
                     if not self.pause(0.25):
                         break
                     continue
@@ -498,30 +375,6 @@ class Exploration(Hands):
                     schedule.intervals["rhythm"] = (
                         self.RHYTHM_INTERVAL if foreground else (0.40 if can_bg_capture else 1.00)
                     )
-                if cooking_on:
-                    if cook_ctrl is not None and cook_ctrl.active:
-                        cook_fg_interval = self.COOKING_ARMED_INTERVAL
-                    elif cook_ctrl is not None and cook_ctrl.is_menu_armed(now):
-                        cook_fg_interval = self.COOKING_MENU_INTERVAL
-                    else:
-                        cook_fg_interval = self.COOKING_INTERVAL
-                    schedule.intervals["cooking"] = (
-                        cook_fg_interval if foreground else (0.50 if can_bg_capture else 1.00)
-                    )
-                if crafting_on:
-                    if craft_ctrl is not None and craft_ctrl.active:
-                        craft_fg_interval = self.CRAFTING_ARMED_INTERVAL
-                    elif craft_ctrl is not None and craft_ctrl.is_menu_armed(now):
-                        craft_fg_interval = self.CRAFTING_MENU_INTERVAL
-                    else:
-                        craft_fg_interval = self.CRAFTING_INTERVAL
-                    schedule.intervals["crafting"] = (
-                        craft_fg_interval if foreground else (0.50 if can_bg_capture else 1.00)
-                    )
-                if footprints_on:
-                    schedule.intervals["footprints"] = self.FOOTPRINTS_INTERVAL if foreground else 1.00
-                if encyclopedia_on:
-                    schedule.intervals["encyclopedia"] = self.ENCYCLOPEDIA_INTERVAL if foreground else 1.00
                 assist._pace()
                 due = schedule.due(now, coalesce_window=self.COALESCE_WINDOW)
                 for help in assist.helps:
@@ -564,8 +417,8 @@ class Exploration(Hands):
                     for help in assist.helps:
                         if help.name in due:
                             assist._missed(help)
-                    for name in {"rhythm", "cooking", "crafting", "footprints", "encyclopedia"}.intersection(due):
-                        schedule.checked(name, wall_time.monotonic(), acted=False)
+                    if "rhythm" in due:
+                        schedule.checked("rhythm", wall_time.monotonic(), acted=False)
                     continue
                 talk.open = False
                 seen = Picture(self, frame)
@@ -653,323 +506,7 @@ class Exploration(Hands):
                             self._rhythm_free_press_poll(frame, frame_ts, adapter)
                     schedule.checked("rhythm", wall_time.monotonic(), acted=rhythm_acted)
 
-                if not assist._show(seen, [help for help in assist.helps if help.name in due]):
-                    continue
-
-                if "cooking" in due and cook_ctrl is not None:
-                    cook_acted = False
-                    can_cook_now = adapter.foreground() or (
-                        not adapter.capture_requires_foreground and adapter.capturable()
-                    )
-                    if frame is not None and can_cook_now and not self.stopped:
-                        is_fg = adapter.foreground()
-                        decision = cook_ctrl.step(
-                            frame,
-                            wall_time.monotonic(),
-                            tab_visible=(seen.tab_visible is True),
-                            foreground=is_fg,
-                            dialogue_active=talk.open,
-                        )
-                        if decision.action == "esc" and not self.stopped and adapter.window_alive():
-                            if decision.kind == "skip":
-                                cook_acted = self.escape(is_fg)
-                            else:
-                                cook_acted = self.click_and_give_back_the_cursor(
-                                    cook_continue_pt,
-                                    is_fg,
-                                    seconds=0.04,
-                                )
-                            if cook_acted:
-                                cooking_clicks += 1
-                                now_done = wall_time.monotonic()
-                                cook_ctrl.on_acted(decision, now_done)
-                                schedule.cooldowns["cooking"] = decision.cooldown
-                                if cooking_clicks == 1 or cooking_clicks % 10 == 0:
-                                    stage_labels = {
-                                        "skip": "按 Esc 跳过烹饪过场",
-                                        "stage2": "点击安全空白处加速第二阶段结算展示",
-                                        "reward": "点击安全空白处关闭获得物品页",
-                                    }
-                                    stage = stage_labels.get(decision.kind, decision.kind)
-                                    self.log(
-                                        f"辅助做菜已触发 {cooking_clicks} 次（最近状态：{stage}，score={decision.primary_score:.2f}/{decision.secondary_score:.2f}）。",
-                                        detail=True,
-                                    )
-                    schedule.checked("cooking", wall_time.monotonic(), acted=cook_acted)
-
-                if "crafting" in due and craft_ctrl is not None:
-                    craft_acted = False
-                    can_craft_now = adapter.foreground() or (
-                        not adapter.capture_requires_foreground and adapter.capturable()
-                    )
-                    if frame is not None and can_craft_now and not self.stopped:
-                        is_fg = adapter.foreground()
-                        decision = craft_ctrl.step(
-                            frame,
-                            wall_time.monotonic(),
-                            tab_visible=(seen.tab_visible is True),
-                            dialogue_active=talk.open,
-                        )
-                        if decision.action != "none" and not self.stopped and adapter.window_alive():
-                            if decision.action == "esc":
-                                craft_acted = self.escape(is_fg)
-                            elif decision.action == "click" and decision.click_point is not None:
-                                # Bounded UI button (`继续制作`): avoid instant SetCursorPos snap-back
-                                # right after LBUTTONUP, which makes Unity EventSystem cancel OnPointerClick
-                                # as a pointer-exit drag-out.
-                                craft_acted = self.click_at(
-                                    decision.click_point,
-                                    is_fg,
-                                    seconds=0.06,
-                                )
-                            if craft_acted:
-                                crafting_clicks += 1
-                                now_done = wall_time.monotonic()
-                                craft_ctrl.on_acted(decision, now_done)
-                                schedule.cooldowns["crafting"] = decision.cooldown
-                                if crafting_clicks == 1 or crafting_clicks % 10 == 0:
-                                    stage_labels = {
-                                        "skip": "按 Esc 跳过制作动画",
-                                        "continue": "点击「继续制作」返回图桌列表",
-                                    }
-                                    stage = stage_labels.get(decision.kind, decision.kind)
-                                    self.log(
-                                        f"辅助制作已触发 {crafting_clicks} 次（最近状态：{stage}，score={decision.primary_score:.2f}/{decision.secondary_score:.2f}）。",
-                                        detail=True,
-                                    )
-                    schedule.checked("crafting", wall_time.monotonic(), acted=craft_acted)
-
-                # Share one orange gift-badge scan across Footprints & Omnidex (only when Tab HUD is hidden).
-                ui_claim_due = (
-                    self._collection_vision is not None
-                    and claim_helpers is not None
-                    and ("footprints" in due or "encyclopedia" in due)
-                )
-                shared_badges: list[tuple[int, int]] | None = None
-                if (
-                    ui_claim_due
-                    and not talk.open
-                    and frame is not None
-                    and adapter.foreground()
-                    and not self.stopped
-                    and seen.tab_visible is not True
-                ):
-                    shared_badges = self._collection_vision.scan_gift_badges(frame)
-                elif ui_claim_due and seen.tab_visible is True:
-                    # Back in 3D world -> reset per-visit reject/stall latches cleanly.
-                    fp_reject_sig = None
-                    fp_stalled_sig = None
-                    enc_reject_sig = None
-                    enc_stalled_sig = None
-
-                if "footprints" in due and self._collection_vision is not None and claim_helpers is not None:
-                    fp_acted = False
-                    if (
-                        shared_badges is not None
-                        and frame is not None
-                        and adapter.foreground()
-                        and not self.stopped
-                        and self._collection_vision.has_footprints_cue(
-                            frame,
-                            badges=shared_badges,
-                            horizontal_scale=self.capture_horizontal_scale,
-                        )
-                    ):
-                        hdr_sig = self._collection_vision.header_signature(
-                            frame, claim_helpers.FOOTPRINTS_HEADER_ROI
-                        )
-                        body_sig = self._collection_vision.header_signature(
-                            frame, (40, 68, 1200, 632)
-                        )
-                        is_rejected = (
-                            fp_reject_sig is not None
-                            and not self._collection_vision.sig_changed(fp_reject_sig, hdr_sig)
-                        )
-                        is_stalled = (
-                            fp_stalled_sig is not None
-                            and not self._collection_vision.sig_changed(fp_stalled_sig, body_sig)
-                        )
-                        if not is_rejected and not is_stalled:
-                            on_fp = (
-                                self.find_text(
-                                    claim_helpers.FOOTPRINTS_HEADER_KEYWORDS,
-                                    roi=claim_helpers.FOOTPRINTS_HEADER_ROI,
-                                    frame=frame,
-                                )
-                                is not None
-                            )
-                            if not on_fp:
-                                fp_reject_sig = hdr_sig
-                            else:
-                                fp_reject_sig = None
-                                fp_aborted = False
-
-                                def _fp_stopped() -> bool:
-                                    nonlocal fp_aborted
-                                    if self.stopped or not adapter.foreground():
-                                        fp_aborted = True
-                                        return True
-                                    return False
-
-                                perm_got, daily_got = claim_helpers.claim_footprints_current_page(
-                                    self,
-                                    self._collection_vision.badge_template,
-                                    resident_mode=True,
-                                    capture_fn=self.take_picture,
-                                    click_fn=self.page_click,
-                                    scroll_fn=self.page_scroll,
-                                    swipe_fn=self.page_swipe,
-                                    sleep_fn=self.pause,
-                                    now_fn=wall_time.monotonic,
-                                    is_stopped=_fp_stopped,
-                                )
-                                total_fp = perm_got + daily_got
-                                if total_fp > 0:
-                                    fp_acted = True
-                                    fp_stalled_sig = None
-                                    footprints_claims += total_fp
-                                    detail_part = (
-                                        f"（常驻 {perm_got} 项，每日绕圈 {daily_got} 次）"
-                                        if daily_got > 0
-                                        else ""
-                                    )
-                                    self.log(
-                                        f"常驻足迹手册自动领取完成：本次领取 {total_fp} 项{detail_part}（累计 {footprints_claims} 项）。",
-                                        detail=True,
-                                    )
-                                else:
-                                    if not fp_aborted and not _fp_stopped():
-                                        fp_stalled_sig = body_sig
-                    schedule.checked("footprints", wall_time.monotonic(), acted=fp_acted)
-                    if fp_acted:
-                        now_fp = wall_time.monotonic()
-                        for name in due:
-                            if name != "footprints":
-                                schedule.checked(name, now_fp, acted=False)
-                        assist._say(Gap.CLAIM)
-                        continue
-
-                if "encyclopedia" in due and self._collection_vision is not None and claim_helpers is not None:
-                    enc_acted = False
-                    if (
-                        shared_badges is not None
-                        and frame is not None
-                        and adapter.foreground()
-                        and not self.stopped
-                        and self._collection_vision.has_encyclopedia_cue(frame, badges=shared_badges)
-                    ):
-                        hdr_sig = self._collection_vision.header_signature(
-                            frame, (20, 15, 270, 75)
-                        )
-                        body_sig = self._collection_vision.header_signature(
-                            frame, claim_helpers.BADGE_SCAN_ROI
-                        )
-                        is_rejected = (
-                            enc_reject_sig is not None
-                            and not self._collection_vision.sig_changed(enc_reject_sig, hdr_sig)
-                        )
-                        is_stalled = (
-                            enc_stalled_sig is not None
-                            and not self._collection_vision.sig_changed(enc_stalled_sig, body_sig)
-                        )
-                        if not is_rejected and not is_stalled:
-                            in_main = claim_helpers.is_encyclopedia_main_header(self, frame)
-                            in_value_page = (
-                                not in_main
-                                and claim_helpers.is_encyclopedia_value_header(self, frame)
-                            )
-                            in_category = (
-                                not in_main
-                                and not in_value_page
-                                and self.find_text(
-                                    claim_helpers.ENCYCLOPEDIA_CATEGORY_KEYWORDS,
-                                    roi=claim_helpers.ENCYCLOPEDIA_CATEGORY_HEADER_ROI,
-                                    frame=frame,
-                                )
-                                is not None
-                                and (
-                                    claim_helpers.is_encyclopedia_bar_expanded(
-                                        frame, self.capture_horizontal_scale
-                                    )
-                                    or self.find_text(
-                                        "收集度",
-                                        roi=claim_helpers.ENCYCLOPEDIA_CAPSULE_ROI,
-                                        frame=frame,
-                                    )
-                                    is not None
-                                )
-                            )
-                            if not in_main and not in_value_page and not in_category:
-                                enc_reject_sig = hdr_sig
-                            else:
-                                enc_reject_sig = None
-                                enc_aborted = False
-
-                                def _enc_stopped() -> bool:
-                                    nonlocal enc_aborted
-                                    if self.stopped or not adapter.foreground():
-                                        enc_aborted = True
-                                        return True
-                                    return False
-
-                                if in_main:
-                                    got = claim_helpers.claim_encyclopedia_main_page(
-                                        self,
-                                        self._collection_vision.badge_template,
-                                        resident_mode=True,
-                                        capture_fn=self.take_picture,
-                                        click_fn=self.page_click,
-                                        scroll_fn=self.page_scroll,
-                                        swipe_fn=self.page_swipe,
-                                        press_key_fn=self.page_key,
-                                        sleep_fn=self.pause,
-                                        now_fn=wall_time.monotonic,
-                                        is_stopped=_enc_stopped,
-                                    )
-                                elif in_value_page:
-                                    got = claim_helpers.claim_encyclopedia_collection_value_page(
-                                        self,
-                                        self._collection_vision.badge_template,
-                                        return_to_main=False,
-                                        capture_fn=self.take_picture,
-                                        click_fn=self.page_click,
-                                        press_key_fn=self.page_key,
-                                        sleep_fn=self.pause,
-                                        now_fn=wall_time.monotonic,
-                                        is_stopped=_enc_stopped,
-                                    )
-                                else:
-                                    got = claim_helpers.claim_encyclopedia_category_page(
-                                        self,
-                                        self._collection_vision.badge_template,
-                                        return_to_main=False,
-                                        capture_fn=self.take_picture,
-                                        click_fn=self.page_click,
-                                        scroll_fn=self.page_scroll,
-                                        swipe_fn=self.page_swipe,
-                                        press_key_fn=self.page_key,
-                                        sleep_fn=self.pause,
-                                        is_stopped=_enc_stopped,
-                                    )
-                                if got > 0:
-                                    enc_acted = True
-                                    enc_stalled_sig = None
-                                    encyclopedia_claims += got
-                                    self.log(
-                                        f"常驻万象收藏自动领取完成：本次领取 {got} 项收藏奖励（累计 {encyclopedia_claims} 项）。",
-                                        detail=True,
-                                    )
-                                else:
-                                    if not enc_aborted and not _enc_stopped():
-                                        post_frame = self.take_picture()
-                                        enc_stalled_sig = (
-                                            self._collection_vision.header_signature(
-                                                post_frame, claim_helpers.BADGE_SCAN_ROI
-                                            )
-                                            if post_frame is not None
-                                            else body_sig
-                                        )
-                    schedule.checked("encyclopedia", wall_time.monotonic(), acted=enc_acted)
+                assist._show(seen, due)
             return True
 
         try:
@@ -998,14 +535,10 @@ class Exploration(Hands):
                 assist_counts = {
                     "shore_catches": harvest_coord.shore_catches,
                     "insect_catches": harvest_coord.insect_catches,
-                    "cooking_clicks": cooking_clicks,
-                    "crafting_clicks": crafting_clicks,
                     "rhythm_runs": rhythm_runs,
                     "rhythm_rounds": rhythm_rounds,
                     "rhythm_notes": rhythm_notes,
                     "rhythm_failures": rhythm_failures,
-                    "footprints_claims": footprints_claims,
-                    "encyclopedia_claims": encyclopedia_claims,
                     **{name: 0 for kind in KINDS for name in kind.counts},
                 }
                 for help in assist.helps:

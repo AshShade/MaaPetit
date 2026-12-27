@@ -8,6 +8,8 @@ The others are still in ``loop.py``, which asks these in their place between the
 from __future__ import annotations
 
 from maapetit.agent.action.assist.help import Help
+from maapetit.agent.action.assist.kinds.claims import Album, Footprints
+from maapetit.agent.action.assist.kinds.cutscenes import CookingScenes, CraftingScenes
 from maapetit.agent.action.assist.kinds.dialogue import Dialogue
 from maapetit.agent.action.assist.kinds.eating import Eating
 from maapetit.agent.action.assist.kinds.fishing import Fishing
@@ -27,4 +29,8 @@ KINDS: tuple[type[Help], ...] = (
     Jump,
     Tongs,         # one click for each picture: the first of the two that sees its prompt has it (50b1d1a33)
     BugNet,
+    CookingScenes,
+    CraftingScenes,
+    Footprints,
+    Album,
 )

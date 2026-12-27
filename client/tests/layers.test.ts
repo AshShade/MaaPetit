@@ -6,10 +6,10 @@ import { inLayers, LAYERS } from './layers';
 import { report } from './report';
 
 /**
- * Cooking, the handbooks, furniture and outfits, neighbors, starsea, flowers and crops stand in layers. Each uses itself and those below it:
- * `catalog` (what the game has, the same for everybody who plays) <- `records` (what is the player's own, and what is worked out
- * from it) <- `runs` (how a task in the game is run, whichever it is) <- `flows` (one thing somebody wants done with several of
- * these, a file each) <- `components/items` (how a thing is shown) <- `features` (pages). Pages do not use each other, and no layer
+ * The pages stand in layers. Each uses itself and those below it: `catalog` (what the game has, the same for everybody who plays) <-
+ * `records` (what is the player's own, and what is worked out from it) <- `tasks` (what a task of the queue is, which options it has, and
+ * what a run is given of them) <- `runs` (how a task in the game is run, whichever it is) <- `flows` (one thing somebody wants done with
+ * several of these, a file each) <- `components/items` (how a thing is shown) <- `features` (pages). Pages do not use each other, and no layer
  * gets to a higher one by way of a module outside the layers. The general controls (`components/ui`) use none of them: they do not
  * know what is put into them.
  *
@@ -33,7 +33,7 @@ import { report } from './report';
  * has to see.
  *
  * The other folders of the client go one way with them (`ONE_WAY`): what works from what it is handed (`utils`, `types`, `notifications` and
- * the like), and beside it `catalog` and `records` <- `stores` (the settings and the state of the program) <- `services` <- what shows something.
+ * the like), and beside it `catalog`, `records` and `tasks` <- `stores` (the settings and the state of the program) <- `services` <- what shows something.
  *
  * What is wrong inside the layers is refused: which way files use each other, what is saved or sent past its owner, what nobody can
  * open. Outside of them only the one way is. A name, or a word that looks like a second answer, may mean something else, so it is only
@@ -186,7 +186,8 @@ const asksNetwork = (sources: Sources, file: string) => file.startsWith('service
 /** The questions of the guide, in short */
 const WHERE = 'what the game has, the same for everybody, goes to catalog/. A task in the game, and what takes two modules or more and changes what is kept for the '
   + 'player, goes to flows/, however many pages use it. What is the player\'s own, or worked out from it, goes to records/, how a thing is shown to '
-  + 'components/items/, and what is a page\'s own to features/<page>/. How a task is run, whichever it is, goes to runs/, and only what asks the network to services/.';
+  + 'components/items/, and what is a page\'s own to features/<page>/. What a task of the queue is goes to tasks/, how one is run, whichever it is, to runs/, and only what '
+  + 'asks the network to services/.';
 /** What is somebody's own, by the names it has as an argument. With a word behind it it is a key: `wanted` is one of the lists of the aggregator, too. A
  * number of plants belongs to the layout that is handed in */
 const SOMEBODYS = /\b(owned|collected|marked|met|visited|caught|planted(?!\??:\s*number\b)|inventory|stock|wishes|wanted|wants)\??:(?!\s*['"`])/g;
@@ -211,7 +212,7 @@ function misplaced(sources: Sources): string[] {
 }
 
 /** The folders that are one module, beside those in `records/`: `index.ts` is their only opening */
-const ONE_MODULE = ['runs/', 'catalog/flowerLayout/'];
+const ONE_MODULE = ['tasks/', 'runs/', 'catalog/flowerLayout/'];
 /** Who gets into one of them past that. An old name outside the layers, which only passes on what has moved, does not */
 const pastOpening = (sources: Sources): string[] => ONE_MODULE.flatMap((folder) => [...sources]
   .filter(([file, source]) => !file.startsWith(folder) && (inLayers(file) || !movedTo(source)))
@@ -309,7 +310,7 @@ const SHOWS = 'hooks|components|features|windows|modules';
  * wrong folder itself. The other 18 had put something into the wrong folder, or had the store call a service.
  */
 const ONE_WAY: { which: RegExp; past: RegExp; instead: string }[] = [
-  { which: /^(?:utils|types|i18n|themes|assets|catalog|notifications|records)\//, past: new RegExp(`^(?:stores|services|runs|flows|${SHOWS})/`),
+  { which: /^(?:utils|types|i18n|themes|assets|catalog|notifications|records|tasks)\//, past: new RegExp(`^(?:stores|services|runs|flows|${SHOWS})/`),
     instead: 'what stands here works from what it is handed, so that everybody can use it, the store as well. Have it handed in. What has to look for itself goes '
       + 'to services/, or as a React hook to hooks/' },
   { which: /^stores\//, past: new RegExp(`^(?:services|runs|flows|${SHOWS})/`),
@@ -319,13 +320,7 @@ const ONE_WAY: { which: RegExp; past: RegExp; instead: string }[] = [
 ];
 /** What still goes the other way, by file and by what it uses, and what will end it. Only what was there before the rule: a new file has no line here */
 const NOT_YET: Readonly<Record<string, string>> = {
-  'tasks/pretasks.ts -> tasks/optionValues.ts': 'what a task of the queue is gets a place of its own',
-  'tasks/checkboxOptionValidation.ts -> tasks/optionValues.ts': 'the same',
   'utils/fishingSummary.ts -> stores/accountStateStore.ts': 'fishing has not moved yet',
-  'tasks/inputOptionValidation.ts -> tasks/optionValues.ts': 'what a task of the queue is gets a place of its own',
-  'tasks/pipelineOverride.ts -> tasks/optionValues.ts': 'the same',
-  'tasks/spotFishingMigration.ts -> tasks/optionValues.ts': 'the same',
-  'utils/tabExportImport.ts -> tasks/optionValues.ts': 'the same',
 };
 
 /** Who goes the wrong way, by what he uses, loaded at once or later */
@@ -342,7 +337,7 @@ function problem(file: string, target: string): string | null {
   if (other > own) return `${file} uses ${target} of a higher layer`;
   if (own < layerOf('runs/') && target.startsWith('services/')) return `${file} uses ${target}: looking at a record neither runs the program nor asks the network. The flow or the page does that, and hands on what comes of it`;
   if (LAYERS[own] === 'features') return other === own && pageOf(file) !== pageOf(target) ? `${file} uses ${target} of another page` : null;
-  const shared = LAYERS[own] === 'catalog' ? PLAIN : LAYERS[own] === 'runs' ? [] : SHARED;
+  const shared = LAYERS[own] === 'catalog' ? PLAIN : ['tasks', 'runs'].includes(LAYERS[own]) ? [] : SHARED;
   const page = other < 0 && target.startsWith('components/') && !shared.some((place) => target.startsWith(place));
   return page ? `${file} uses the page component ${target}` : null;
 }
@@ -428,13 +423,15 @@ function heavyAtTheStart(sources: Sources): string[] {
   const atOnce = (source: string) => atRunTime(source).replace(/\bimport\s*\([^)]*\)/g, '');
   const workspace = [...loadedBy(sources, ['App.tsx'].filter((file) => sources.has(file)), undefined, atOnce).keys()];
   const facts = factsOf(sources);
+  /** The store, and with it what a task of the queue is, the workspace has in any case: they are no reason against whoever uses them as well */
+  const besides = (file: string) => !/^(?:stores|tasks)\//.test(file);
   const large = workspace.flatMap((file) => importsOf(file, atOnce(sources.get(file)!)).flatMap((module) => {
     const target = fileOf(sources, module);
     return target && LARGE.includes(target) ? [`${file} uses ${target}: the workspace loads that before any page is opened, and it is large. Load it when there is something to show or to say (\`await import()\`)`] : [];
   }));
   return large.concat(workspace.filter((file) => !inLayers(file)).flatMap((file) => [...new Set(importsOf(file, atOnce(sources.get(file)!)))].flatMap((module) => {
     const target = fileOf(sources, module);
-    const loaded = target && inLayers(target) ? [...loadedBy(sources, [target], undefined, atOnce).keys()].map(recordOf) : [];
+    const loaded = target && inLayers(target) ? [...loadedBy(sources, [target], besides, atOnce).keys()].map(recordOf) : [];
     const answers = [...new Set(loaded)].filter((name) => name !== undefined && !facts.has(name));
     return answers.length > 1 ? [`${file} uses ${target}: the workspace loads that before any page is opened, and with it records/${answers.join(', records/')}. Put what is needed `
       + 'there into a small module below, as records/cookingOption is below records/cookingPlan, or load it when it is needed (`import()`)'] : [];
@@ -823,6 +820,11 @@ describe('client layers', () => {
     // The small one, one that only says what is recorded, a type, and what comes with the page that needs it
     expect(made("import { cookingOptionKind } from '@/records/cookingOption';\nimport { marked } from '@/records/marks/store';")).toEqual([]);
     expect(made("import type { AutoCookPlan } from '@/records/cookingPlan';\nconst Editor = lazy(() => import('@/records/cookingPlan'));")).toEqual([]);
+    // What the store brings along is there already, whoever asks it
+    expect(made("import { useBirthdays } from '@/flows/birthdays';", {
+      'flows/birthdays.ts': "import { useAppStore } from '@/stores/appStore';\nimport { useBirthdayDays } from '@/records/birthdays/store';", 'records/birthdays/store.ts': '',
+      'stores/appStore.ts': "import { appliesHere } from '@/tasks';", 'tasks/index.ts': "import { cookingOptionKind } from '@/records/cookingOption';",
+    })).toEqual([]);
     // A reminder that says a name when it goes off, which most players never set: at once every player waits for it, by itself nobody does
     const reminding = (source: string) => made("import { useBirthdays } from '@/flows/birthdays';", { 'flows/birthdays.ts': source, 'catalog/itemNames.ts': '' });
     expect(reminding("import { gameItemName } from '@/catalog/itemNames';\nconst say = (gift) => gameItemName(gift, language);")).toEqual([expect.stringMatching(/^flows\/birthdays\.ts uses catalog\/itemNames\.ts: .* before any page is opened/)]);
@@ -840,12 +842,14 @@ describe('client layers', () => {
   it('ask a folder that is one module by its one opening', () => {
     refuse(pastOpening(client));
     for (const folder of ONE_MODULE) expect(client.has(`${folder}index.ts`), folder).toBe(true);
-    const past = (file: string, source: string) => pastOpening(new Map([['runs/index.ts', "export { createScanRun } from './scanRun';"], ['runs/scanRun.ts', ''], [file, source]]));
+    const past = (file: string, source: string) => pastOpening(new Map([['runs/index.ts', "export { createScanRun } from './scanRun';"], ['runs/scanRun.ts', ''], ['tasks/index.ts', ''], ['tasks/scope.ts', ''], [file, source]]));
     expect(past('flows/crops.ts', "import { createScanRun } from '@/runs';")).toEqual([]);
     expect(past('flows/crops.ts', "import { createScanRun } from '@/runs/scanRun';")).toEqual(['flows/crops.ts uses runs/scanRun.ts: ask runs/ for it, by its index.ts']);
     // Those of others who import it by its old name are not told to change that; whoever works in the layers goes the way of the others there
     const passedOn = "/** Moved */\nexport { createScanRun } from '@/runs/scanRun';";
     expect([past('services/scanRun.ts', passedOn), past('flows/scanRun.ts', passedOn)].map(({ length }) => length)).toEqual([0, 1]);
+    expect(past('stores/app/flows.ts', "import { isTaskCompatible } from '@/tasks/scope';")).toEqual(['stores/app/flows.ts uses tasks/scope.ts: ask tasks/ for it, by its index.ts']);
+    expect(past('stores/app/flows.ts', "import { isTaskCompatible } from '@/tasks';")).toEqual([]);
     // What one of the searches finds is not the answer yet: the others may have a better one, so two pages would show two layouts for the same flowers
     const plant = (source: string) => pastOpening(new Map([['catalog/flowerLayout/index.ts', "export { solveFlowerPlan } from './flowerSolver';"],
       ['catalog/flowerLayout/flowerFromScratch.ts', ''], ['features/flowers/Bed.tsx', source]]));
@@ -910,6 +914,12 @@ describe('client layers', () => {
     expect(problem('runs/a.ts', 'records/b')).toBeNull();
     expect(problem('runs/a.ts', 'services/maaService')).toBeNull();
     expect(problem('runs/a.ts', 'services/callbackCache')).toBeNull();
+    expect(problem('runs/a.ts', 'components/ui/Modal')).toBeTruthy();
+    expect(problem('runs/a.ts', 'tasks/index')).toBeNull();
+    expect(problem('records/a.ts', 'tasks/index')).toBeTruthy();
+    expect(problem('tasks/a.ts', 'runs/index')).toBeTruthy();
+    expect(problem('tasks/a.ts', 'components/ui/Modal')).toBeTruthy();
+    expect(problem('tasks/a.ts', 'records/cookingOption/index')).toBeNull();
     expect(problem('flows/a.ts', 'components/items/B')).toBeTruthy();
     expect(problem('flows/a.ts', 'components/TaskList')).toBeTruthy();
     expect(problem('flows/a.ts', 'runs/index')).toBeNull();

@@ -14,7 +14,8 @@ import { isMxuSpecialTask, getMxuSpecialTask } from './specialTasks';
 import { resolveCompatTaskDef } from './pretasks';
 import { loggers } from '@/utils/logger';
 import { findSwitchCase } from './optionHelpers';
-import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from './optionValues';
+import { createDefaultOptionValue, sanitizeOptionValue } from './optionValues';
+import { isScopeCompatible } from './scope';
 
 /**
  * 检查选项是否与当前控制器/资源不兼容

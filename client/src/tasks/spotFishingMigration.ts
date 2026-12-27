@@ -1,17 +1,11 @@
-import {
-  getCurrentControllerAndResource,
-  isBackgroundModeEnabled,
-  isTaskBackgroundAllowed,
-  isTaskCompatible,
-} from './optionValues';
-import type { AppState } from '@/stores/types';
+import { isBackgroundModeEnabled, isTaskBackgroundAllowed } from './backgroundMode';
+import { isTaskCompatible } from './scope';
 import type { SavedInstance } from '@/types/config';
 import type { OptionValue, ProjectInterface } from '@/types/interface';
 import { isPretaskName } from './pretasks';
 import { isMxuSpecialTask } from './specialTasks';
 import { isTaskAvailable } from './developerTasks';
 import { isStartGameTaskName } from './startGameTask';
-import type { TabExportPayload } from '@/utils/tabExportImport';
 
 type Flow = Omit<SavedInstance, 'id' | 'name'>;
 type Context = {
@@ -67,24 +61,5 @@ export function migrateSpotFlow<T extends Flow>(flow: T, context: Context): T {
     preActions: flow.preActions?.map((action) => ({ ...action, enabled: false })),
     preAction: flow.preAction && { ...flow.preAction, enabled: false },
     schedulePolicies: flow.schedulePolicies?.map((policy) => ({ ...policy, enabled: false })),
-  };
-}
-
-/** Shared tabs omit schedules; importing into an existing tab must protect its local schedule too. */
-export function migrateSharedTab(payload: TabExportPayload, state: AppState, instanceId?: string) {
-  const target = state.instances.find((item) => item.id === instanceId);
-  const current = instanceId ? getCurrentControllerAndResource(state, instanceId) : undefined;
-  const flow = {
-    tasks: payload.selectedTasks,
-    controllerName: payload.controllerName ?? current?.controllerName,
-    resourceName: payload.resourceName ?? current?.resourceName,
-    preActions: payload.preActions,
-    schedulePolicies: target?.schedulePolicies,
-  };
-  const result = migrateSpotFlow(flow, state);
-  return {
-    migrated: result !== flow,
-    payload: { ...payload, selectedTasks: result.tasks, preActions: result.preActions },
-    schedulePolicies: result.schedulePolicies,
   };
 }

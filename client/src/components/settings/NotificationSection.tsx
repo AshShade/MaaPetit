@@ -18,7 +18,7 @@ import clsx from 'clsx';
 
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { generateId } from '@/tasks';
+import { generateId } from '@/utils/generateId';
 import type { ExternalNotificationConfig } from '@/types/config';
 import { duplicateChannelIds, inspectChannel } from '@/notifications/channel';
 import { availableChannels, channelLabels } from './notification/channelLabels';

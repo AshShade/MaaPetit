@@ -30,7 +30,6 @@ import {
   pretaskItemId,
   buildPretaskDef,
   isStartGameTaskName,
-  generateId,
   isBackgroundModeEnabled,
   isControllerAllowed,
   isResourceAllowed,
@@ -38,6 +37,7 @@ import {
 } from '@/tasks';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
 import { useResolvedContent } from '@/services/contentResolver';
+import { generateId } from '@/utils/generateId';
 import { loggers } from '@/utils/logger';
 import { getInterfaceLangKey } from '@/i18n';
 import {

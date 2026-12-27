@@ -10,7 +10,6 @@ import {
   normalizeLegacyTaskName,
   START_GAME_TASK_NAME,
   createDefaultOptionValue,
-  generateId,
   initializeAllOptionValues,
 } from '@/tasks';
 import { getInterfaceLangKey } from '@/i18n';
@@ -32,6 +31,7 @@ import {
 import { serverForSource } from '@/catalog/aggregatorSource';
 import type { Instance, OptionValue, SelectedTask } from '@/types/interface';
 import { loadExternalNotificationSettings } from '@/utils/notificationConfig';
+import { generateId } from '@/utils/generateId';
 import { loggers } from '@/utils/logger';
 import { normalizeExplorationSettings } from '@/types/exploration';
 import { clampBackgroundBlur } from '@/utils/wallpaper';

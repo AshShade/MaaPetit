@@ -1,10 +1,12 @@
 import { DEFAULT_MAX_LOGS_PER_INSTANCE } from '@/types/config';
 import type { SelectedTask } from '@/types/interface';
 import type { ConnectionStatus, TaskStatus } from '@/types/maa';
-import { resolveCompatTaskDef, generateId, isControllerAllowed, isResourceAllowed, mapInstance, cacheTaskEnabledForController } from '@/tasks';
+import { resolveCompatTaskDef, isControllerAllowed, isResourceAllowed, cacheTaskEnabledForController } from '@/tasks';
+import { generateId } from '@/utils/generateId';
 import { clearLogsOnBackend, logToStdout, pushLogToBackend } from '@/utils/logStdout';
 import { persistRuntimeLogs } from '@/utils/runtimeLogPersistence';
 import type { AppState, LogEntry, TaskRunStatus } from '../types';
+import { mapInstance } from './mapInstances';
 import type { AppStore } from './storeTypes';
 
 function isTaskControllerCompatible(

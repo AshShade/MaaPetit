@@ -1,5 +1,5 @@
 import { FloatingScroll } from '@/components/ui/FloatingScroll';
-import { migrateSharedTab, isTaskAvailable, isPretaskName } from '@/tasks';
+import { isTaskAvailable, isPretaskName } from '@/tasks';
 import { useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -47,6 +47,7 @@ import {
   importTabConfigFromFile,
   getImportErrorType,
   materializeImportedTabTasks,
+  migrateSharedTab,
 } from '@/utils/tabExportImport';
 import {
   hasLegacyUnidentifiedLockedPreAction,

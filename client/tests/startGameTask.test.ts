@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { ProjectInterface } from '@/types/interface';
-import { isTaskBackgroundAllowed } from '@/tasks/optionValues';
+import { isTaskBackgroundAllowed } from '@/tasks/backgroundMode';
 import { canEditTaskOptions } from '@/components/TaskItem';
 import { generateTaskPipelineOverride } from '@/tasks/pipelineOverride';
 import { migrateSpotFlow } from '@/tasks/spotFishingMigration';

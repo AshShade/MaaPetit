@@ -15,7 +15,7 @@ import { normalizeExplorationSettings } from '@/types/exploration';
 import { clampBackgroundBlur, DEFAULT_BACKGROUND_BLUR } from '@/utils/wallpaper';
 import { patchWebUIAppearance, patchWebUILayout } from '@/stores/appearanceStorage';
 import { isTauri } from '@/utils/paths';
-import { moveItem } from '@/tasks';
+import { moveItem } from '@/utils/lists';
 import { isTelemetryBlockedByBuild, setTelemetryEnabled } from '../telemetrySwitch';
 import { persistRuntimeLogs } from '@/utils/runtimeLogPersistence';
 import { DEFAULT_LOG_RETENTION_DAYS, VALID_LOG_RETENTION_DAYS } from '@/utils/storagePolicy';

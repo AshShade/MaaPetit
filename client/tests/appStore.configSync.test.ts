@@ -1,4 +1,5 @@
-import { migrateSharedTab, migrateSpotFlow } from '@/tasks/spotFishingMigration';
+import { migrateSpotFlow } from '@/tasks/spotFishingMigration';
+import { migrateSharedTab } from '@/utils/tabExportImport';
 import { computeNextScheduleLabel } from '@/components/toolbar/schedule';
 import { filterTasksForRun } from '@/tasks/taskRunFilter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

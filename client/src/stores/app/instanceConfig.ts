@@ -7,7 +7,8 @@ import {
 } from '@/utils/lockedSecrets';
 import type { LegacyActionConfig } from '@/types/config';
 import type { ActionConfig, OptionValue, ProjectInterface, SchedulePolicy } from '@/types/interface';
-import { decryptPasswordOptionValues, generateId, sanitizeOptionValues } from '@/tasks';
+import { decryptPasswordOptionValues, sanitizeOptionValues } from '@/tasks';
+import { generateId } from '@/utils/generateId';
 import { loggers } from '@/utils/logger';
 
 function isScheduleTime(value: unknown): value is string {

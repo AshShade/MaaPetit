@@ -24,11 +24,6 @@ export default defineConfig({
         find: /^@\/stores\/appearanceStorage$/,
         replacement: fromRoot('./tests/stubs/appearanceStorage.ts'),
       },
-      { find: /^@\/tasks\/pretasks$/, replacement: fromRoot('./tests/stubs/pretasks.ts') },
-      {
-        find: /^@\/tasks\/developerTasks$/,
-        replacement: fromRoot('./tests/stubs/developerTasks.ts'),
-      },
       { find: /^@\/utils\/logStdout$/, replacement: fromRoot('./tests/stubs/logStdout.ts') },
       { find: /^@resource-data\//, replacement: fromRoot('../resource/data/') },
       { find: /^@\//, replacement: fromRoot('./src/') },

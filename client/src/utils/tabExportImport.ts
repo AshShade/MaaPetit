@@ -10,14 +10,17 @@ import {
   findMxuOptionByKey,
   getAllMxuSpecialTasks,
   getAllMxuSpecialTasksOptions,
-  generateId,
   initializeAllOptionValues,
   sanitizeOptionValues,
   decryptPasswordOptionValues,
   migrateAutoCookTask,
   normalizeLegacyTaskName,
   cacheTaskEnabledForController,
+  getCurrentControllerAndResource,
+  migrateSpotFlow,
 } from '@/tasks';
+import type { AppState } from '@/stores/types';
+import { generateId } from '@/utils/generateId';
 import { loggers } from '@/utils/logger';
 import { isTauri } from '@/utils/paths';
 import { toast } from 'sonner';
@@ -598,4 +601,23 @@ export function exportFileWithToast(
     },
     () => toast.error(messages.failed),
   );
+}
+
+/** Shared tabs omit schedules; importing into an existing tab must protect its local schedule too. */
+export function migrateSharedTab(payload: TabExportPayload, state: AppState, instanceId?: string) {
+  const target = state.instances.find((item) => item.id === instanceId);
+  const current = instanceId ? getCurrentControllerAndResource(state, instanceId) : undefined;
+  const flow = {
+    tasks: payload.selectedTasks,
+    controllerName: payload.controllerName ?? current?.controllerName,
+    resourceName: payload.resourceName ?? current?.resourceName,
+    preActions: payload.preActions,
+    schedulePolicies: target?.schedulePolicies,
+  };
+  const result = migrateSpotFlow(flow, state);
+  return {
+    migrated: result !== flow,
+    payload: { ...payload, selectedTasks: result.tasks, preActions: result.preActions },
+    schedulePolicies: result.schedulePolicies,
+  };
 }

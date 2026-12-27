@@ -1,7 +1,7 @@
 import { useTabEntry } from '@/components/ui/useTabEntry';
 import { ResizeHandle } from '@/components/ui/ResizeHandle';
 import { PageFrame, PageHeader, PageToolbar } from '@/components/ui/PageFrame';
-import { migrateSharedTab, isBackgroundModeEnabled, isTaskBackgroundAllowed, isTaskCompatible, isTaskAvailable } from '@/tasks';
+import { isBackgroundModeEnabled, isTaskBackgroundAllowed, isTaskCompatible, isTaskAvailable } from '@/tasks';
 import {
   lazy,
   Suspense,
@@ -58,6 +58,7 @@ import {
   importTabConfigFromClipboard,
   importTabConfigFromFile,
   materializeImportedTabTasks,
+  migrateSharedTab,
 } from '@/utils/tabExportImport';
 import type { PresetItem } from '@/types/interface';
 import { useIsMobile } from '@/hooks/useIsMobile';

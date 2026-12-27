@@ -16,7 +16,8 @@ import type {
 } from '@/types/interface';
 import { normalizePretaskConfigs } from '@/types/interface';
 import { findSwitchCase } from './optionHelpers';
-import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from './optionValues';
+import { createDefaultOptionValue, sanitizeOptionValue } from './optionValues';
+import { isScopeCompatible } from './scope';
 import { loggers } from '@/utils/logger';
 
 /** pretask 伪任务在流程中的入口节点名（pretask 不进 Tasker，仅作占位） */

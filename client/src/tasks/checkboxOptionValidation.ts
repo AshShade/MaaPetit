@@ -1,4 +1,5 @@
-import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from './optionValues';
+import { createDefaultOptionValue, sanitizeOptionValue } from './optionValues';
+import { isScopeCompatible } from './scope';
 import type {
   CheckboxOption,
   OptionDefinition,

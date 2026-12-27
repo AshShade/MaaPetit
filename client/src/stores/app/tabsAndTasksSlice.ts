@@ -17,7 +17,6 @@ import {
   resolveCompatTaskDef,
   normalizeLegacyTaskName,
   convertPresetOptionValue,
-  generateId,
   getCurrentControllerAndResource,
   initializeAllOptionValues,
   initializeNestedOptionsForChange,
@@ -25,11 +24,6 @@ import {
   isControllerAllowed,
   isTaskBackgroundAllowed,
   isTaskCompatible,
-  mapById,
-  mapInstance,
-  mapInstanceTasks,
-  mapTask,
-  moveItem,
   cacheTaskEnabledForController,
 } from '@/tasks';
 import type { RecentlyClosedInstance } from '@/types/config';
@@ -40,6 +34,8 @@ import type {
   OptionValue,
   SelectedTask,
 } from '@/types/interface';
+import { generateId } from '@/utils/generateId';
+import { mapById, moveItem } from '@/utils/lists';
 import { loggers } from '@/utils/logger';
 import { patchWebUILayout } from '@/stores/appearanceStorage';
 import { isTauri } from '@/utils/paths';
@@ -50,6 +46,7 @@ import {
   restoreOptionValuesFromConfig,
   normalizeSchedulePolicies,
 } from './instanceConfig';
+import { mapInstance, mapInstanceTasks, mapTask } from './mapInstances';
 
 function updateSelectedName(
   selectedNames: Record<string, string>,

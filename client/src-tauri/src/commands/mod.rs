@@ -84,6 +84,8 @@ pub(super) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         core_bridge::list_routes,
         core_bridge::save_user_route,
         core_bridge::delete_user_route,
+        // 两边都能问的，按地址问
+        core_bridge::api,
         // Maa 核心命令
         core_bridge::qq_stats_reply,
         core_bridge::qq_start_result,

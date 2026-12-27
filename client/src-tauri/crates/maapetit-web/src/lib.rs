@@ -690,27 +690,29 @@ async fn enforce_api_origin(
 }
 
 /// Each route table generates its router and the anonymous-request test cases together.
+///
+/// `for Host`: what a page may ask for wherever it is open, in the desktop app too (`inside`). Its handlers get what both have. They
+/// are not told which window asks, and they answer in JSON or with nothing.
+/// `for WebState`: what only a browser asks for. A handler that needs its pairing, or anything else of the web service, compiles
+/// nowhere else.
+/// What nobody may do from another computer is named in `session::require` besides.
 macro_rules! protected_routes {
-    ($visibility:vis fn $name:ident; $($method:ident $path:literal => $handler:path),+ $(,)?) => {
-        $visibility fn $name()->Router<WebState>{
+    ($visibility:vis fn $name:ident, $endpoints:ident for $state:ty; $($method:ident $path:literal => $handler:path),+ $(,)?) => {
+        $visibility fn $name()->Router<$state>{
             Router::new()$(.route($path,axum::routing::$method($handler)))+
         }
         #[cfg(test)]
-        $visibility const ENDPOINTS:&[(&str,&str)]=&[$((stringify!($method),$path)),+];
+        $visibility const $endpoints:&[(&str,&str)]=&[$((stringify!($method),$path)),+];
     };
 }
+mod inside;
 mod maa;
+pub use inside::{Host, Inside};
 protected_routes! {
-    fn business_routes;
-    post "/aggregator/prepare" => aggregator::aggregator_prepare,
-    post "/aggregator/fetch" => aggregator::aggregator_fetch,
-    get "/aggregator/icon" => aggregator::aggregator_icon,
-    post "/aggregator/mutate" => aggregator::aggregator_mutate,
+    fn business_routes, ENDPOINTS for Host;
     get "/aggregator/status" => aggregator::aggregator_status,
     post "/aggregator/cache/clear" => aggregator::aggregator_clear,
-    post "/preflight" => project::preflight,
     get "/runs" => project::history,
-    get "/interface" => project::get_interface,
     get "/account-state" => account::get_account_state,
     get "/scan-report" => account::read_scan_report,
     get "/album-sync" => account::read_album_sync,
@@ -731,44 +733,54 @@ protected_routes! {
     get "/harvest-stats" => account::get_harvest_stats,
     post "/harvest-stats/clear" => account::clear_harvest_stats,
     post "/stats-accounts/delete" => account::delete_stats_account,
+    post "/notifications/qq/botkey/poll" => notifications::botkey_poll,
+    post "/notifications/qq/botkey/cancel" => notifications::botkey_cancel,
+    get "/diagnostics/integrity" => diagnostics::integrity,
+    post "/diagnostics/integrity/recheck" => diagnostics::recheck_integrity,
+    get "/credentials" => credentials::status,
+    get "/config/backups" => project::backups,
+    post "/config/backups" => project::backup,
+    post "/config/export" => project::export,
+    get "/system/locked" => diagnostics::locked,
+    get "/system/directml-adapters" => diagnostics::directml_adapters,
+    post "/system/inference-benchmark" => diagnostics::inference_benchmark,
+    get "/music/bugu-tunes/songs" => music_library::get_bugu_tunes_songs,
+    post "/maa/save-draw" => diagnostics::draw,
+    get "/logs" => logs::get_all_logs,
+    get "/feedback-nodes" => logs::feedback_nodes,
+    get "/system/is-elevated" => handle_is_elevated,
+}
+// A browser alone asks for these. They belong to its pairing, or the desktop does the same by a command of its own.
+protected_routes! {
+    fn browser_routes, BROWSER_ENDPOINTS for WebState;
+    post "/aggregator/prepare" => aggregator::aggregator_prepare,
+    post "/aggregator/fetch" => aggregator::aggregator_fetch,
+    get "/aggregator/icon" => aggregator::aggregator_icon,
+    post "/aggregator/mutate" => aggregator::aggregator_mutate,
+    post "/preflight" => project::preflight,
+    get "/interface" => project::get_interface,
     get "/notifications/history" => notifications::history,
     post "/notifications/test" => notifications::test,
     post "/notifications/qq/start" => notifications::start,
     post "/notifications/qq/poll" => notifications::poll,
     post "/notifications/qq/botkey/start" => notifications::botkey_start,
-    post "/notifications/qq/botkey/poll" => notifications::botkey_poll,
-    post "/notifications/qq/botkey/cancel" => notifications::botkey_cancel,
     post "/storage/usage" => diagnostics::usage,
     post "/storage/cleanup" => diagnostics::cleanup,
     post "/storage/logs" => diagnostics::logs,
-    get "/diagnostics/integrity" => diagnostics::integrity,
-    post "/diagnostics/integrity/recheck" => diagnostics::recheck_integrity,
     get "/updates" => updates::check,
     post "/updates/proxy" => updates::proxy,
     post "/updates/install" => updates::install,
-    get "/credentials" => credentials::status,
     post "/credentials/set" => credentials::set,
     post "/credentials/remove" => credentials::remove,
-    get "/config/backups" => project::backups,
-    post "/config/backups" => project::backup,
-    post "/config/export" => project::export,
     get "/config" => project::get_config,
     put "/config" => project::put_config,
     post "/config" => project::put_config,
     post "/background-image" => assets::upload,
     get "/background-image" => assets::get_background_image,
     get "/ws" => socket::ws_upgrade,
-    get "/system/locked" => diagnostics::locked,
-    get "/system/directml-adapters" => diagnostics::directml_adapters,
-    post "/system/inference-benchmark" => diagnostics::inference_benchmark,
-    post "/maa/save-draw" => diagnostics::draw,
-    get "/logs" => logs::get_all_logs,
-    get "/feedback-nodes" => logs::feedback_nodes,
     post "/logs/:id" => logs::push_log,
     delete "/logs/:id" => logs::clear_instance_logs,
     get "/heartbeat" => session::browser_heartbeat,
-    get "/music/bugu-tunes/songs" => music_library::get_bugu_tunes_songs,
-    get "/system/is-elevated" => handle_is_elevated,
     get "/assets/project" => assets::project_asset,
     get "/sessions" => session::list,
     post "/sessions/revoke" => session::revoke,
@@ -798,8 +810,9 @@ async fn normalize_host(mut request: Request, next: Next) -> axum::response::Res
 fn router(state: WebState) -> Router {
     let actual_port = state.actual_port;
     let allow_lan_access = state.allow_lan_access;
-    let api_routes = business_routes()
-        .merge(maa::routes())
+    let api_routes = inside::for_both(state.host())
+        .merge(browser_routes())
+        .merge(maa::browser_routes())
         .fallback(|| async { StatusCode::NOT_FOUND })
         .layer(middleware::from_fn_with_state(
             state.clone(),

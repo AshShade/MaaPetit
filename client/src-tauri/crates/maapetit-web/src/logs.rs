@@ -9,7 +9,7 @@ pub(super) async fn feedback_nodes(
 }
 
 /// GET /api/logs — 获取所有实例的运行日志
-pub(super) async fn get_all_logs(State(state): State<WebState>) -> impl IntoResponse {
+pub(super) async fn get_all_logs(State(state): State<Host>) -> impl IntoResponse {
     match state.maa_state.log_buffer.lock() {
         Ok(buffer) => Json(buffer.get_all().clone()).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),

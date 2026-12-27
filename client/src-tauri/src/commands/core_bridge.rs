@@ -28,6 +28,31 @@ use maapetit_notification::{
 use maapetit_telemetry::{ControllerInfo, TelemetryInitConfig};
 use maapetit_update::{ChangesJson, DownloadResult, GitHubFetchError, GitHubRelease};
 
+/// The one window that shows a page from the internet (`capabilities/pearpal-login.json`).
+const LOGIN_WINDOW: &str = "pearpal-login";
+
+fn require_page_of_ours(window: &str) -> Result<(), String> {
+    if window == LOGIN_WINDOW {
+        return Err("The login window may not ask for anything".into());
+    }
+    Ok(())
+}
+
+/// What a browser may ask for as well: a page of ours asks at the same address (`maapetit_web::Inside`). No other page gets here,
+/// for Tauri lets none from the internet call a command (`tests/login_window.rs`), and it is Tauri that says which window this one
+/// is in. Should a capability allow the login window too much one day, it is refused here all the same.
+#[tauri::command]
+pub async fn api(
+    window: tauri::WebviewWindow,
+    inside: State<'_, maapetit_web::Inside>,
+    method: String,
+    address: String,
+    body: Option<Value>,
+) -> Result<tauri::ipc::Response, String> {
+    require_page_of_ours(window.label())?;
+    inside.ask(window.label(), &method, &address, body).await.map(tauri::ipc::Response::new)
+}
+
 // ============================================================================
 // Aggregator
 // ============================================================================
@@ -905,7 +930,7 @@ pub async fn cleanup_cache_artifacts(
     pending_update_path: Option<String>,
     force_manual: Option<bool>,
 ) -> Result<CacheCleanupResult, String> {
-    let pearpal_window_open = app.get_webview_window("pearpal-login").is_some();
+    let pearpal_window_open = app.get_webview_window(LOGIN_WINDOW).is_some();
     runtime::cleanup_cache_artifacts(pending_update_path, force_manual, pearpal_window_open).await
 }
 
@@ -1649,5 +1674,18 @@ pub async fn submit_subscription_notification(
 pub fn cancel_subscription_notification(window: tauri::WebviewWindow, token: String) {
     if window.label() == "main" {
         maapetit_app::cancel_subscription_notification(&token);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_login_window_asks_for_nothing() {
+        let capability: Value = serde_json::from_str(include_str!("../../capabilities/pearpal-login.json")).unwrap();
+        assert_eq!(capability["windows"], serde_json::json!([LOGIN_WINDOW]));
+        assert!(require_page_of_ours(LOGIN_WINDOW).is_err());
+        assert!(require_page_of_ours("main").is_ok());
     }
 }

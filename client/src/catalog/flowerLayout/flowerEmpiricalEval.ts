@@ -4,16 +4,60 @@
  * 供单配方求解器、多配方求解器、模拟退火与精确分支定界搜索共用，
  * 零循环依赖地承载八方向配对、四向优先 / 斜角兜底出苗与单株日锁定容量近似。
  */
+import { PAIR_DIRS, resolveSpawnMask } from '@/catalog/flowerGarden';
+import {
+  getFamilyRecipes, trialRecipe, type FlowerColorId, type FlowerFamilyId,
+} from '@/catalog/flowerHybrid';
+import { DEFAULT_BREEDING_MODEL, EMPIRICAL_NEW_COLOR_SHARE, type BreedingModel } from '@/catalog/flowerYield';
+import { type SolveMultiRecipeParams, type SolveObjective } from './flowerRequest';
 
-import { EMPIRICAL_NEW_COLOR_SHARE, type BreedingModel } from '@/catalog/flowerYield';
-import type { SolveObjective } from '@/catalog/flowerHybrid';
-
-export const SPAWN_DIRS = [[-1, 0], [0, -1], [0, 1], [1, 0]] as const;
-export const DIAG_SPAWN_DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const;
-/** 八方向配对偏移：低 4 位为正交方向，高 4 位为斜角方向。 */
-export const PAIR_DIRS = [...SPAWN_DIRS, ...DIAG_SPAWN_DIRS] as const;
-export const NEIGHBOR_DR8 = new Int8Array(PAIR_DIRS.map(([dr]) => dr));
-export const NEIGHBOR_DC8 = new Int8Array(PAIR_DIRS.map(([, dc]) => dc));
+export function createFastMultiEvalContext(
+  rows: number,
+  cols: number,
+  openGrass: boolean,
+  family: FlowerFamilyId,
+  parentColors: ReadonlyArray<FlowerColorId>,
+  targetColorSet: ReadonlySet<FlowerColorId>,
+  effectiveRate: number,
+  targetRanks: SolveMultiRecipeParams['targetRanks'],
+  trialRoute?: string,
+  breedingModel: BreedingModel = DEFAULT_BREEDING_MODEL,
+): FastMultiEvalContext {
+  const numColors = parentColors.length;
+  const stride = numColors + 1;
+  const pairRel = new Int8Array(stride * stride);
+  const pairRanks = new Uint8Array(pairRel.length);
+  const pairTargets = new Int8Array(pairRel.length).fill(-1);
+  const targets = [...targetColorSet];
+  const levels = [...new Set(targets.map((c) => targetRanks?.[c] ?? 0))].sort((a, b) => a - b);
+  const trial = trialRecipe(trialRoute);
+  const famRecipes = getFamilyRecipes(family);
+  if (trial?.family === family) famRecipes.unshift(trial);
+  for (let i = 0; i < numColors; i++) {
+    for (let j = i; j < numColors; j++) {
+      const c1 = parentColors[i];
+      const c2 = parentColors[j];
+      const ab = (i + 1) * stride + j + 1;
+      const ba = (j + 1) * stride + i + 1;
+      for (const r of famRecipes) {
+        if ((r.parentA === c1 && r.parentB === c2) || (r.parentA === c2 && r.parentB === c1)) {
+          if (targetColorSet.has(r.result)) {
+            pairRel[ab] = pairRel[ba] = 1;
+            pairRanks[ab] = pairRanks[ba] = levels.indexOf(targetRanks?.[r.result] ?? 0);
+            pairTargets[ab] = pairTargets[ba] = targets.indexOf(r.result);
+            break;
+          }
+          pairRel[ab] = pairRel[ba] = 2;
+          if (r === trial) break;
+        }
+      }
+    }
+  }
+  return createScoringContext(
+    rows, cols, openGrass, effectiveRate, stride, pairRel, targets.length,
+    pairTargets, levels.length, pairRanks, breedingModel,
+  );
+}
 
 export const EXPANDED_SEARCH_SIDE = 48;
 
@@ -72,33 +116,23 @@ export function isBetterScore(
   return false;
 }
 
-// PAIR_DIRS 的低四位为正交方向，高四位为斜角。快速评估在扫描配对时同时收集空位。
-export function preferredSpawnMask(empty: number): number {
-  return (empty & 15) || empty;
-}
-
-export function resolveSpawnMask(
-  r: number,
-  c: number,
-  isEmpty: (r: number, c: number) => boolean,
-): number {
-  let mask = 0;
-  for (let di = 0; di < PAIR_DIRS.length; di++) {
-    if (isEmpty(r + NEIGHBOR_DR8[di], c + NEIGHBOR_DC8[di])) mask |= 1 << di;
-  }
-  return preferredSpawnMask(mask);
-}
-
 export const SPAWN_COUNT = new Uint8Array(256);
+
 for (let mask = 1; mask < 256; mask++) SPAWN_COUNT[mask] = SPAWN_COUNT[mask >> 1] + (mask & 1);
 
 const INV_DEG = Float64Array.from({ length: 9 }, (_, d) => (d > 0 ? 1 / d : 0));
+
 const INV_SPAWN = Float64Array.from({ length: 9 }, (_, d) => (d > 0 ? 1 / d : 0));
-// 预计算 M3 双向未受阻邻边权重 1 / (degU + 1 + 0.12 * min(degU - 1, degV - 1))，消除热循环除法。
+
+/** M3 双向未受阻邻边权重 1 / (degU + 1 + M3_CROWDING * min(degU - 1, degV - 1)) 里的近似系数，找阵型时的快速评分用它，准确的概率在 `flowerYield.ts` */
+const M3_CROWDING = 0.12;
+
+// 预先算好这个权重，消除热循环除法。
 const M3_W_DIR = new Float64Array(81);
+
 for (let du = 1; du <= 8; du++) {
   for (let dv = 1; dv <= 8; dv++) {
-    M3_W_DIR[du * 9 + dv] = 1 / (du + 1 + 0.12 * Math.min(du - 1, dv - 1));
+    M3_W_DIR[du * 9 + dv] = 1 / (du + 1 + M3_CROWDING * Math.min(du - 1, dv - 1));
   }
 }
 
@@ -113,7 +147,7 @@ export function createScoringContext(
   pairTargets: Int8Array,
   rankCount: number,
   pairRanks: Uint8Array,
-  breedingModel: BreedingModel = 'm3',
+  breedingModel: BreedingModel = DEFAULT_BREEDING_MODEL,
 ) {
   const padCols = cols + 2;
   const paddedSize = (rows + 2) * padCols;
@@ -178,7 +212,7 @@ export function createFastEvalContext(
   aByproduct: boolean,
   bByproduct: boolean,
   effectiveRate: number,
-  breedingModel: BreedingModel = 'm3',
+  breedingModel: BreedingModel = DEFAULT_BREEDING_MODEL,
 ): FastMultiEvalContext {
   const pairRel = selfCross
     ? new Int8Array([0, 0, 0, 0, 1, 0, 0, 1, 0])
@@ -590,7 +624,7 @@ export function computeSecondarySpotContributions(
         effAtt = wEdge * sMin * share;
       } else {
         const extra = unbV ? Math.min(degU - 1, degV - 1) : 0;
-        const wDir = unbV ? 1 / (degU + 1 + 0.12 * extra) : 1 / degU;
+        const wDir = unbV ? 1 / (degU + 1 + M3_CROWDING * extra) : 1 / degU;
         effAtt = wDir * sMin;
       }
       if (effAtt <= 0) continue;

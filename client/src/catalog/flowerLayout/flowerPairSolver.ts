@@ -4,32 +4,47 @@
  * 将构造种子、预算裁剪、局部搜索（单格/挪位/互换）与孤株清理拆分为独立职责函数，
  * 所有评分均基于实测 M3 / M1 模型（flowerEmpiricalEval）。
  */
-
 import {
-  EXPANDED_SEARCH_SIDE,
-  NEIGHBOR_DC8,
-  NEIGHBOR_DR8,
-  PAIR_DIRS,
-  createFastEvalContext,
-  fastEvaluateGrid,
-  hasSpawnSlot,
-  isBetterScore,
-  sampleLargeGarden,
-  type CandidateScore,
-  type FastMultiEvalContext,
+  customSide, NEIGHBOR_DC8, NEIGHBOR_DR8, PAIR_DIRS, type BoundaryMode, type FlowerPlantCell, type PlantedGarden, type SpaceMode,
+} from '@/catalog/flowerGarden';
+import { type FlowerColorId, type FlowerFamilyId } from '@/catalog/flowerHybrid';
+import { DEFAULT_BREEDING_MODEL, type BreedingModel } from '@/catalog/flowerYield';
+import {
+  createFastEvalContext, EXPANDED_SEARCH_SIDE, fastEvaluateGrid, hasSpawnSlot, isBetterScore,
+  sampleLargeGarden, type CandidateScore, type FastMultiEvalContext,
 } from './flowerEmpiricalEval';
-import type { BreedingModel } from '@/catalog/flowerYield';
-import type {
-  FlowerPlantCell,
-  QuantityMode,
-  SolveLayoutParams,
-  SolveLayoutResult,
-  SolveObjective,
-} from '@/catalog/flowerHybrid';
+import { type QuantityMode, type SolveObjective } from './flowerRequest';
 
 const PAIR_SEARCH_SIDE = 32;
-const CUSTOM_GARDEN_MAX_SIZE = 32;
-const customSide = (side: number) => Math.max(3, Math.min(CUSTOM_GARDEN_MAX_SIZE, side));
+
+/** 两种亲本（或一种自交）怎么种：要什么，和排出来的一块 */
+export interface SolveLayoutParams {
+  family: FlowerFamilyId;
+  parentA: FlowerColorId;
+  parentB: FlowerColorId;
+  targetColor: FlowerColorId;
+  spaceMode: SpaceMode;
+  rows: number;
+  cols: number;
+  obstacles?: ReadonlyArray<boolean>;
+  boundaryMode: BoundaryMode;
+  quantityMode: QuantityMode;
+  countA: number;
+  countB: number;
+  totalCount: number;
+  strictNoByproduct: boolean;
+  objective: SolveObjective;
+  effectiveRate: number;
+  breedingModel?: BreedingModel;
+}
+
+export interface SolveLayoutResult extends PlantedGarden {
+  usedA: number;
+  usedB: number;
+  unusedA: number;
+  unusedB: number;
+  bestSplit?: { countA: number; countB: number };
+}
 
 interface PairCanvasEnv {
   rows: number;
@@ -780,7 +795,7 @@ export function solveOnCanvas(
   expanded: boolean,
   fastProbe = false,
   stop?: () => boolean,
-  breedingModel: BreedingModel = 'm3',
+  breedingModel: BreedingModel = DEFAULT_BREEDING_MODEL,
 ): { grid: Int8Array; score: CandidateScore; usedA: number; usedB: number } {
   const total = rows * cols;
   const ctx = createFastEvalContext(
@@ -986,7 +1001,7 @@ export function solveOptimalPairLayout(
   const effectiveQuantityMode: QuantityMode =
     unbounded && params.quantityMode === 'unlimited' ? 'fixed_pair' : params.quantityMode;
   const openGrass = unbounded ? true : params.boundaryMode === 'open_grass';
-  const breedingModel: BreedingModel = params.breedingModel ?? 'm3';
+  const breedingModel: BreedingModel = params.breedingModel ?? DEFAULT_BREEDING_MODEL;
 
   const rawTotal =
     effectiveQuantityMode === 'auto_split'

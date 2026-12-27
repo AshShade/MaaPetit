@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { handbookName } from '@/catalog/gameNames';
 import { flowerGuide, flowerIsletName, getFlowerDetails, localizeFlowerText, readsFlowerDataText, shopSeedName } from '@/catalog/handbookFlowers';
 import { neighborById } from '@/catalog/handbookNeighbors';
+import { WATER_BONUS_INFO } from '@/catalog/flowerGarden';
 import {
-  flowerRoutes, trialRecipe, getFlowerIconName, WATER_BONUS_INFO,
-  type FlowerFamilyId, type FlowerColorId, type FlowerRecipe,
+  flowerRoutes, trialRecipe, getFlowerIconName, type FlowerFamilyId, type FlowerColorId, type FlowerRecipe,
 } from '@/catalog/flowerHybrid';
 import { getFamilyName, getFlowerDisplayName } from '@/catalog/flowerLabels';
 import { HandbookSection, handbookControl } from '@/components/ui/HandbookUI';

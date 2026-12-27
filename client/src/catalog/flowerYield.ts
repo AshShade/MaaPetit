@@ -1,7 +1,7 @@
 /**
  * 花卉杂交次日目标产量概率分布引擎。
  *
- * 支持三套判定模型：
+ * 支持两套判定模型：
  * 1. M3（实测默认 · 发起花锁定，来源：kazari-qwp/petit-planet-flower-breeding 2026-12-26/27，171 块田 / 890 株子代）：
  *    - 全部成熟花株按均匀随机顺序依次行动，每株至多主动发起 1 次；
  *    - 周围无有效出苗空位（正交 4 格优先，全堵时兜底斜角 4 格）则跳过发起且不锁定（仍可被邻株选中）；
@@ -13,6 +13,9 @@
  */
 
 export type BreedingModel = 'm3' | 'm1';
+
+/** 存着的一个名字是不是认得的模型 */
+export const isBreedingModel = (value: unknown): value is BreedingModel => value === 'm3' || value === 'm1';
 
 export const DEFAULT_BREEDING_MODEL: BreedingModel = 'm3';
 
@@ -41,6 +44,7 @@ export const MODEL_DEFAULT_BASE_RATE_PCT: Record<BreedingModel, number> = {
 };
 
 export type QualityGradeName = 'common' | 'blue' | 'purple' | 'gold';
+/** 从低到高。按品质记数的都照这个顺序：`getFlowerQualityIndex`、每天的限额、花田实测 */
 export const QUALITY_GRADE_NAMES: readonly QualityGradeName[] = ['common', 'blue', 'purple', 'gold'];
 
 export interface QualityYieldBreakdown {
@@ -317,7 +321,7 @@ export function computeEmpiricalYieldDistribution(
   plants: ReadonlyArray<EmpiricalPlantInput>,
   totalSlots: number,
   targetCount: number,
-  model: 'm3' | 'm1',
+  model: BreedingModel,
   effectiveSpawnRate: number,
   options: YieldDistributionOptions & { newColorShare?: number } = {},
 ): EmpiricalYieldDistributionResult {

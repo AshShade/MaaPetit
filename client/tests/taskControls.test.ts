@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddTaskPanel } from '@/components/AddTaskPanel';
-import { FlowerPlacementPanel } from '@/components/FlowerPlacementPanel';
+import { FlowerPlacementPanel } from '@/features/flowers/FlowerPlacementPanel';
 import { TaskItem } from '@/components/TaskItem';
 import { useAppStore } from '@/stores/appStore';
 import { TextInput } from '@/components/FormControls';

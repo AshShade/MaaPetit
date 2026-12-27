@@ -13,6 +13,7 @@ import {
   type FlowerRecipe,
 } from '@/catalog/flowerHybrid';
 import { getColorName, getFamilyName } from '@/catalog/flowerLabels';
+import { QUALITY_GRADE_NAMES, type QualityGradeName } from '@/catalog/flowerYield';
 
 const ROW = 46; // 行距：胶囊高约 24px，留出间距避免上下重叠
 const COL_GAP = 56; // 相邻列胶囊边缘之间的空隙，用来放折线括号
@@ -21,20 +22,16 @@ const PAD_RIGHT_MULTI = 32; // 最右列产物外挂 20px (+4px 间距) 的多�
 const PAD_Y = 14;
 const GROUP_GAP = 0.2;
 
-type Quality = 'common' | 'blue' | 'purple' | 'gold';
-
 /** 线段颜色 = 稀有度。普通用中性灰，浅色/深色背景都能看清 */
-const QUALITY_STROKE: Record<Quality, string> = {
+const QUALITY_STROKE: Record<QualityGradeName, string> = {
   common: '#8B8680',
   blue: '#3B82F6',
   purple: '#A855F7',
   gold: '#D4A017',
 };
 
-const QUALITY_ORDER: Quality[] = ['common', 'blue', 'purple', 'gold'];
-
 /** 手册稀有度：按中文花朵全名在 flowerDetails.json 的 variants 里查 quality */
-function qualityOf(family: FlowerFamilyId, color: FlowerColorId): Quality {
+function qualityOf(family: FlowerFamilyId, color: FlowerColorId): QualityGradeName {
   const q = getFlowerDetails(family, color)?.quality;
   return q === 'blue' || q === 'purple' || q === 'gold' ? q : 'common';
 }
@@ -228,7 +225,7 @@ function estimateChipSize(label: string): Size {
 type Segment = {
   key: string;
   d: string;
-  quality: Quality;
+  quality: QualityGradeName;
   active: boolean;
 };
 
@@ -350,7 +347,7 @@ export function FlowerBreedingChart({
         className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-text-secondary"
         aria-label={t('flowerWorkbench.breedingChartRarityLegend')}
       >
-        {QUALITY_ORDER.map((q) => (
+        {QUALITY_GRADE_NAMES.map((q) => (
           <span key={q} className="inline-flex items-center gap-1">
             <span
               aria-hidden="true"

@@ -1,22 +1,17 @@
 import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFlowerSolver } from '@/hooks/useFlowerSolver';
-import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
-import type { SolveMultiRecipeParams } from '@/catalog/flowerHybrid';
-import { getColorName } from '@/catalog/flowerLabels';
-import type { FlowerMinimums } from '@/catalog/flowerLayout/flowerCandidates';
-import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 import {
-  FLOWER_SECONDS_KEY, MAX_FLOWER_SECONDS, MIN_FLOWER_SECONDS, flowerSeconds, loadFlowerSeconds,
-} from '@/utils/flowerTimeBudget';
-import { ColorChip } from '@/features/flowers/FlowerColorChip';
+  MAX_FLOWER_SECONDS, MIN_FLOWER_SECONDS, flowerSeconds, inspectFlowerLayout, type SolveMultiRecipeParams, type FlowerMinimums,
+} from '@/catalog/flowerLayout';
+import { getColorName } from '@/catalog/flowerLabels';
+import { useFlowerPlanStore } from '@/records/flowerPlan/store';
+import { ColorChip } from './FlowerColorChip';
+import { useFlowerSolver } from './useFlowerSolver';
 
-export function useFlowerOptimization(params: SolveMultiRecipeParams, manual: boolean, open: boolean) {
-  const [seconds, setSeconds] = useState(loadFlowerSeconds);
-  const saveFailed = useSaveWorkbenchProgress(FLOWER_SECONDS_KEY, seconds, open, String, {
-    load: loadFlowerSeconds, apply: setSeconds,
-  });
+export function useFlowerOptimization(params: SolveMultiRecipeParams, manual: boolean) {
+  const seconds = useFlowerPlanStore(state => state.seconds);
+  const setSeconds = useFlowerPlanStore(state => state.setSeconds);
   // 下限是本次试算的约束。按配方区分同名花色和备选路线，跳过缺亲本的配方。
   const [limits, setLimits] = useState<Record<string, number>>({});
   const minimums = useMemo(() => {
@@ -42,8 +37,8 @@ export function useFlowerOptimization(params: SolveMultiRecipeParams, manual: bo
       const next = Number.isFinite(value) && value > 0 ? value : 0;
       setLimits(prev => (prev[id] ?? 0) === next ? prev : { ...prev, [id]: next });
     },
-  }), [seconds, current, solver.params, minimums, solver.unavailable]);
-  return { ...solver, seconds, saveFailed, minimums, current, before, unmet, settings };
+  }), [seconds, setSeconds, current, solver.params, minimums, solver.unavailable]);
+  return { ...solver, seconds, minimums, current, before, unmet, settings };
 }
 
 type Optimization = ReturnType<typeof useFlowerOptimization>;

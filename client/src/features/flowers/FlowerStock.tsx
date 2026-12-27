@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { flowerKey, getFamilyColorTiers, trialRecipe, type FlowerRecipe, type FlowerFamilyId } from '@/catalog/flowerHybrid';
+import {
+  flowerKey, getFamilyColorTiers, trialRecipe, type FlowerColorId, type FlowerFamilyId, type FlowerRecipe,
+} from '@/catalog/flowerHybrid';
 import { getFlowerDetails, isShopFlower, localizeFlowerText } from '@/catalog/handbookFlowers';
 import { getFlowerDisplayName } from '@/catalog/flowerLabels';
-import { parentNeeds, type Ledger } from '@/utils/flowerJournal';
-import { clampQty, updateFlowerStock, type FlowerInventory } from '@/utils/flowerBoard';
+import { parentNeeds } from '@/records/flowerBreeding';
+import { noteOf, type FlowerInventory, type FlowersAtHand, type NoteField } from '@/records/flowerInventory';
 
 type FlowerCopyKey = keyof typeof import('@/i18n/locales/zh-CN').default.flowerWorkbench.copy;
 
@@ -33,9 +35,9 @@ export function RouteDetails({ recipe, stock }: { recipe: FlowerRecipe; stock: F
   </div>;
 }
 
-export function FlowerStock({ family, ledger, stock, required, edit }: {
-  family: FlowerFamilyId; ledger: Ledger; stock: FlowerInventory; required: FlowerInventory;
-  edit: (notes: Ledger, next: FlowerInventory) => void;
+export function FlowerStock({ family, inventory, ledger, available, required, setNote }: FlowersAtHand & {
+  family: FlowerFamilyId; available: FlowerInventory; required: FlowerInventory;
+  setNote: (color: FlowerColorId, field: NoteField, value: number | null) => void;
 }) {
   const l = useFlowerCopy();
   const { t } = useTranslation();
@@ -46,17 +48,14 @@ export function FlowerStock({ family, ledger, stock, required, edit }: {
     {getFamilyColorTiers(family).map(({ color }) => {
       const key = flowerKey(family, color);
       const name = getFlowerDisplayName(family, color);
-      const quality = getFlowerDetails(family, color)?.quality;
-      const note = ledger[key] ?? { planted: 0, reserve: 0, picked: 0, zero: false,
-        reminder: quality === 'gold' ? 5 : quality === 'purple' ? 6 : quality === 'blue' ? 7 : 0 };
+      const note = noteOf(ledger, family, color);
       // 格连商店能买的花要多少有多少，手头数量不计
       const unlimited = isShopFlower(family, color);
-      const qty = unlimited ? Infinity : stock[key] ?? (note.zero ? 0 : undefined);
-      const available = qty === undefined ? null : Math.max(0, qty - note.reserve);
+      const spare = available[key];
       const need = required[key] ?? 0;
       return <div key={key} className="space-y-1 border-t border-border pt-2">
-        <div>{name} · {l('layout_needs')} {need} · {available === null ? l('unknown_stock') :
-          available < need ? l('short')+(need-available) : l('available')+(unlimited ? '∞' : available)}
+        <div>{name} · {l('layout_needs')} {need} · {spare === undefined ? l('unknown_stock') :
+          spare < need ? l('short')+(need-spare) : l('available')+(unlimited ? '∞' : spare)}
           {note.reminder > 0 && note.picked >= note.reminder && <strong className="text-warning"> {l('check_regression')}</strong>}</div>
         <div className="grid grid-cols-5 gap-1">
           {(['stock', 'planted', 'reserve', 'picked', 'reminder'] as const).map((field, i) =>
@@ -66,12 +65,8 @@ export function FlowerStock({ family, ledger, stock, required, edit }: {
                 className="mt-1 w-full rounded-md border border-border bg-bg-secondary p-1 text-text-secondary" /> :
               <input type="number" min={0} max={99} aria-label={name+' '+labels[i]} placeholder="?"
                 className="mt-1 w-full rounded-md border border-border bg-bg-primary p-1"
-                value={field === 'stock' ? qty ?? '' : note[field] ?? ''}
-                onChange={e => {
-                  const value = clampQty(e.target.valueAsNumber);
-                  const next = field === 'stock' ? { ...note, zero: e.target.value !== '' && value === 0 } : { ...note, [field]: value };
-                  edit({ ...ledger, [key]: next }, field === 'stock' ? updateFlowerStock(stock, family, color, value) : stock);
-                }} />}
+                value={field === 'stock' ? inventory[key] ?? (note.zero ? 0 : '') : note[field]}
+                onChange={e => setNote(color, field, e.target.value === '' ? null : e.target.valueAsNumber)} />}
             </label>)}
         </div>
       </div>;

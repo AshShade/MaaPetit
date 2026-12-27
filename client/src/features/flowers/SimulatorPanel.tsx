@@ -7,18 +7,18 @@ import {
 } from 'lucide-react';
 import { uiLanguage } from '@/i18n';
 import {
-  COLOR_SWATCHES, flowerKey, trialRecipe, getFlowerIconName, type FlowerPlantCell,
-} from '@/catalog/flowerHybrid';
+  CHUNK_FLOWER_CAP, CHUNK_LOAD_LIMIT, CUSTOM_GARDEN_MAX_SIZE, CUSTOM_GARDEN_MIN_SIZE, FLOWER_LOAD, type FlowerPlantCell,
+} from '@/catalog/flowerGarden';
+import { COLOR_SWATCHES, trialRecipe } from '@/catalog/flowerHybrid';
 import { getFlowerDisplayName } from '@/catalog/flowerLabels';
-import { CUSTOM_GARDEN_MAX_SIZE, CUSTOM_GARDEN_MIN_SIZE } from '@/utils/flowerPlan';
-import { FlowerOptimizationStatus, type useFlowerOptimization } from '@/components/FlowerOptimization';
-import { FlowerPlacementPanel } from '@/components/FlowerPlacementPanel';
+import { FlowerOptimizationStatus, type useFlowerOptimization } from './FlowerOptimization';
 import { handbookSelected } from '@/components/ui/HandbookUI';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
+import { FlowerPlacementPanel } from './FlowerPlacementPanel';
 import { GardenCanvas, GardenDiagnostics } from './GardenCanvas';
 import { SimulatorControls, type StockControls } from './SimulatorControls';
 import { YieldPanel } from './YieldPanel';
-import type { FlowerPlanModel } from '@/components/flowerWorkbench/useFlowerPlan';
+import type { FlowerPlanModel } from './useFlowerPlan';
 import type { GardenView } from './useGardenView';
 
 const CUSTOM_GARDEN_SIZE_OPTIONS = Array.from(
@@ -39,20 +39,16 @@ interface SimulatorProps {
 }
 
 interface CapacityProps extends Pick<GardenView, 'displayRows' | 'displayCols' | 'displayCells' | 'displayObstacles'> {
-  ledger: StockControls['ledger'];
   trial: boolean;
   disabled: boolean;
   computing: boolean;
 }
 
-// 区块承载、花种统计与摆放预留只读显示布局，优化轮次变化时无需遍历花田。
+// 区块承载和花种统计只读显示布局，优化轮次变化时无需遍历花田。
 const GardenCapacity = memo(function GardenCapacity({
-  displayRows, displayCols, displayCells, displayObstacles, ledger, trial, disabled, computing,
+  displayRows, displayCols, displayCells, displayObstacles, trial, disabled, computing,
 }: CapacityProps) {
   const { t } = useTranslation();
-  const CHUNK_LOAD_LIMIT = 10000;
-  const FLOWER_UNIT_LOAD = 75;
-  const CHUNK_FLOWER_CAP = Math.floor(CHUNK_LOAD_LIMIT / FLOWER_UNIT_LOAD);
   const speciesCounts = new Map<string, { key: string; name: string; color: string; count: number }>();
   let totalFlowers = 0;
   for (let i = 0; i < displayCells.length; i++) {
@@ -73,7 +69,7 @@ const GardenCapacity = memo(function GardenCapacity({
       });
     }
   }
-  const totalLoad = totalFlowers * FLOWER_UNIT_LOAD;
+  const totalLoad = totalFlowers * FLOWER_LOAD;
   const isOverCap = totalFlowers > CHUNK_FLOWER_CAP;
   const capPct = Math.min(100, Math.round((totalFlowers / CHUNK_FLOWER_CAP) * 100));
   const speciesList = Array.from(speciesCounts.values()).sort((a, b) => b.count - a.count);
@@ -141,9 +137,7 @@ const GardenCapacity = memo(function GardenCapacity({
         </div>
       )}
       {trial && <p className="text-warning">{t('flowerWorkbench.trialOnly')}</p>}
-      <FlowerPlacementPanel reserve={Object.fromEntries(displayCells.flatMap(cell => cell ?
-        [[getFlowerIconName(cell.family, cell.color), ledger[flowerKey(cell.family, cell.color)]?.reserve ?? 0]] : []))}
-        rows={displayRows} cols={displayCols} cells={displayCells}
+      <FlowerPlacementPanel rows={displayRows} cols={displayCols} cells={displayCells}
         obstacles={displayObstacles} disabled={disabled}
         computing={computing} />
     </div>
@@ -152,7 +146,6 @@ const GardenCapacity = memo(function GardenCapacity({
 
 export function SimulatorPanel({ model, garden, stock, solver }: SimulatorProps) {
   const { t } = useTranslation();
-  const { ledger } = stock;
   const {
     plan, insufficient, trial, solveParams,
     updatePlan, reSolve, handleResizeCustomGarden, handleEnterCustomFromSolved, requiredParents,
@@ -384,7 +377,7 @@ export function SimulatorPanel({ model, garden, stock, solver }: SimulatorProps)
 
         <GardenCapacity
           displayRows={displayRows} displayCols={displayCols} displayCells={displayCells}
-          displayObstacles={displayObstacles} ledger={ledger} trial={trial}
+          displayObstacles={displayObstacles} trial={trial}
           disabled={trial || displayedParams.recipes.some(r => !!trialRecipe(r.id))}
           computing={computing || (insufficient && !isManualOverride)}
         />

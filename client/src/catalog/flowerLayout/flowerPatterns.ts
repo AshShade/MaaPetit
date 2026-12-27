@@ -1,7 +1,8 @@
+import { getMultiRecipeByproductColors, type FlowerColorId, type FlowerRecipe } from '@/catalog/flowerHybrid';
+import { EXPANDED_SEARCH_SIDE } from './flowerEmpiricalEval';
 import {
-  EXPANDED_SEARCH_SIDE, getMultiRecipeByproductColors, summarizeFlowerLayout,
-  type FlowerColorId, type FlowerRecipe, type SolveMultiRecipeParams as Params, type SolveMultiRecipeResult as Layout,
-} from '@/catalog/flowerHybrid';
+  summarizeFlowerLayout, type SolveMultiRecipeParams as Params, type SolveMultiRecipeResult as Layout,
+} from './flowerRequest';
 
 /**
  * 异色单配方的孤立 1+1 对阵型（已退役旧攻略 7+1 / 7包1 围心构造）。

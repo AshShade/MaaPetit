@@ -1,13 +1,9 @@
+import { getMultiRecipeTopology } from '@/catalog/flowerHybrid';
 import {
-  createFastMultiEvalContext,
-  fastEvaluateMultiGrid,
-  getMultiRecipeTopology,
-  isBetterScore,
-  type CandidateScore,
+  createFastMultiEvalContext, fastEvaluateMultiGrid, isBetterScore, type CandidateScore,
   type FastMultiEvalContext,
-  type SolveMultiRecipeParams,
-  type SolveMultiRecipeResult,
-} from '@/catalog/flowerHybrid';
+} from './flowerEmpiricalEval';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult } from './flowerRequest';
 
 // ways[t] 是已处理的颜色共占 t 格的排法数。每增加一种颜色，
 // 从剩余空格中选 k 格，倒序更新以免重复使用同一种颜色。

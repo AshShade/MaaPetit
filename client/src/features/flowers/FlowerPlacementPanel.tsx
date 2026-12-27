@@ -1,14 +1,14 @@
-import { scanFlowers, startFlowerTask, usePlacement } from '@/components/flowerWorkbench/placement';
 import { GameLanguageNotice } from '@/components/ui/GameLanguageNotice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CircleHelp, Crosshair, Play, ScanSearch, Square } from 'lucide-react';
-import { isTauri, isWindowsOS } from '@/utils/paths';
-import { exceedsPlacementLimit, MAX_PLACEMENT_SIDE, placementCells } from '@/utils/flowerPlan';
-import type { FlowerPlantCell } from '@/catalog/flowerHybrid';
-import { DialogFrame } from './ui/DialogFrame';
-import { SelectDropdown } from './ui/SelectDropdown';
-import { Tooltip } from './ui/Tooltip';
+import { exceedsPlacementLimit, MAX_PLACEMENT_SIDE, type FlowerPlantCell } from '@/catalog/flowerGarden';
+import { DialogFrame } from '@/components/ui/DialogFrame';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { startFlowerPlacement, type FlowerPlacementMode } from '@/flows/flowerPlacement';
+import { flowerRunAvailable, stopFlowerRun, useFlowerRun } from '@/flows/flowerRun';
+import { startFlowerScan, useFlowerScan } from '@/flows/flowerScan';
 
 interface Layout {
   rows: number;
@@ -16,7 +16,6 @@ interface Layout {
   cells: ReadonlyArray<FlowerPlantCell | null>;
   obstacles: ReadonlyArray<boolean>;
   computing: boolean;
-  reserve?: Record<string, number>;
   disabled?: boolean;
 }
 
@@ -24,10 +23,11 @@ const button = 'inline-flex items-center justify-center gap-1.5 rounded-lg borde
 
 export function FlowerScanButton() {
   const { t } = useTranslation();
-  const { active, report } = usePlacement();
-  const available = isTauri() && isWindowsOS();
+  const { active } = useFlowerRun();
+  const { report } = useFlowerScan();
+  const available = flowerRunAvailable();
   if (active) return (
-    <button type="button" onClick={() => active.abort()} className={`${button} border-error/30 bg-error/10 text-error`}>
+    <button type="button" onClick={stopFlowerRun} className={`${button} border-error/30 bg-error/10 text-error`}>
       <Square className="size-3.5" />{t('flowerWorkbench.placement.stop')}
     </button>
   );
@@ -36,7 +36,7 @@ export function FlowerScanButton() {
     {report && <span role="status" className="text-xs text-text-secondary">
       {report.at} · {t('flowerWorkbench.scanSummary', { count: report.count, unknown: report.unknown })}
     </span>}
-    <button type="button" disabled={!available} onClick={() => scanFlowers(t)}
+    <button type="button" disabled={!available} onClick={() => void startFlowerScan()}
       data-mp-tooltip={t(available ? 'flowerWorkbench.placement.scanHint' : 'flowerWorkbench.placement.desktop')}
       className={`${button} border-border bg-bg-primary text-text-primary hover:border-accent`}>
       <ScanSearch className="size-3.5" />{t('flowerWorkbench.placement.check')}
@@ -84,10 +84,10 @@ function PlacementHelp({ instructions }: { instructions: string }) {
   );
 }
 
-export function FlowerPlacementPanel({ rows, cols, cells, obstacles, computing, reserve, disabled = false }: Layout) {
+export function FlowerPlacementPanel({ rows, cols, cells, obstacles, computing, disabled = false }: Layout) {
   const { t, i18n } = useTranslation();
-  const { active, message } = usePlacement();
-  const available = isTauri() && isWindowsOS();
+  const { active, message } = useFlowerRun();
+  const available = flowerRunAvailable();
   const label = t('flowerWorkbench.placement.title');
   const gameLanguageId = useId();
   const languageDescription = i18n.language === 'zh-CN' ? undefined : gameLanguageId;
@@ -96,15 +96,12 @@ export function FlowerPlacementPanel({ rows, cols, cells, obstacles, computing, 
   const instructions = oversized
     ? t('flowerWorkbench.placement.sizeLimit', { rows, cols, limit: MAX_PLACEMENT_SIDE })
     : t('flowerWorkbench.placement.autoLocate', { rows, cols });
-  const [mode, setMode] = useState('normal');
+  const [mode, setMode] = useState<FlowerPlacementMode>('normal');
   const place = () => {
     if (mode !== 'normal' && !window.confirm(t(mode === 'restart'
       ? 'flowerWorkbench.restartWarning' : 'flowerWorkbench.resumeWarning'))) return;
     setMode('normal');
-    void startFlowerTask(label, {
-      track: true, reserve, resume: mode === 'resume', restart: mode === 'restart',
-      mode: 'place', rows, cols, cells: placementCells(cells, obstacles), obstacles,
-    });
+    void startFlowerPlacement({ rows, cols, cells, obstacles }, mode);
   };
 
   return (
@@ -122,7 +119,7 @@ export function FlowerPlacementPanel({ rows, cols, cells, obstacles, computing, 
             <SelectDropdown
               ariaLabel={label}
               value={mode}
-              onChange={setMode}
+              onChange={(next) => setMode(next as FlowerPlacementMode)}
               align="end"
               minMenuWidth={160}
               triggerClassName="mp-control-sm"

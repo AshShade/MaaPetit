@@ -1,21 +1,17 @@
 import {
-  CUSTOM_GARDEN_MAX_SIZE,
-  MAX_PLACEMENT_SIDE,
-  canTrimForPlacement,
-  createFastMultiEvalContext,
-  evaluateGarden,
-  fastEvaluateMultiGrid,
-  flowerBudget,
-  getMultiRecipeTopology,
-  isBetterScore,
-  solveMultiRecipeFlowerLayout,
-  summarizeFlowerLayout,
-  type CandidateScore,
-  type SolveMultiRecipeParams as Params,
-  type SolveMultiRecipeResult as Layout,
-} from '@/catalog/flowerHybrid';
-import { exactFlowerCandidate } from './flowerExact';
+  canTrimForPlacement, CUSTOM_GARDEN_MAX_SIZE, evaluateGarden, MAX_PLACEMENT_SIDE,
+} from '@/catalog/flowerGarden';
+import { getMultiRecipeTopology } from '@/catalog/flowerHybrid';
 import { annealFlowerCandidate, type ConsiderFlowerGrid } from './flowerAnneal';
+import {
+  createFastMultiEvalContext, fastEvaluateMultiGrid, isBetterScore, type CandidateScore,
+} from './flowerEmpiricalEval';
+import { exactFlowerCandidate } from './flowerExact';
+import { solveMultiRecipeFlowerLayout } from './flowerFromScratch';
+import {
+  flowerBudget, summarizeFlowerLayout, type SolveMultiRecipeParams as Params,
+  type SolveMultiRecipeResult as Layout,
+} from './flowerRequest';
 
 type Field = Pick<Layout, 'rows' | 'cols' | 'cells' | 'obstacles' | 'boundaryMode'>;
 

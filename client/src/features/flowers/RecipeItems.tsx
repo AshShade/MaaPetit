@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Plus, Wand2 } from 'lucide-react';
 import clsx from 'clsx';
-import { MAX_FLOWER_STOCK } from '@/utils/flowerBoard';
+import { MAX_FLOWER_STOCK } from '@/records/flowerInventory';
 import {
   flowerKey, getFlowerIconName, type BreedingTreeNode, type FlowerColorId, type FlowerFamilyId, type FlowerRecipe,
 } from '@/catalog/flowerHybrid';

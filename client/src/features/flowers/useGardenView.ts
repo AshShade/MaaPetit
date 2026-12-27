@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { gardenHistogram } from './flowerGardenView';
 import {
-  evaluateGarden, trialRecipe,
-  type FlowerColorId, type FlowerPlantCell, type FlowerRecipe, type SolveMultiRecipeParams, type SolveMultiRecipeResult,
-} from '@/catalog/flowerHybrid';
-import { canEditFlowerLayout, CUSTOM_GARDEN_MAX_SIZE, flowerPlacementLayout, type FlowerPlan } from '@/utils/flowerPlan';
+  evaluateGarden, CUSTOM_GARDEN_MAX_SIZE, flowerPlacementLayout, type FlowerPlantCell,
+} from '@/catalog/flowerGarden';
+import { trialRecipe, type FlowerColorId, type FlowerRecipe } from '@/catalog/flowerHybrid';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult } from '@/catalog/flowerLayout';
+import { canEditFlowerLayout, type FlowerPlan } from '@/records/flowerPlan';
 
 interface GardenViewInput {
   open: boolean;
   plan: FlowerPlan;
-  setPlan: Dispatch<SetStateAction<FlowerPlan>>;
+  setPlan: (update: (now: FlowerPlan) => FlowerPlan) => void;
   solvedLayout: SolveMultiRecipeResult;
   displayedParams: SolveMultiRecipeParams;
   computing: boolean;

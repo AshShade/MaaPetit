@@ -1,7 +1,8 @@
-import type { SolveMultiRecipeParams, SolveMultiRecipeResult as Layout } from '@/catalog/flowerHybrid';
-import type { FlowerCheckpoint, FlowerMinimums, FlowerProgress, FlowerResume } from '@/utils/flowerSearch';
-import { flowerInputKey, flowerSeconds } from '@/utils/flowerTimeBudget';
-import type { FlowerReply, FlowerRequest } from '@/workers/flowerSolver.worker';
+import {
+  flowerInputKey, flowerSeconds, type SolveMultiRecipeParams, type SolveMultiRecipeResult as Layout,
+  type FlowerCheckpoint, type FlowerMinimums, type FlowerProgress, type FlowerResume,
+} from '@/catalog/flowerLayout';
+import type { FlowerReply, FlowerRequest } from './flowerSolver.worker';
 
 export interface FlowerSolution {
   params: SolveMultiRecipeParams;
@@ -92,7 +93,7 @@ export class FlowerSolverWorker {
       if (this.unavailable) return fail();
       try {
         const worker = (this.worker ??= new Worker(
-          new URL('../workers/flowerSolver.worker.ts', import.meta.url), { type: 'module' },
+          new URL('./flowerSolver.worker.ts', import.meta.url), { type: 'module' },
         ));
         worker.onerror = worker.onmessageerror = fail;
         worker.onmessage = ({ data }: MessageEvent<FlowerReply>) => {

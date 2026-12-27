@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getFamilyRecipes,
-  minimumFlowerParents,
-  solveMultiRecipeFlowerLayout,
-  type SolveMultiRecipeParams,
-} from '@/catalog/flowerHybrid';
+import { getFamilyRecipes, minimumFlowerParents } from '@/catalog/flowerHybrid';
+import { solveMultiRecipeFlowerLayout } from '@/catalog/flowerLayout/flowerFromScratch';
+import type { SolveMultiRecipeParams } from '@/catalog/flowerLayout/flowerRequest';
 import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 
 const winter = getFamilyRecipes('winter_adonis');

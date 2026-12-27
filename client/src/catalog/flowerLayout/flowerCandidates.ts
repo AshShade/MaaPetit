@@ -1,22 +1,17 @@
+import { CUSTOM_GARDEN_MAX_SIZE, MAX_PLACEMENT_SIDE } from '@/catalog/flowerGarden';
+import { getMultiRecipeTopology } from '@/catalog/flowerHybrid';
+import { EMPIRICAL_NEW_COLOR_SHARE } from '@/catalog/flowerYield';
 import type { ConsiderFlowerGrid } from './flowerAnneal';
 import {
-  createFastMultiEvalContext,
-  CUSTOM_GARDEN_MAX_SIZE,
-  EMPIRICAL_NEW_COLOR_SHARE,
-  EXPANDED_SEARCH_SIDE,
-  fastEvaluateMultiGrid,
-  getMultiRecipeTopology,
-  isBetterScore,
-  MAX_PLACEMENT_SIDE,
-  summarizeFlowerLayout,
+  createFastMultiEvalContext, EXPANDED_SEARCH_SIDE, fastEvaluateMultiGrid, isBetterScore,
   type CandidateScore,
-  type FlowerColorId,
-  type SolveMultiRecipeParams as Params,
+} from './flowerEmpiricalEval';
+import {
+  summarizeFlowerLayout, type FlowerMinimums, type SolveMultiRecipeParams as Params,
   type SolveMultiRecipeResult as Layout,
-} from '@/catalog/flowerHybrid';
+} from './flowerRequest';
 import { inspectFlowerLayout, preservesLayout } from './flowerSolver';
 
-export type FlowerMinimums = Partial<Record<FlowerColorId, number>>;
 export type FlowerCandidate = ReturnType<typeof inspectFlowerLayout> & { layout: Layout };
 
 const TIE = 1e-6;

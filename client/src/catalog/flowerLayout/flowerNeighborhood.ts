@@ -1,4 +1,5 @@
-import { evaluateGarden, type SolveMultiRecipeParams, type SolveMultiRecipeResult } from '@/catalog/flowerHybrid';
+import { evaluateGarden } from '@/catalog/flowerGarden';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult } from './flowerRequest';
 
 /**
  * 固定外圈，从局部原有亲本和整田余量中重新选色。枚举时保留空格，生成的每个候选仍在

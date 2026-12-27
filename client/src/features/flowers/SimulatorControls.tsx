@@ -5,22 +5,22 @@ import {
   AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Eraser, RotateCcw, Save, SlidersHorizontal, Wand2,
 } from 'lucide-react';
 import { Slider } from '@/components/ui/Slider';
-import { MAX_FLOWER_STOCK, type FlowerInventory } from '@/utils/flowerBoard';
+import { requirements, type GardenEvaluation, type FlowerPlantCell } from '@/catalog/flowerGarden';
 import {
-  FLOWER_FAMILIES, flowerRoutes, trialRecipe, TRIAL_RECIPES,
-  type FlowerFamilyId, type GardenEvaluation, type FlowerPlantCell, type SolveMultiRecipeResult,
+  FLOWER_FAMILIES, flowerRoutes, trialRecipe, TRIAL_RECIPES, type FlowerColorId, type FlowerFamilyId,
 } from '@/catalog/flowerHybrid';
-import { requirements, type Ledger } from '@/utils/flowerJournal';
+import type { SolveMultiRecipeResult } from '@/catalog/flowerLayout';
+import { MAX_FLOWER_STOCK, type FlowerInventory, type FlowersAtHand, type NoteField } from '@/records/flowerInventory';
 import { getColorName, getFamilyName } from '@/catalog/flowerLabels';
-import { MAX_MAX_FLOWER_COUNT } from '@/utils/flowerPlan';
+import { MAX_MAX_FLOWER_COUNT, MIN_MAX_FLOWER_COUNT } from '@/records/flowerPlan';
 import { getFlowerDetails } from '@/catalog/handbookFlowers';
 import { FlowerBreedingChart } from './FlowerBreedingChart';
 import { ColorChip } from './FlowerColorChip';
-import { FlowerOptimizationSettings } from '@/components/FlowerOptimization';
-import { FlowerStock, RouteDetails, useFlowerCopy } from './FlowerStock';
+import { FlowerOptimizationSettings } from './FlowerOptimization';
+import { FlowerStock, RouteDetails } from './FlowerStock';
 import { handbookSelected } from '@/components/ui/HandbookUI';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { MIN_MAX_FLOWER_COUNT, type FlowerPlanModel } from '@/components/flowerWorkbench/useFlowerPlan';
+import type { FlowerPlanModel } from './useFlowerPlan';
 
 function QuantityNumberInput({
   value,
@@ -85,15 +85,13 @@ function qualityTone(quality: string) {
   return quality === 'blue' ? 'accent' : 'neutral';
 }
 
-export interface StockControls {
-  inventory: FlowerInventory;
+export interface StockControls extends FlowersAtHand {
   available: FlowerInventory;
-  ledger: Ledger;
-  ledgerFailed: boolean;
-  pending: FlowerInventory | null;
+  /** 试算里改过的数能当成手头的：有改过的，也都没有超过上限 */
+  canKeepTrial: boolean;
   exceedsStockLimit: boolean;
   saveParentCounts: () => void;
-  editStock: (notes: Ledger, stock: FlowerInventory) => void;
+  setNote: (color: FlowerColorId, field: NoteField, value: number | null) => void;
   editInventory: () => void;
 }
 
@@ -112,9 +110,8 @@ export const SimulatorControls = memo(function SimulatorControls({
   model, stock, settings, bestSplitByColor, evaluation, isManualOverride, displayCells, displayObstacles,
 }: ControlsProps) {
   const { t } = useTranslation();
-  const l = useFlowerCopy();
   const {
-    inventory, available, ledger, ledgerFailed, pending, exceedsStockLimit, saveParentCounts, editStock, editInventory,
+    inventory, available, ledger, canKeepTrial, exceedsStockLimit, saveParentCounts, setNote, editInventory,
   } = stock;
   const {
     plan, simTiers, activeRecipe, activeRecipes, trial, familySupportsMultiRecipe, isMultiRecipe,
@@ -182,10 +179,9 @@ export const SimulatorControls = memo(function SimulatorControls({
         )}
 
         {activeRecipes.map(recipe => <RouteDetails key={recipe.id} recipe={recipe} stock={available} />)}
-        <FlowerStock family={simFamily} ledger={ledger} stock={inventory}
+        <FlowerStock family={simFamily} inventory={inventory} ledger={ledger} available={available}
           required={required}
-          edit={editStock} />
-        {ledgerFailed && <p role="alert">{l('stock_notes_could_not_be_saved')}</p>}
+          setNote={setNote} />
         {TRIAL_RECIPES.some(r => r.family === simFamily) && <div className="flex flex-wrap gap-2">
           {flowerRoutes(simFamily).filter(r => TRIAL_RECIPES.some(c => c.family === r.family && c.result === r.result)).map(r =>
             <button type="button" key={r.id} className="mp-btn mp-btn-sm"
@@ -525,7 +521,7 @@ export const SimulatorControls = memo(function SimulatorControls({
                 <button
                   type="button"
                   onClick={saveParentCounts}
-                  disabled={!pending}
+                  disabled={!canKeepTrial}
                   className="mp-btn mp-btn-sm mp-btn-primary"
                 >
                   <Save className="h-3.5 w-3.5" />

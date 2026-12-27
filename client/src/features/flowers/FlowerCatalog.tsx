@@ -4,13 +4,13 @@ import {
   ArrowRight, Check, ChevronDown, Droplets, Eraser, Info, RotateCcw, Sparkles, Sprout, Wand2,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { buildBreedRecommendations, type FlowerInventory } from '@/utils/flowerBoard';
+import { WATER_BONUS_INFO } from '@/catalog/flowerGarden';
 import {
-  FLOWER_FAMILIES, WATER_BONUS_INFO, buildBreedingTree, flowerKey, flowerRoutes,
-  getFamilyColorTiers, getFamilyRecipes, getFlowerIconName, getNextUnlockableRecipes,
+  FLOWER_FAMILIES, buildBreedingTree, flowerKey, getFamilyColorTiers, getFamilyRecipes, getFlowerIconName,
   type FlowerColorId, type FlowerFamilyId, type FlowerRecipe,
 } from '@/catalog/flowerHybrid';
-import { parentNeeds } from '@/utils/flowerJournal';
+import { buildBreedRecommendations, nextNewFlowers } from '@/records/flowerBreeding';
+import type { FlowerInventory } from '@/records/flowerInventory';
 import { getFamilyName, getFlowerCategoryLabel, getFlowerDisplayName } from '@/catalog/flowerLabels';
 import { matchesHandbookQuery } from '@/catalog/gameNames';
 import { countMarked, isMarked, matchesProgress, type Marked } from '@/records/marks';
@@ -20,7 +20,7 @@ import { flowerGiftReactions } from '@/catalog/giftReactions';
 import { neighbors } from '@/catalog/handbookNeighbors';
 import { countGifts, EMPTY_NEIGHBOR_GIFT_FILTER, matchesGiftFilter } from '@/catalog/neighborGifts';
 import { ColorChip } from './FlowerColorChip';
-import { FlowerScanButton } from '@/components/FlowerPlacementPanel';
+import { FlowerScanButton } from './FlowerPlacementPanel';
 import { RouteDetails } from './FlowerStock';
 import { HandbookBatchMarkButton } from '@/components/items/HandbookBatchMarkButton';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
@@ -134,16 +134,7 @@ export function FlowerCatalog({
     () => buildBreedingTree(selectedFamily, selectedTargetColor),
     [selectedFamily, selectedTargetColor],
   );
-  /** 还不知道收集了哪些时，也不知道哪些是新花 */
-  const nextUnlockables = useMemo(() => {
-    if (!owned) return null;
-    const known = new Set([...owned, ...SHOP_FLOWER_KEYS]);
-    for (const key of Object.keys(inventory)) if (inventory[key] > 0) known.add(key);
-    return getNextUnlockableRecipes(known).map(recipe => {
-      return flowerRoutes(recipe.family).find(r => r.result === recipe.result &&
-        parentNeeds(r, available).every(p => p.missing === 0)) ?? recipe;
-    });
-  }, [owned, inventory, available]);
+  const nextUnlockables = useMemo(() => nextNewFlowers(owned, inventory, available), [owned, inventory, available]);
   /** 手头的花现在能配的全部组合（原「种花看板」的「现在能配」）：两个父本各 1 朵，自交要 2 朵 */
   const stockCombos = useMemo(() => buildBreedRecommendations(available), [available]);
   const selectedTargetOwned = isMarked(owned, flowerKey(selectedFamily, selectedTargetColor));

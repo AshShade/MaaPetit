@@ -2,18 +2,19 @@ import { memo, useDeferredValue, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Info } from 'lucide-react';
 import clsx from 'clsx';
+import {
+  estimateYieldDistribution, getWaterBonusPct, type GardenEvaluation, type GardenSnapshot,
+  type YieldEstimate,
+} from '@/catalog/flowerGarden';
+import { flowerKey, trialRecipe, type FlowerColorId, type FlowerRecipe } from '@/catalog/flowerHybrid';
+import type { SolveMultiRecipeResult } from '@/catalog/flowerLayout';
+import type { BreedingModel } from '@/catalog/flowerYield';
+import type { FlowerInventory } from '@/records/flowerInventory';
+import { switchBreedingModel, type FlowerPlan } from '@/records/flowerPlan';
 import { ColorChip } from './FlowerColorChip';
-import { FlowerInsights } from '@/components/FlowerInsights';
+import { FlowerInsights } from './FlowerInsights';
 import { handbookSelected } from '@/components/ui/HandbookUI';
 import { Slider } from '@/components/ui/Slider';
-import type { FlowerInventory } from '@/utils/flowerBoard';
-import {
-  estimateYieldDistribution, flowerKey, getWaterBonusPct, trialRecipe,
-  type BreedingModel, type FlowerColorId, type FlowerRecipe, type GardenEvaluation,
-  type SolveMultiRecipeResult, type YieldEstimate,
-} from '@/catalog/flowerHybrid';
-import type { GardenSnapshot } from '@/utils/flowerJournal';
-import { switchBreedingModel, type FlowerPlan } from '@/utils/flowerPlan';
 
 type YieldSettings = Pick<FlowerPlan, 'breedingModel' | 'baseRatePct' | 'guestWaterCount' | 'npcWaterCount'>;
 

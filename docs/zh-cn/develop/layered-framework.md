@@ -42,7 +42,7 @@
 
 筛选和计算也照这几问放，哪怕只有一个页面在用。条件只说东西是什么样的，在 `catalog/`，例如 `catalog/recipes.ts` 的 `filterRecipes`；要看玩家学会没有、食材够不够的，在 `records/`，例如 `records/recipeFilters/recipeFilters.ts`。还要用到任务扫到的、网上查到的也一样：查在 `services/`，算在 `records/`，例如 `records/wishlist/wishShops.ts`。拿不准是 `components/items/` 还是页面自己的，先放页面，第二个页面要用时再搬下来。
 
-`records/` 的一个模块，别处只走它的两个口子：`index` 是给它值、它给答案的，和类型；`store` 是读和存的，引用了它，一眼看得出会动存档。`runs/` 整个是一个模块，只有 `index` 一个口子。模块之间只往一个方向用，绕过第三个也不行。会写的口子自己说清三样：改成什么，再叫一次会怎样，没存下时留下什么；看名字就知道的不用写。改的都从现在存着的改起，只说怎么改，不把页面上拿着的整份存回去：别的页面刚改的，这一页可能还没看到，一存就盖掉了。
+`records/` 的一个模块，别处只走它的两个口子：`index` 是给它值、它给答案的，和类型；`store` 是读和存的，引用了它，一眼看得出会动存档。`runs/` 整个是一个模块，`catalog/flowerLayout/` 也是，都只有 `index` 一个口子。模块之间只往一个方向用，绕过第三个也不行。会写的口子自己说清三样：改成什么，再叫一次会怎样，没存下时留下什么；看名字就知道的不用写。改的都从现在存着的改起，只说怎么改，不把页面上拿着的整份存回去：别的页面刚改的，这一页可能还没看到，一存就盖掉了。
 
 方向是从算出来的往下，到只说「是什么样」的：大家都靠着的 `account`、`device`、`reading`，和每个存着一份账号记录的模块（用了 `createAccountRecordStore` 的），例如 `inventory`、`neighbors`。它们不去看别的记录里有什么，所以别的模块都能来问它们，只想知道一件事的也不会多带上别的。新加一种记录，它的模块自己就算在内，`client/tests/layers.test.ts` 认得出来，不用另外登记。要几份合起来算的，在它们上面自成一个模块：`records/cooking` 记着会做哪些菜、熟练到哪，够不够做一份还要看库存，所以是 `records/recipeStatus`；`records/neighbors` 说一位友邻的喜好解锁了哪些、今天送过没有，送什么还要看背包和会做的菜，所以是 `records/giftPlan`。只有页面在问的在最上面，例如菜谱列表怎么筛（`records/recipeFilters`）：加一个条件时，哪个模块都问得到，自动做菜的方案也行。
 
@@ -50,7 +50,7 @@
 
 `records/` 里，名字以 `Store`、`Record` 结尾和 `use` 开头的文件才读、才存，别的只算：要用的都由调用的人交给它，不自己去看现在是哪个账号、背包里现在有什么。所以同一个问题在哪个页面上问都是同一个答案，测它也不用假装一个主机端。
 
-花朵和农作物的页面和资料已经在这几层里；它们记着的东西、跑的任务还在 `components/`、`hooks/`、`services/` 和 `utils/` 下，一样一样挪进来。
+农作物的页面和资料已经在这几层里；种植等级、果王保底、堆肥计时和种植规划还在 `components/cropWorkbench/` 和 `utils/` 下，下一步挪进来。
 
 智能体，在 `agent/`：
 
@@ -184,7 +184,7 @@
 
 | 事 | 位置 | 谁看着 |
 | --- | --- | --- |
-| 一种食材有多少、有多确定：看过、手动填过、用掉、可能用掉以后各变成什么样 | 看过和手动填过只在主机端说：`backpack/ingredients.rs`，灶台的列表和背包是同一条规则。边做边扣、选料时读到的一档归智能体 `agent/shared/inventory.py`。由记下的推出「有几件、多确定」两边都会，读同一份 `tests/fixtures/cooking/inventory_events.json`；背包里的其他物品是主机端 `backpack/tab.rs` | 用例：只改一种语言会报。智能体别的模块自己翻记录里的库存，`tests/test_layers.py` 会提醒 |
+| 一种食材有多少、有多确定：看过、手动填过、用掉、可能用掉以后各变成什么样 | 看过和手动填过只在主机端说：`backpack/ingredients.rs`，灶台的列表和背包是同一条规则。边做边扣、选料时读到的一档归智能体 `agent/shared/inventory.py`。由记下的推出「有几件、多确定」两边都会，读同一份 `tests/fixtures/cooking/inventory_events.json`；背包里的其他物品是主机端 `backpack/tab.rs`。能拿去种的花另有一本账，见「花朵和农作物」 | 用例：只改一种语言会报。智能体别的模块自己翻记录里的库存，`tests/test_layers.py` 会提醒 |
 | 一样东西在背包的两个页签里都有，哪个数算数 | 主机端 `backpack/number.rs` 的 `which_tab_counts`，食材和别的都问它，页面看到的、送礼要扣的也都照它：读到了数的先于没读清的，都读到的看哪个晚，同一次扫描里看能看全这一类的那个页签 | 类型检查：`backpack/tab.rs` 以外看不到单独一个页签的数。用例 `tests/fixtures/cooking/inventory_answers.json`：主机端和页面照着同一份答 |
 | 一样东西是食材还是别的，各存在背包的哪一处；从里面拿几样，再放回去 | 主机端 `backpack/inventory.rs`，要读要改都找 `backpack.rs`：送礼用它的 `Exchange` 拿，从哪个账号的背包拿的写在收条（`Receipt`）上，友邻记录只替它留着，撤销时交回去，放回原来那个背包。从哪个数里拿了几件，记在那个数自己身上（`backpack/number.rs` 的 `Number::given`，写成什么样在 `backpack/given.rs`）：重新读到或手动填的是一个新的数，身上没有这一笔，所以不用比时间，那以后又数过的就不加回去。没看清有几件的也照样拿，数量仍然是不知道，只记着拿走过（`Number::used`），页面就不再说至少有一件。库存只有这一份：料理记录里没有，要两份的各问各的 | 类型检查：`backpack/` 里的几个模块，和收条上写着什么，`backpack.rs` 以外看不到。`tests/test_host_modules.py`：主机端别的模块去开背包的文件会报。客户端 `layers.test.ts`：给背包再开一个 store 会报 |
 | 一个任务要按背包里有几件来做 | 开始时当参数告诉它：由开始它的页面或者主机端去问知道的那一处，页面问的是 `records/inventory/inventory.ts`。读到的、用掉的写进任务的报告，由主机端存。智能体里只有做菜自己读、自己写，而且只有食材，因为它边做边扣，在 `cooking/record.py` | `tests/test_layers.py`：智能体别的模块自己读背包文件会报 |
@@ -203,7 +203,7 @@
 | --- | --- | --- |
 | 图鉴的收集标记：谁能加、谁能取消、凭什么，从什么时候起标着，没标的算不算没收集 | 每个账号一份：主机端 `marks.rs`，客户端 `records/marks/handbookMarksStore.ts`，页面上用 `records/marks/useHandbookMarks.ts`；智能体只读，在 `agent/shared/marks.py`。改的人只说标哪些、去掉哪些，是玩家点的还是任务看到的，和哪几份清单游戏里整个列出来了；别处刚标的都留着。每个名字都认准了才算整个列出来：有一个没认出来，它正是收集了、却没标上的那一种，原来说是全的也收回（`records/album/albumSync.ts` 的 `planOfSync`）。一本图鉴有哪些东西、在记录里叫什么，写在它的资料旁边，例如 `catalog/handbookCreatures.ts` 的 `creatureHandbook` | 用例 `tests/fixtures/records/marks.json`：只改一边会报。客户端 `handbookMarks.test.ts`。标记还不分账号时，浏览器里存着几份清单，由 `records/marks/oldMarksStore.ts` 交给账号：只有一个账号时直接交给它，有几个时等玩家在图鉴页上选（`components/items/oldMarksNotice.tsx`）。一个账号的每本图鉴只收一次，收没收过、有哪些是玩家取消过不能带回来的，由主机端随标记存着（`marks.rs` 的 `old_lists`）。清单以后不再更新：别处去读，`layers.test.ts` 的 `OWNERS` 会报 |
 | 背包里有的，图鉴里什么时候标成已收集 | 主机端收下一次扫描时一起标，标给扫描时登录的账号，不用开着页面：`backpack.rs` 的 `keep_scan` 叫 `marks.rs` 的 `see`，哪本图鉴有它在 `handbook_of` | 用例 `tests/fixtures/tasks/backpack_scan.json`，`marks.rs` 里的测试 |
-| 玩家有没有一样东西 | 先分清问的是哪样。收集过没有：看标记就够，扫描背包看到的（作物和花还没有）、自动制作做出来的、万象收藏里有的，看到时就标给那个账号，不用再和背包合起来判断；家具和服饰的「有没有」问的是这个。背包里现在有几件：问 `records/inventory/inventory.ts` 的 `heldCount`。肯定没有：要有一份没标就是没收集的清单才说得了（`readMarks` 的 `whole`），不在背包里不算，身上穿的就不在背包里 | 评审人 |
+| 玩家有没有一样东西 | 先分清问的是哪样。收集过没有：看标记就够，扫描背包看到的（作物和花还没有）、自动制作做出来的、万象收藏里有的，看到时就标给那个账号，不用再和背包合起来判断；家具和服饰的「有没有」问的是这个。背包里现在有几件：问 `records/inventory/inventory.ts` 的 `heldCount`；手头有几株花能种，问的是 `records/flowerInventory`。肯定没有：要有一份没标就是没收集的清单才说得了（`readMarks` 的 `whole`），不在背包里不算，身上穿的就不在背包里 | 评审人 |
 | 一道菜收没收集，这个账号知不知道 | 客户端 `records/cooking/collectedRecipes.ts` 的 `wholeRecipeMarks`，智能体 `cooking/dish/l4/account.py` 的 `collected`。菜的标记在料理记录里，和做菜的任务学会的写在一起；别的图鉴的都在标记的记录里 | 客户端 `layers.test.ts` 的 `OWNERS`。用例 `tests/fixtures/records/cooking.json`：只改一边会报 |
 | 哪些食材这个账号肯定没收集，扫描库存可以照着排除 | 智能体 `cooking/collected.py` 的 `not_collected`：扫描认出是谁的游戏以后才问，读那个账号的标记（`agent/shared/marks.py`），只排除说得准「没标就是没收集」的那几类。还没有标记的账号，照以前版本写在料理记录里的那份 | `tests/test_cooking_collected.py`，读的是用例 `tests/fixtures/records/marks.json`：主机端换了写法会报。客户端 `handbookIds.test.ts`：图鉴里的一样东西对不上是哪种材料 |
 | 同步万象收藏读到的，凭有多确定是谁的图鉴能做什么：直接存给谁，先问的话问哪个账号，能不能问取消标记，整页读全了算不算全 | 有多确定由智能体说：`album/l4/album_scan.py`。能做什么：客户端 `records/album/albumRights.ts` 的 `albumRights`，流程照着存、照着问，玩家说了才存 | 客户端 `albumRights.test.ts`。流程和页面自己看 `account_certain`，`layers.test.ts` 的 `OWNERS` 会报 |
@@ -213,6 +213,21 @@
 | 哪些友邻已经结识，喜好解锁了哪些，今天还要给谁送 | 客户端 `records/neighbors/neighborProgress.ts` 的 `metNeighbors`、`foundState`、`giftDay` | 客户端 `neighborProgress.test.ts`、`neighborRecord.test.ts`。另判断一遍，评审人才看得出 |
 | 今天给谁送什么，每样要几件，背包里拿得出几件 | 客户端 `records/giftPlan/giftPlan.ts` 的 `planGifts`、`giftPieces`、`spareCount`。要加进制作队列时，交给 `atLeast` 的是 `giftPieces`，不减已经排的。手头有什么能送，在 `records/giftPlan/giftSupply.ts` 里凑齐 | 客户端 `giftPlan.test.ts`、`giftSupply.test.ts`。另判断一遍，评审人才看得出 |
 | 送出一件礼物要记下什么，撤销时怎么改回去 | 客户端 `flows/giftGiven.ts` 说送了什么、用掉什么。主机端 `neighbors.rs` 一次记下它、从背包减掉、把发现的喜好记成已解锁，撤销时也一起改回去；同一笔再记一次还是一笔。背包重新读到以前，页面推荐时先去掉刚用掉的几样：`records/giftPlan/giftPlanStore.ts` 的 `spentFrom` | 用例 `tests/fixtures/records/neighbors.json`：只改一边会报。客户端 `giftPlanPanel.test.ts` |
+
+### 花朵和农作物
+
+| 事 | 位置 | 谁看着 |
+| --- | --- | --- |
+| 一株花和邻株怎么判定，一块花田能开出什么、开几朵 | 客户端 `catalog/flowerGarden.ts` 的 `evaluateGarden`、`estimateYieldDistribution`。找阵型时每秒要评很多次，走的是 `catalog/flowerLayout/flowerEmpiricalEval.ts`：判定几次得和它一样，开几朵是近似 | 客户端 `flowerFastScore.test.ts`：判定次数不一样会报。`flowerBreedingModel.test.ts`：开几朵和模拟的差到 5% 会报 |
+| 按哪个杂交模型算，实测的概率是多少；每种品质一天最多开几朵 | 客户端 `catalog/flowerYield.ts` 的 `BreedingModel`、`MODEL_DEFAULT_BASE_RATE_PCT`、`EMPIRICAL_NEW_COLOR_SHARE`，和 `catalog/flowerGarden.ts` 的 `COMMUNITY_DAILY_CAPS`。社区有了新的实测，改这几个数，再看找阵型时的近似系数 `M3_CROWDING`（`catalog/flowerLayout/flowerEmpiricalEval.ts`）还准不准 | 客户端 `flowerBreedingModel.test.ts` |
+| 选中的配方怎么种最好，两种摆法哪个更好，找多久 | 客户端 `catalog/flowerLayout/`，整个是一个模块，只有 `catalog/flowerLayout/index.ts` 一个口子。哪个更好是 `flowerEmpiricalEval.ts` 的 `isBetterScore`，每个求解器都问它 | 客户端 `layers.test.ts`：绕过口子的不过。改了求解器自己跑 `client/benchmarks/flowerQuality.mjs`，它和原版逐个比 |
+| 几条配方能不能种在一块，几株够不够杂交一次 | 客户端 `catalog/flowerHybrid.ts` 的 `canToggleMultiRecipe`、`hasParents` | 评审人 |
+| 手头有几株花，留着几株，拿得出来种的还有几株 | 客户端 `records/flowerInventory/flowerInventory.ts`。排阵和杂交都照 `availableFlowers` 算：留着的不算，格连商店有卖的要多少有多少。怎么改在 `flowerInventoryStore.ts`，留在这台设备上，几个账号共用。背包里也有花，那是另一本账，两边的数不相加 | 客户端 `flowerInventory.test.ts`。另算一遍，评审人才看得出 |
+| 手头的花现在配得出什么，一条配方还差几株，接下来能得到哪些新花 | 客户端 `records/flowerBreeding/flowerBreeding.ts` | 客户端 `flowerBreeding.test.ts` |
+| 排阵计算器上选了什么：哪些存着，哪些只在这一次用，别的窗口改了以后哪些还算数 | 客户端 `records/flowerPlan/flowerPlan.ts`：存的是 `FlowerSettings`；试着改的株数、浇水和手绘的花位（`FlowerTrial`）由页面拿着，`trialOn` 说它们还算不算数。连在一起才说得通的几项，改了一项就一起存（`changedSettings`） | 客户端 `flowerPlan.test.ts`；`twoPages.test.ts`：两个页面各改一处，有一处没了会报 |
+| 每种亲本拿几株、哪几条配方去问求解器 | 客户端 `records/flowerPlan/layoutInputs.ts` | 客户端 `flowerPlan.test.ts` |
+| 花田实测记下什么，加起来说明什么 | 客户端 `records/flowerJournal/flowerJournal.ts` | 客户端 `flowerJournal.test.ts` |
+| 手头有了的花，什么时候标成已收集 | 客户端 `flows/flowerCounted.ts`：玩家填了几株的，和扫描数到的，各走收集标记的一个口子 | 客户端 `flowerPlacementPanel.test.ts` |
 
 ### 账号和记录
 
@@ -240,7 +255,7 @@
 | 存档里有一条读不出来怎么办 | 主机端 `entries.rs`，料理记录也用它：其余的照常给页面，读不出来的原样留在文件里，页面说有几条。智能体的 `cooking/record.py` 写同一份料理记录，也原样留着。背包分三层：文件头读不出来，整份不读也不写；一栏读不出来，只有这一栏没有数，主机端在 `unreadable` 里点名，和从没扫描过分得开，再扫描一次这一栏才会换掉它；栏里一格读不出来，算多一格没认准。食材那一栏和食材组有一条不对就整份不读，做菜照着它们来，原因写在 `entries.rs` 里 | 类型检查：`records!` 里的记录只交得出 `Entries`，整份不读的在它的 `Form` 里写着 `whole`；`maapetit-account/tests/account_records.rs` 把每种都试一遍。用例 `tests/fixtures/records/cooking.json`、`tests/fixtures/cooking/inventory_answers.json`：主机端和智能体只改一边会报 |
 | 存过的东西，以后每一版都读得出来 | `tests/fixtures/saved/`：各版本真正写出来的文件，发版时由 `scripts/saved_files.py` 添上这一版的，只增不改。旧写法在读的时候换成新的：主机端记录的 `from_earlier`，客户端图鉴的 `renamed` | `tests/test_saved_files.py`、主机端 `maapetit-account/tests/saved_files.rs`、客户端 `savedFiles.test.ts` 每次都把它们读一遍，少一样会报 |
 | 一样东西在记录里按什么认 | 按游戏里的编号。没有编号的，按我们起的短名：友邻、星屿、花（`daisy:white`，编号在 `resource/data/flower_ids.json`）；标签写 `#绿色`。名字会改，也会重。菜在已经发布的料理记录、方案和收集标记里按名字，不改；游戏给菜改了名，就在 `resource/data/cuisine_renamed.json` 加一行「以前的名字 → 现在的」，三边读的时候都换成现在的，谁也不认识的名字原样留着 | 友邻记录：类型检查（`GiftKey`），主机端也不收名字。我们起的短名改了，或者菜改了名没加那一行：客户端 `savedFiles.test.ts`。新的记录，评审人问 |
-| 留在这台设备上的东西：旧的、坏的怎么读，没存下怎么办，别的窗口和任务改了怎么跟上，两个页面一起改怎么都留着 | 客户端 `records/device/deviceRecord.ts`。花朵和农作物页面自己的东西还由以前的 `hooks/useSaveWorkbenchProgress.ts` 存，新的不用它 | 客户端 `layers.test.ts` 的 `OWNERS`；`twoPages.test.ts`：两个页面各改一处，有一处没留下会报 |
+| 留在这台设备上的东西：旧的、坏的怎么读，没存下怎么办，别的窗口和任务改了怎么跟上，两个页面一起改怎么都留着 | 客户端 `records/device/deviceRecord.ts`。农作物页面自己的东西还由以前的 `hooks/useSaveWorkbenchProgress.ts` 存，新的不用它 | 客户端 `layers.test.ts` 的 `OWNERS`；`twoPages.test.ts`：两个页面各改一处，有一处没留下会报 |
 | 游戏里今天是哪一天，从什么时候开始，下一天什么时候开始，各区服的钟现在几点，菜价什么时候换 | 客户端 `catalog/gameClock.ts`。一天从区服时间 06:00 开始，所以每天夜里有几个小时，电脑上的日期和游戏里的不是同一天。按天记的东西用 `petitServerDayKey` 作键。智能体自己的在 `daily/clock.py`，主机端的在 `crates/maapetit-game-time` | 客户端 `layers.test.ts` 的 `OWNERS`，和 `gameClock.test.ts`。只改了一种语言，评审人看 |
 
 ### 任务，和三边互相说的话
@@ -305,6 +320,7 @@
 | 起一个不会重复的编号 | `utils/randomUUID.ts` |
 | 一样东西叫什么；它的图标；能复制的星空码，旁边带「一键前往」 | `catalog/itemNames.ts` 的 `gameItemName`；`components/items/ItemIcon.tsx`，图鉴里的东西用旁边的 `HandbookItemIcon.tsx`；`components/items/StarCode.tsx` |
 | 复制一段文字；用玩家的浏览器打开一个网页；很长的列表，只画屏幕上看得到的 | `utils/clipboard.ts`；`utils/externalUrl.ts`；`components/ui/VirtualRows.tsx` |
+| 读智能体写在 `config` 下的一份文字 | `services/localFiles.ts` 的 `readLocalFile`，只有桌面客户端读得到。新的任务不写这样的文件，写报告 |
 
 ## 加一样同类的东西，写哪几处
 

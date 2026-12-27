@@ -1,19 +1,16 @@
-import { exploreFlowerBatch, type ConsiderFlowerGrid } from '@/catalog/flowerLayout/flowerAnneal';
+import { exploreFlowerBatch, type ConsiderFlowerGrid } from './flowerAnneal';
 import {
-  exceedsStockYield, flowerCandidates, matchesFlowerInput, type FlowerCandidate, type FlowerMinimums,
-} from '@/catalog/flowerLayout/flowerCandidates';
-import { searchFlowerExact, type FlowerExactCursor } from '@/catalog/flowerLayout/flowerExact';
+  exceedsStockYield, flowerCandidates, matchesFlowerInput, type FlowerCandidate,
+} from './flowerCandidates';
+import { FlowerSearchInterrupted } from './flowerEmpiricalEval';
+import { searchFlowerExact, type FlowerExactCursor } from './flowerExact';
+import { flowerPatterns } from './flowerPatterns';
+import { repairFlowerBatch } from './flowerRepair';
 import {
-  FlowerSearchInterrupted, flowerBudget, summarizeFlowerLayout,
+  DEFAULT_FLOWER_SECONDS, flowerBudget, flowerInputKey, summarizeFlowerLayout, type FlowerMinimums,
   type SolveMultiRecipeParams as Params, type SolveMultiRecipeResult as Layout,
-} from '@/catalog/flowerHybrid';
-import { flowerPatterns } from '@/catalog/flowerLayout/flowerPatterns';
-import { repairFlowerBatch } from '@/catalog/flowerLayout/flowerRepair';
-import { polishFlowerLayout, refinePairs, solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
-import { DEFAULT_FLOWER_SECONDS, flowerInputKey } from './flowerTimeBudget';
-
-export { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
-export type { FlowerCandidate, FlowerMinimums } from '@/catalog/flowerLayout/flowerCandidates';
+} from './flowerRequest';
+import { polishFlowerLayout, refinePairs, solveFlowerPlan } from './flowerSolver';
 
 export interface FlowerProgress {
   rounds: number;

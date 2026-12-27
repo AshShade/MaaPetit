@@ -1,13 +1,9 @@
+import { getMultiRecipeTopology } from '@/catalog/flowerHybrid';
 import type { flowerCandidates } from './flowerCandidates';
 import {
-  createFastMultiEvalContext,
-  fastEvaluateMultiGrid,
-  getMultiRecipeTopology,
-  type CandidateScore,
-  type FastMultiEvalContext,
-  type SolveMultiRecipeParams,
-  type SolveMultiRecipeResult,
-} from '@/catalog/flowerHybrid';
+  createFastMultiEvalContext, fastEvaluateMultiGrid, type CandidateScore, type FastMultiEvalContext,
+} from './flowerEmpiricalEval';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult } from './flowerRequest';
 
 function createEmpiricalRepairState(grid: Int8Array, context: FastMultiEvalContext, expected: number[]) {
   const counts = new Int32Array(context.stride);

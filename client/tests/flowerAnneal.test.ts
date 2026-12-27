@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  computeEffectiveBreedingRate,
-  evaluateGarden,
-  estimateYieldDistribution,
-  getFamilyRecipes,
-  solveMultiRecipeFlowerLayout,
-  type SolveMultiRecipeParams,
-  type SolveMultiRecipeResult,
-} from '@/catalog/flowerHybrid';
+  computeEffectiveBreedingRate, estimateYieldDistribution, evaluateGarden,
+} from '@/catalog/flowerGarden';
+import { getFamilyRecipes } from '@/catalog/flowerHybrid';
 import { annealFlowerCandidate } from '@/catalog/flowerLayout/flowerAnneal';
+import { solveMultiRecipeFlowerLayout } from '@/catalog/flowerLayout/flowerFromScratch';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult } from '@/catalog/flowerLayout/flowerRequest';
 import { inspectFlowerLayout, solveFlowerPlan } from '@/catalog/flowerLayout/flowerSolver';
 
 const winter = getFamilyRecipes('winter_adonis');

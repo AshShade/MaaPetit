@@ -45,7 +45,7 @@ import { report } from './report';
 const OLD_FOLDER = /^components\/(?:aggregator|handbook|living)\//;
 const OTHER_FOLDER = /^(?:components(?:\/aggregator|\/handbook|\/living)?|hooks|services|stores|utils)\/[^/]+$/;
 /** What these pages are about: the word that the name of such a file starts with. Alone it says too little: the album is the photo album, too */
-const WORDS = new Set(('aggregator album backpack bag clothing cook cooking craft creature cuisine dish furniture gift handbook ingredient '
+const WORDS = new Set(('aggregator album backpack bag clothing cook cooking craft creature cuisine dish flower furniture garden gift handbook ingredient '
   + 'islet listing living material neighbor recipe shopping starsea stock wish wishlist').split(' '));
 /** Words that the glossary (`docs/zh-cn/develop/layered-framework.md`) has another one for */
 const RETIRED = { cuisine: 'cooking', bag: 'backpack', owned: 'collected', tier: 'quality or proficiency' };
@@ -83,7 +83,7 @@ const OWNERS: {
   /** Only here it means that: elsewhere it is the usual way to do something else */
   within?: RegExp;
 }[] = [
-  // The hook is how the pages of flowers and crops save.
+  // The hook is how the page of the crops saves.
   { certain: true, decides: 'how something is kept on this device (`createDeviceRecord`)', files: ['records/device/deviceRecord.ts'],
     word: /\b(?:localStorage|sessionStorage|indexedDB)\b|\buseSaveWorkbenchProgress[<(]/ },
   // They are in the record of each account since then, and nobody keeps these lists up any more
@@ -210,10 +210,14 @@ function misplaced(sources: Sources): string[] {
   return [...sources.keys()].filter((file) => OTHER_FOLDER.test(file) && ours(file) && !asksNetwork(sources, file)).map((file) => `${file}: ${WHERE}`);
 }
 
-/** Who gets into `runs` past its one opening, `index.ts`. An old name outside the layers, which only passes on what has moved, does not */
-const pastRuns = (sources: Sources): string[] => [...sources].filter(([file, source]) => !file.startsWith('runs/') && (inLayers(file) || !movedTo(source)))
-  .flatMap(([file, source]) => importsOf(file, source).map((module) => fileOf(sources, module) ?? module).filter((target) => target.startsWith('runs/') && target !== 'runs/index.ts')
-    .map((target) => `${file} uses ${target}: ask runs/ for it, by its index.ts`));
+/** The folders that are one module, beside those in `records/`: `index.ts` is their only opening */
+const ONE_MODULE = ['runs/', 'catalog/flowerLayout/'];
+/** Who gets into one of them past that. An old name outside the layers, which only passes on what has moved, does not */
+const pastOpening = (sources: Sources): string[] => ONE_MODULE.flatMap((folder) => [...sources]
+  .filter(([file, source]) => !file.startsWith(folder) && (inLayers(file) || !movedTo(source)))
+  .flatMap(([file, source]) => importsOf(file, source).map((module) => fileOf(sources, module) ?? module)
+    .filter((target) => target.startsWith(folder) && target !== `${folder}index.ts`)
+    .map((target) => `${file} uses ${target}: ask ${folder} for it, by its index.ts`)));
 
 /** What `runs` takes from the record of one task. The next task would bring its own, and who changes how a task ends would have to know them all */
 const recordsInRuns = (sources: Sources): string[] => [...sources].filter(([file]) => file.startsWith('runs/')).flatMap(([file, source]) =>
@@ -765,14 +769,20 @@ describe('client layers', () => {
     expect(made("import { taskEnded } from '@/records/account/store';\nimport type { Kept } from '@/records/reading';\nimport { saveText } from '@/records/device';\nconst ended = (kept: Kept) => kept.outcome === 'saved' && taskEnded(kept);")).toEqual([]);
   });
 
-  it('ask runs for a task by its one opening', () => {
-    refuse(pastRuns(client));
-    const past = (file: string, source: string) => pastRuns(new Map([['runs/index.ts', "export { createScanRun } from './scanRun';"], ['runs/scanRun.ts', ''], [file, source]]));
+  it('ask a folder that is one module by its one opening', () => {
+    refuse(pastOpening(client));
+    for (const folder of ONE_MODULE) expect(client.has(`${folder}index.ts`), folder).toBe(true);
+    const past = (file: string, source: string) => pastOpening(new Map([['runs/index.ts', "export { createScanRun } from './scanRun';"], ['runs/scanRun.ts', ''], [file, source]]));
     expect(past('flows/crops.ts', "import { createScanRun } from '@/runs';")).toEqual([]);
     expect(past('flows/crops.ts', "import { createScanRun } from '@/runs/scanRun';")).toEqual(['flows/crops.ts uses runs/scanRun.ts: ask runs/ for it, by its index.ts']);
     // Those of others who import it by its old name are not told to change that; whoever works in the layers goes the way of the others there
     const passedOn = "/** Moved */\nexport { createScanRun } from '@/runs/scanRun';";
     expect([past('services/scanRun.ts', passedOn), past('flows/scanRun.ts', passedOn)].map(({ length }) => length)).toEqual([0, 1]);
+    // What one of the searches finds is not the answer yet: the others may have a better one, so two pages would show two layouts for the same flowers
+    const plant = (source: string) => pastOpening(new Map([['catalog/flowerLayout/index.ts', "export { solveFlowerPlan } from './flowerSolver';"],
+      ['catalog/flowerLayout/flowerFromScratch.ts', ''], ['features/flowers/Bed.tsx', source]]));
+    expect(plant("import { solveFlowerPlan } from '@/catalog/flowerLayout';")).toEqual([]);
+    expect(plant("import { solveMultiRecipeFlowerLayout } from '@/catalog/flowerLayout/flowerFromScratch';")).toEqual([expect.stringContaining('ask catalog/flowerLayout/ for it')]);
   });
 
   it('keep item data free of state', () => {

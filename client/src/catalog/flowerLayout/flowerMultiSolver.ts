@@ -4,26 +4,15 @@
  * 将图二分、双方向种子构造、局部搜索、对称目标配方自同构对齐与星形优质格位分配
  * 拆分为独立辅助函数，确保实测 M3 / M1 模型下的优先级与对称性一致。
  */
-
+import { PAIR_DIRS, type FlowerPlantCell } from '@/catalog/flowerGarden';
+import { type FlowerColorId, type FlowerFamilyId } from '@/catalog/flowerHybrid';
+import { type BreedingModel } from '@/catalog/flowerYield';
 import {
-  PAIR_DIRS,
-  computeSecondarySpotContributions,
-  createFastEvalContext,
-  fastEvaluateMultiGrid,
-  hasSpawnSlot,
-  isBetterScore,
-  sampleLargeGarden,
-  type CandidateScore,
-  type FastMultiEvalContext,
+  computeSecondarySpotContributions, createFastEvalContext, fastEvaluateMultiGrid, hasSpawnSlot,
+  isBetterScore, sampleLargeGarden, type CandidateScore, type FastMultiEvalContext,
 } from './flowerEmpiricalEval';
-import type {
-  FlowerColorId,
-  FlowerFamilyId,
-  FlowerPlantCell,
-  QuantityMode,
-  SolveLayoutResult,
-  SolveObjective,
-} from '@/catalog/flowerHybrid';
+import { type SolveLayoutResult } from './flowerPairSolver';
+import { type QuantityMode, type SolveObjective } from './flowerRequest';
 
 export const MULTI_SEARCH_SIDE = 28;
 
@@ -846,7 +835,7 @@ export function assignStarSecondaryColors(options: {
   baseRes: SolveLayoutResult;
   effectiveRate: number;
   hubHasSelfByproduct: boolean;
-  breedingModel: 'm3' | 'm1';
+  breedingModel: BreedingModel;
   perCell: ReadonlyArray<{ targetJudgments: number; blocked: boolean }>;
 }): Array<FlowerPlantCell | null> {
   const {

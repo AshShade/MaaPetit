@@ -1,14 +1,9 @@
+import { getMultiRecipeTopology, type FlowerColorId } from '@/catalog/flowerHybrid';
 import {
-  createFastMultiEvalContext,
-  fastEvaluateMultiGrid,
-  getMultiRecipeTopology,
-  isBetterScore,
-  type CandidateScore,
-  type FlowerColorId,
-  type SolveMultiRecipeParams,
-  type SolveMultiRecipeResult,
-} from '@/catalog/flowerHybrid';
+  createFastMultiEvalContext, fastEvaluateMultiGrid, isBetterScore, type CandidateScore,
+} from './flowerEmpiricalEval';
 import { rearrangeFlowerNeighborhood } from './flowerNeighborhood';
+import type { SolveMultiRecipeParams, SolveMultiRecipeResult } from './flowerRequest';
 
 const INCREMENTAL_THRESHOLD = 260;
 

@@ -37,7 +37,7 @@ import { useMenuNavigation } from '@/components/ui/useMenuNavigation';
 import { GAME_ICONS } from '@/assets/gameIcons';
 import { useAppStore } from '@/stores/appStore';
 import { TaskList, AddTaskPanel, LogsPanel } from '@/components';
-import { EmptyInstanceGuide } from '@/components/TaskList';
+import { EmptyInstanceGuide } from './TaskList';
 import { CheckboxMark } from '@/components/ui/TriStateCheckbox';
 import { TaskDetailPanel } from '@/components/TaskItem';
 import { ContextMenu, useContextMenu, type MenuItem } from '@/components/ui/ContextMenu';
@@ -46,7 +46,7 @@ import {
   getFlowTabCloseVisualState,
   INITIAL_FLOW_TAB_CLOSE_SNAPSHOT,
   type FlowTabCloseSnapshot,
-} from '@/components/shell/flowTabCloseState';
+} from './flowTabCloseState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { getInterfaceLangKey } from '@/i18n';
 import { resolveI18nText } from '@/services/contentResolver';
@@ -59,17 +59,17 @@ import {
   importTabConfigFromFile,
   materializeImportedTabTasks,
   migrateSharedTab,
-} from '@/utils/tabExportImport';
+} from './tabExportImport';
 import type { PresetItem } from '@/types/interface';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { useShell } from './ShellContext';
+import { useShell } from '@/components/shell/ShellContext';
 import { MobileSheet } from '@/components/ui/MobileSheet';
 import { TabRail } from '@/components/ui/TabRail';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';
 
 const LazyRecentlyClosedPanel = lazy(async () => {
-  const module = await import('@/components/RecentlyClosedPanel');
+  const module = await import('./RecentlyClosedPanel');
   return { default: module.RecentlyClosedPanel };
 });
 
@@ -235,7 +235,7 @@ function resolvePresetIcon(preset: PresetItem): string {
   return GAME_ICONS.plan;
 }
 
-export function DesktopMainWorkspace() {
+export function TasksPage() {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const {

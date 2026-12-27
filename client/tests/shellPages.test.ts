@@ -50,7 +50,7 @@ const { standIn, nothing, mounted, parts } = await vi.hoisted(async () => {
   return { standIn, nothing: () => null, mounted, parts };
 });
 
-vi.mock('@/components/shell/DesktopMainWorkspace', () => ({ DesktopMainWorkspace: standIn('main') }));
+vi.mock('@/features/tasks/TasksPage', () => ({ TasksPage: standIn('main') }));
 vi.mock('@/features/crops/CropWorkbenchModal', () => ({ CropWorkbenchModal: standIn('crop') }));
 vi.mock('@/features/flowers/FlowerWorkbenchModal', () => ({ FlowerWorkbenchModal: standIn('flower') }));
 vi.mock('@/features/cooking/CookingWorkbenchModal', () => ({ CookingWorkbenchModal: standIn('cooking') }));

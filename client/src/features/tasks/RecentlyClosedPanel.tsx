@@ -8,7 +8,7 @@ import type { ProjectInterface } from '@/types/interface';
 import clsx from 'clsx';
 import { getInterfaceLangKey, uiLanguage } from '@/i18n';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { ModalPortal } from './ui/Modal';
+import { ModalPortal } from '@/components/ui/Modal';
 import { computeAnchoredPopoverStyle } from '@/components/ui/popoverPosition';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { MobileSheet } from '@/components/ui/MobileSheet';

@@ -6,7 +6,7 @@ import { motionAllowed } from '@/utils/controlMotion';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeWorkbenchDom, WorkbenchEvent } from './stubs/workbenchDom';
-import { InlineNameEditor } from '@/components/listItemShared';
+import { InlineNameEditor } from '@/features/tasks/listItemShared';
 import { ResizeHandle } from '@/components/ui/ResizeHandle';
 import { Segmented } from '@/components/ui/Segmented';
 import { useModalFocusTrap } from '@/components/ui/Modal';

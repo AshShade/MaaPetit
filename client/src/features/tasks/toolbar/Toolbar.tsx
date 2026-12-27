@@ -10,9 +10,9 @@ import { refreshBackendStates } from '@/services/taskRuntimeSync';
 import clsx from 'clsx';
 import { loggers } from '@/utils/logger';
 import { PermissionModal } from './PermissionModal';
-import { PreflightDialog } from '../PreflightDialog';
+import { PreflightDialog } from '@/features/tasks/PreflightDialog';
 import { preflightIssues, type PreflightIssue } from '@/services/preflight';
-import { MinimapToolbarButtons } from '../MinimapToolbarButtons';
+import { MinimapToolbarButtons } from '@/components/MinimapToolbarButtons';
 import { stopInstanceTasks } from '@/services/taskStopService';
 import { runRemoteStartFlow } from '@/services/remoteStartFlow';
 import {

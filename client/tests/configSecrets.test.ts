@@ -3,7 +3,7 @@ import { sanitizeCredentialBackup, saveConfig } from '@/stores/configFile';
 import { defaultConfig, defaultExternalNotificationSettings } from '@/types/config';
 import { apiPut } from '@/utils/backendApi';
 import type { Instance, OptionDefinition } from '@/types/interface';
-import { buildTabConfigExportText, importTabConfigFromText } from '@/utils/tabExportImport';
+import { buildTabConfigExportText, importTabConfigFromText } from '@/features/tasks/tabExportImport';
 import { decryptPasswordOptionValues, preparePasswordOptionValues } from '@/tasks/passwordOptionValues';
 
 function encodeLegacySecret(plaintext: string, keyMaterial: string): string {

@@ -18,7 +18,7 @@ import { ContextMenu, useContextMenu, type MenuItem } from '@/components/ui/Cont
 import { isTauri } from '@/utils/paths';
 import { useExportLogs } from '@/hooks/useExportLogs';
 import { FailureFeedbackButton } from './FailureFeedbackButton';
-import { ExportLogsModal } from './settings/system/ExportLogsModal';
+import { ExportLogsModal } from '@/components/shell/ExportLogsModal';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { MobileSheet } from '@/components/ui/MobileSheet';
 import { getAllLogsFromBackend } from '@/utils/logStdout';

@@ -1,4 +1,4 @@
-import { FloatingScroll } from './ui/FloatingScroll';
+import { FloatingScroll } from '@/components/ui/FloatingScroll';
 import { DisclosureChevron } from '@/components/ui/Disclosure';
 import { useState, useCallback, useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,15 +14,15 @@ import { useShallow } from 'zustand/react/shallow';
 import type { SchedulePolicy } from '@/types/interface';
 import clsx from 'clsx';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { SegmentedButton } from './ui/Segmented';
-import { DialogFrame } from './ui/DialogFrame';
-import { ModalPortal } from './ui/Modal';
+import { SegmentedButton } from '@/components/ui/Segmented';
+import { DialogFrame } from '@/components/ui/DialogFrame';
+import { ModalPortal } from '@/components/ui/Modal';
 import { SwitchButton } from '@/components/ui/FormControls';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { ScheduleReset } from './ScheduleReset';
-import { resolveSchedulePanel, type SchedulePanelTarget } from './toolbar/schedule';
+import { resolveSchedulePanel, type SchedulePanelTarget } from '@/features/tasks/toolbar/schedule';
 import { applyRangeEdits, ScheduleTimeRanges, type RangeEdit } from './ScheduleTimeRanges';
-import { isTargetInsideOwnedSelectMenu } from './ui/SelectDropdown';
+import { isTargetInsideOwnedSelectMenu } from '@/components/ui/SelectDropdown';
 import { MobileSheet } from '@/components/ui/MobileSheet';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);

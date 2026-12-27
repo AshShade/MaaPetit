@@ -7,7 +7,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) })
 import { migrateAutoCookTask } from '@/tasks/autoCookMigration';
 import { validateInstanceInputOptions } from '@/tasks/inputOptionValidation';
 import { generateTaskPipelineOverride } from '@/tasks/pipelineOverride';
-import { buildTabConfigExportText, importTabConfigFromText, materializeImportedTabTasks } from '@/utils/tabExportImport';
+import { buildTabConfigExportText, importTabConfigFromText, materializeImportedTabTasks } from '@/features/tasks/tabExportImport';
 
 const projectInterface = {
   interface_version: 2,

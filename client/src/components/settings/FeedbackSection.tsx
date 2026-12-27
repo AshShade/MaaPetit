@@ -14,7 +14,7 @@ import { isTauri } from '@/utils/paths';
 import { openDocsPage } from '@/utils/docsLinks';
 import { useExportLogs } from '@/hooks/useExportLogs';
 import { IntegritySupportNotice } from '@/components/shell/IntegrityNotice';
-import { ExportLogsModal } from './system/ExportLogsModal';
+import { ExportLogsModal } from '@/components/shell/ExportLogsModal';
 import { FeedbackScreenshots } from './FeedbackScreenshots';
 import { SettingsLinkBanner } from './SettingsLinkBanner';
 

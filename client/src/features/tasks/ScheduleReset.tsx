@@ -6,7 +6,7 @@ import { GAME_SERVERS, parseGameServer, PETIT_DAILY_RESET_HOUR, SERVER_UTC_HOURS
 import { sourceForServer } from '@/catalog/aggregatorSource';
 import { GAME_ICONS } from '@/assets/gameIcons';
 import { cropMarketWindowInfo, dailyResetDuration } from '@/stores/accountStateStore';
-import { SelectDropdown } from './ui/SelectDropdown';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 
 function ServerLandscape({ night }: { night: boolean }) {
   return (

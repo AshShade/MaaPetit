@@ -21,7 +21,7 @@ import {
 import { useExplorationStore } from '@/services/explorationService';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useExportLogs } from '@/hooks/useExportLogs';
-import { ExportLogsModal } from './ExportLogsModal';
+import { ExportLogsModal } from '@/components/shell/ExportLogsModal';
 import { DirectoryButton } from './DirectoryButton';
 
 const RETENTION_DAY_OPTIONS = [7, 14, 30, 90] as const;

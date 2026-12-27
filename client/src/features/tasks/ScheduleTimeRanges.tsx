@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SchedulePolicy } from '@/types/interface';
-import { SelectDropdown } from './ui/SelectDropdown';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));

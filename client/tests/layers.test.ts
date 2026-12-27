@@ -827,12 +827,12 @@ describe('client layers', () => {
   it('leave to the pages what only they need, when the workspace starts', () => {
     refuse(heavyAtTheStart(client));
     const made = (app: string, files: Record<string, string> = {}) => heavyAtTheStart(new Map(Object.entries({
-      'App.tsx': "import { TaskList } from '@/components/TaskList';", 'components/TaskList.tsx': app, 'records/cookingOption/index.ts': '',
+      'App.tsx': "import { TaskList } from '@/features/tasks/TaskList';", 'features/tasks/TaskList.tsx': app, 'records/cookingOption/index.ts': '',
       'records/cookingPlan/index.ts': "import { ingredientsFor } from '@/records/recipeStatus';\nimport { heldForDish } from '@/records/inventory';",
       'records/recipeStatus/index.ts': '', 'records/inventory/index.ts': "export const useBackpack = createAccountRecordStore<Backpack>('backpack', 'message');",
       'records/marks/store.ts': "import { savedText } from '@/records/device';\nexport const useMarks = createAccountRecordStore<Marks>('marks', 'line');", 'records/device/index.ts': '', ...files,
     })));
-    expect(made("import { cookingOptionKind } from '@/records/cookingPlan';")).toEqual([expect.stringMatching(/^components\/TaskList\.tsx uses records\/cookingPlan\/index\.ts: .* records\/cookingPlan, records\/recipeStatus\. /)]);
+    expect(made("import { cookingOptionKind } from '@/records/cookingPlan';")).toEqual([expect.stringMatching(/^features\/tasks\/TaskList\.tsx uses records\/cookingPlan\/index\.ts: .* records\/cookingPlan, records\/recipeStatus\. /)]);
     // The small one, one that only says what is recorded, a type, and what comes with the page that needs it
     expect(made("import { cookingOptionKind } from '@/records/cookingOption';\nimport { marked } from '@/records/marks/store';")).toEqual([]);
     expect(made("import type { AutoCookPlan } from '@/records/cookingPlan';\nconst Editor = lazy(() => import('@/records/cookingPlan'));")).toEqual([]);
@@ -917,7 +917,7 @@ describe('client layers', () => {
     expect(problem('catalog/a.ts', 'components/ui/Modal')).toBeTruthy();
     expect(problem('components/items/A.tsx', 'features/living/B')).toBeTruthy();
     expect(problem('features/living/A.tsx', 'features/cooking/B')).toBeTruthy();
-    expect(problem('records/a.ts', 'components/TaskList')).toBeTruthy();
+    expect(problem('records/a.ts', 'features/tasks/TaskList')).toBeTruthy();
     expect(problem('records/a.ts', 'runs/index')).toBeTruthy();
     expect(problem('records/a.ts', 'services/aggregatorService')).toBeTruthy();
     expect(problem('records/a.ts', 'utils/hostClient')).toBeNull();
@@ -925,7 +925,7 @@ describe('client layers', () => {
     expect(problem('records/a.ts', 'flows/b')).toBeTruthy();
     expect(problem('runs/a.ts', 'features/cooking/B')).toBeTruthy();
     expect(problem('runs/a.ts', 'components/items/B')).toBeTruthy();
-    expect(problem('runs/a.ts', 'components/TaskList')).toBeTruthy();
+    expect(problem('runs/a.ts', 'features/tasks/TaskList')).toBeTruthy();
     expect(problem('runs/a.ts', 'flows/b')).toBeTruthy();
     expect(problem('runs/a.ts', 'records/b')).toBeNull();
     expect(problem('runs/a.ts', 'services/maaService')).toBeNull();
@@ -937,7 +937,7 @@ describe('client layers', () => {
     expect(problem('tasks/a.ts', 'components/ui/Modal')).toBeTruthy();
     expect(problem('tasks/a.ts', 'records/cookingOption/index')).toBeNull();
     expect(problem('flows/a.ts', 'components/items/B')).toBeTruthy();
-    expect(problem('flows/a.ts', 'components/TaskList')).toBeTruthy();
+    expect(problem('flows/a.ts', 'features/tasks/TaskList')).toBeTruthy();
     expect(problem('flows/a.ts', 'runs/index')).toBeNull();
     expect(problem('flows/a.ts', 'services/shopOffersService')).toBeNull();
     expect(problem('flows/a.ts', 'records/b')).toBeNull();

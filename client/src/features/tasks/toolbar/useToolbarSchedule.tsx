@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { SchedulePanel, ScheduleQuickPopover } from '../SchedulePanel';
+import { SchedulePanel, ScheduleQuickPopover } from '@/features/tasks/SchedulePanel';
 import type { Instance } from '@/types/interface';
 import { ScheduleButton } from './ScheduleButton';
 import type { ScheduleExecutionInfo } from '@/stores/types';

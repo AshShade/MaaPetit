@@ -1,6 +1,6 @@
 import { TaskGameLanguageNotice } from '@/components/ui/GameLanguageNotice';
 import { DisclosureChevron } from '@/components/ui/Disclosure';
-import { RedeemCodesPanel } from '@/components/RedeemCodesPanel';
+import { RedeemCodesPanel } from '@/features/tasks/RedeemCodesPanel';
 import {
   GripVertical,
   X,
@@ -17,7 +17,7 @@ import { MobileSheet } from '@/components/ui/MobileSheet';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { InlineNameEditor } from '@/components/listItemShared';
+import { InlineNameEditor } from '@/features/tasks/listItemShared';
 import { TriStateCheckbox } from '@/components/ui/TriStateCheckbox';
 import { stripInlineRichText } from '@/utils/richText';
 import clsx from 'clsx';

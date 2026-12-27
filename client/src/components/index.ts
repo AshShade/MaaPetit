@@ -1,7 +1,7 @@
 export { TitleBar } from './TitleBar';
-export { TaskList } from './TaskList';
+export { TaskList } from '@/features/tasks/TaskList';
 export { TaskItem } from './TaskItem';
-export { ActionItem } from './ActionItem';
+export { ActionItem } from '@/features/tasks/ActionItem';
 export {
   SwitchButton,
   TextInput,
@@ -14,13 +14,13 @@ export {
   FileField,
 } from '@/components/ui/FormControls';
 export { OptionEditor } from '@/components/options/OptionEditor';
-export { AddTaskPanel } from './AddTaskPanel';
+export { AddTaskPanel } from '@/features/tasks/AddTaskPanel';
 export { Toolbar } from './Toolbar';
-export { LogsPanel } from './LogsPanel';
+export { LogsPanel } from '@/features/tasks/LogsPanel';
 export { SettingsPage } from './SettingsPage';
 export { AutoWelcomeDialog, ManualWelcomeDialog } from './WelcomeDialog';
 export { ConnectionPanel } from './ConnectionPanel';
-export { SchedulePanel } from './SchedulePanel';
+export { SchedulePanel } from '@/features/tasks/SchedulePanel';
 export { ContextMenu, useContextMenu } from '@/components/ui/ContextMenu';
 export type { MenuItem, ContextMenuState } from '@/components/ui/ContextMenu';
 export { InstallConfirmModal } from './InstallConfirmModal';

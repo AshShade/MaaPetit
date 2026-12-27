@@ -1,7 +1,7 @@
 import { FloatingScroll } from '@/components/ui/FloatingScroll';
 import { DisclosureChevron } from '@/components/ui/Disclosure';
-import { FailureFeedbackButton } from '@/components/FailureFeedbackButton';
-import { RedeemCodesPanel } from '@/components/RedeemCodesPanel';
+import { FailureFeedbackButton } from '@/features/tasks/FailureFeedbackButton';
+import { RedeemCodesPanel } from '@/features/tasks/RedeemCodesPanel';
 import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Play, ChevronsDown, BookOpen, ExternalLink, Trash2 } from 'lucide-react';
@@ -30,7 +30,7 @@ import { canEditTaskOptions } from './taskState';
 import { TaskMedallion } from './TaskMedallion';
 import { DescriptionContent } from './DescriptionContent';
 import { OptionListRenderer } from './OptionListRenderer';
-import { BeachcombingTaskSummary } from '../BeachcombingSummary';
+import { BeachcombingTaskSummary } from '@/components/BeachcombingSummary';
 
 /**
  * 桌面端右侧内联任务详情面板（与 TaskItem 共用 OptionListRenderer / DescriptionContent，

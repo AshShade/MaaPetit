@@ -14,7 +14,7 @@ import {
   buildTabConfigExportText,
   importTabConfigFromText,
   materializeImportedTabTasks,
-} from '@/utils/tabExportImport';
+} from '@/features/tasks/tabExportImport';
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(async () => undefined),
@@ -260,7 +260,7 @@ describe('startGameTask helpers & legacy migration', () => {
       'start_game',
     ]);
 
-    // Also verify materializeImportedTabTasks (shared by TaskList and DesktopMainWorkspace handleImportNewFlow)
+    // Also verify materializeImportedTabTasks (shared by TaskList and TasksPage handleImportNewFlow)
     // directly normalizes raw legacy task names and preserves option values.
     const { tasks } = materializeImportedTabTasks(
       [

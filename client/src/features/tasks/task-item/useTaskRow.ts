@@ -36,7 +36,7 @@ import { maaService } from '@/services/maaService';
 import { useResolvedContent } from '@/services/contentResolver';
 import { cookingOptionKind, cookingOptionSummary, nestedCookingSummaries } from '@/records/cookingOption';
 import { useContextMenu } from '@/components/ui/ContextMenu';
-import { buildListItemMenuItems } from '@/components/listItemShared';
+import { buildListItemMenuItems } from '@/features/tasks/listItemShared';
 import { getTaskCheckboxState } from '@/components/ui/TriStateCheckbox';
 import { taskStartService } from '@/services/taskStartService';
 import type { MenuItem } from '@/components/ui/ContextMenu';

@@ -2,7 +2,7 @@ import i18n from '@/i18n';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AddTaskPanel } from '@/components/AddTaskPanel';
+import { AddTaskPanel } from '@/features/tasks/AddTaskPanel';
 import { FlowerPlacementPanel } from '@/features/flowers/FlowerPlacementPanel';
 import { TaskItem } from '@/components/TaskItem';
 import { useAppStore } from '@/stores/appStore';

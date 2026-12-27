@@ -1,2 +1,2 @@
-export { PermissionModal } from './PermissionModal';
-export { ScheduleButton } from './ScheduleButton';
+export { PermissionModal } from '@/features/tasks/toolbar/PermissionModal';
+export { ScheduleButton } from '@/features/tasks/toolbar/ScheduleButton';

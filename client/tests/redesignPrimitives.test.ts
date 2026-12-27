@@ -22,8 +22,8 @@ import {
   registerOwnedSelectMenu,
 } from '../src/components/ui/SelectDropdown';
 import { computeNextScheduleLabel } from '../src/components/Toolbar';
-import { resolveSchedulePanel } from '../src/components/toolbar/schedule';
-import { shouldAutoRenameInstanceOnPreset } from '../src/components/TaskList';
+import { resolveSchedulePanel } from '../src/features/tasks/toolbar/schedule';
+import { shouldAutoRenameInstanceOnPreset } from '../src/features/tasks/TaskList';
 import {
   clearResourceDirty,
   isResourceDirty,

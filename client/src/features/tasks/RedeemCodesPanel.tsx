@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { watchJournal } from '@/services/hostClient';
 import clsx from 'clsx';
-import { SelectDropdown } from './ui/SelectDropdown';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { toast } from 'sonner';
 import {
   AlertTriangle,

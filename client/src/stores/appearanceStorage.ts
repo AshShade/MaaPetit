@@ -8,7 +8,7 @@
 import { clampBackgroundBlur, DEFAULT_BACKGROUND_BLUR } from '@/utils/wallpaper';
 import type { AccentColor, CustomAccent } from '@/themes/types';
 import type { Theme, Language } from '@/stores/types';
-import type { WindowSize, WindowPosition, ScreenshotFrameRate } from '@/types/config';
+import type { WindowSize, WindowPosition } from '@/types/config';
 import { loggers } from '@/utils/logger';
 
 const log = loggers.config;
@@ -77,9 +77,7 @@ export interface WebUILayout {
   rightPanelCollapsed: boolean;
   addTaskPanelHeight: number;
   connectionPanelExpanded: boolean;
-  screenshotPanelExpanded: boolean;
   showOptionPreview: boolean;
-  screenshotFrameRate: ScreenshotFrameRate;
 }
 
 const defaultLayout: WebUILayout = {
@@ -88,9 +86,7 @@ const defaultLayout: WebUILayout = {
   rightPanelCollapsed: false,
   addTaskPanelHeight: 192,
   connectionPanelExpanded: true,
-  screenshotPanelExpanded: true,
   showOptionPreview: true,
-  screenshotFrameRate: '1',
 };
 
 export function loadWebUILayout(): WebUILayout | null {
@@ -163,9 +159,7 @@ export function cacheBackendLayout(
     rightPanelCollapsed?: boolean;
     addTaskPanelHeight?: number;
     connectionPanelExpanded?: boolean;
-    screenshotPanelExpanded?: boolean;
     showOptionPreview?: boolean;
-    screenshotFrameRate?: ScreenshotFrameRate;
   },
   lastActiveInstanceId?: string,
 ): void {

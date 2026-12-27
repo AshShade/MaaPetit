@@ -32,7 +32,6 @@ const DISPLAY: &[&str] = &[
     "showOptionPreview",
 ];
 const SETTINGS: &[&str] = &[
-    "screenshotFrameRate",
     "setupVersion",
     "onboardingCompleted",
     "welcomeShownHash",

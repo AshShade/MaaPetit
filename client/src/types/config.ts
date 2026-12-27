@@ -112,9 +112,6 @@ export type UpdateChannel = 'stable' | 'beta';
 // The servers of the game and their clocks are in the catalog. They are passed on here to those who import them by this name.
 export { parseGameServer, toServerDate, type GameServer } from '@/catalog/gameClock';
 
-// 截图帧率类型
-export type ScreenshotFrameRate = 'unlimited' | '5' | '1' | '0.2' | '0.033';
-
 // MirrorChyan 设置
 //
 // 这里只保留非敏感元数据：完整 CDK / GitHub PAT 由 Rust `CredentialService`
@@ -533,8 +530,6 @@ export interface AppSettings {
   interfaceMotionEnabled?: boolean;
   sidePanelExpanded?: boolean; // 右侧面板是否展开（连接+截图）
   connectionPanelExpanded?: boolean; // 连接设置卡片是否展开
-  screenshotPanelExpanded?: boolean; // 实时截图卡片是否展开
-  screenshotFrameRate?: ScreenshotFrameRate; // 实时截图帧率
   welcomeShownHash?: string; // 已显示过的 welcome 内容 hash，用于判断内容变化时重新弹窗
   rightPanelWidth?: number; // 右侧面板宽度
   rightPanelCollapsed?: boolean; // 右侧面板是否折叠
@@ -617,9 +612,6 @@ export const AUTO_UPDATE_INTERVALS = [15, 30, 60, 360] as const;
 export function normalizeAutoUpdateInterval(minutes: number | undefined): number {
   return AUTO_UPDATE_INTERVALS.includes(minutes as typeof AUTO_UPDATE_INTERVALS[number]) ? minutes! : 30;
 }
-
-// 默认截图帧率
-export const defaultScreenshotFrameRate: ScreenshotFrameRate = '1';
 
 // 添加任务面板高度约束
 export const addTaskPanelHeightMin = 100;

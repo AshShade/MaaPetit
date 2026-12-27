@@ -426,8 +426,6 @@ export function createConfigPersistence(getState: AppStore['getState']) {
             rightPanelCollapsed: bl?.rightPanelCollapsed ?? state.rightPanelCollapsed,
             addTaskPanelHeight: bl?.addTaskPanelHeight ?? state.addTaskPanelHeight,
             connectionPanelExpanded: bl?.connectionPanelExpanded ?? state.connectionPanelExpanded,
-            screenshotPanelExpanded: bl?.screenshotPanelExpanded,
-            screenshotFrameRate: bl?.screenshotFrameRate,
             // 只持久化非敏感元数据；完整 CDK/PAT 存放在操作系统凭据库。
             // 这里使用白名单复制，确保旧版 cdk/cdkEncrypted/githubPat/... 不会回流。
             mirrorChyan: persistableMirrorChyanSettings(state.mirrorChyanSettings),

@@ -1036,6 +1036,12 @@ def test_a_lost_stop_is_found(source, found):
     assert _lost(source) == found
 
 
+@pytest.mark.parametrize("file", sorted(file for file in PROGRAM.sources if file.startswith("action/assist/kinds/")))
+def test_a_kind_of_help_passes_a_stop_on(file):
+    """The resident assist stands in no layer, so nobody looks where a stop may come from: each handler that catches one passes it on."""
+    assert _lost(PROGRAM.sources[file]) == []
+
+
 @pytest.mark.parametrize("source", [
     "ops.wait(1)",
     # nothing there can be stopped

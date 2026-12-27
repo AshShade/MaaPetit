@@ -13,7 +13,7 @@ import { FloatingScroll } from '../ui/FloatingScroll';
 import { ShoppingReminderPicker } from './ShoppingReminderPicker';
 import { Button } from '../ui/Button';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './listingIcons';
 
 export function QuantityControl({ item, onChange, allowRemoval = false }: {
   allowRemoval?: boolean;

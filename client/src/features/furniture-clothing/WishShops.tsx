@@ -18,6 +18,7 @@ import { StarCode } from '@/components/items/StarCode';
 import { NumberInput } from '@/components/FormControls';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { RecordLine } from '@/components/items/RecordLine';
+import { copyTextToClipboard } from '@/utils/clipboard';
 import { notifyToast } from '@/utils/notifyToast';
 import { nameList } from '@/utils/uiText';
 
@@ -98,7 +99,6 @@ function Stop({ stop: { star, items }, search, language }: { stop: ShopStop; sea
   const starVisit = useStarVisitStore();
   const availability = useStarVisitAvailability();
   const copy = async () => {
-    const { copyTextToClipboard } = await import('@/components/aggregator/aggregatorUtils');
     if (await copyTextToClipboard(star)) notifyToast('success', t('aggregator.copied'));
     else notifyToast('error', t('aggregator.copyFailed'));
   };

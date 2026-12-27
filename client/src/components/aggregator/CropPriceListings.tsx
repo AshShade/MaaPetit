@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { vegetablePrices } from '@/services/aggregatorService';
 import type { AggregatorItem } from '@/market/contract';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './listingIcons';
 import { gameItemName } from '@/catalog/itemNames';
 import { marketCardGrid, type AggregatorListing, type AggregatorViewMode } from './aggregatorUtils';
 

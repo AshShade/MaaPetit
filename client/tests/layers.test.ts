@@ -52,13 +52,13 @@ const RETIRED = { cuisine: 'cooking', bag: 'backpack', owned: 'collected', tier:
 const OF_ANY_TASK = /^records\/(?:reading|account|device)(?:\/|$)/;
 /** What asks the network, by itself or by way of the host: the search of the community market, and the download of pictures */
 const ASKS_NETWORK = ['services/aggregatorService', 'services/livingIconService'];
-/** Components outside the layers that the layers may use: general controls, and the item icons and names kept with the community market */
-const SHARED = ['components/ui/', 'components/ConfirmDialog', 'components/FormControls', 'components/aggregator/aggregatorIcons', 'components/aggregator/aggregatorLocale'];
+/** Components outside the layers that the layers may use: general controls */
+const SHARED = ['components/ui/', 'components/ConfirmDialog', 'components/FormControls'];
 /** What `runs` may use instead: how the game window is connected, and how one waits for the end of a task */
 const CONNECTION = ['components/connection/'];
 
-/** What may be asked by whoever answers from his arguments. The market's name module is plain data too: the official item names in every UI language */
-const PLAIN = ['catalog/', 'utils/', 'i18n/', 'components/aggregator/aggregatorLocale'];
+/** What may be asked by whoever answers from his arguments */
+const PLAIN = ['catalog/', 'utils/', 'i18n/'];
 /** The one part of that with state, not looked into: names are given in the UI language, which the browser remembers */
 const UI_LANGUAGE = 'i18n/index.ts';
 const PLAIN_PACKAGES = ['pinyin-pro'];

@@ -1,3 +1,7 @@
+/**
+ * The tags of what 格连商店 sells: which a thing has, which of them a list can be narrowed to, and which things meet the ones that were
+ * chosen. A thing that somebody sells without them gets those of its name from `shopCatalog`.
+ */
 import { uiLanguage } from '@/i18n';
 import type { AggregatorItem } from '@/market/contract';
 

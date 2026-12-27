@@ -24,12 +24,12 @@ import { useIsMobile, useMediaQuery } from '@/hooks/useIsMobile';
 import { useStarVisitAvailability } from '@/hooks/useStarVisitAvailability';
 import { aggregatorFetch, aggregatorMutate, getAggregatorClientToken, getAggregatorIdentity, getAggregatorIdentityStore, setAggregatorOwnerToken, type CropPrice } from '@/services/aggregatorService';
 import type { AggregatorChannel, AggregatorItem, WantedOffersData } from '@/market/contract';
-import { marketCardGrid, shopCardGrid, CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, formatPagePrices, resetDuration, formatItemTimestamp, getChannelSiteUrl, getItemAuthorName, getItemAuthorUid, getItemStarCode, getItemLikes, getItemOfferCount, getItemDisplayPrice, getWantedMatchChannel, copyTextToClipboard, openExternalUrl, setMyWantedOfferId, validateIdentityInput, type AggregatorViewMode, getAggregatorErrorKey, getVegetableReportTarget } from './aggregator/aggregatorUtils';
+import { marketCardGrid, shopCardGrid, CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, formatPagePrices, resetDuration, formatItemTimestamp, getChannelSiteUrl, getItemAuthorName, getItemAuthorUid, getItemStarCode, getItemLikes, getItemOfferCount, getItemDisplayPrice, getWantedMatchChannel, openExternalUrl, setMyWantedOfferId, validateIdentityInput, type AggregatorViewMode, getAggregatorErrorKey, getVegetableReportTarget } from './aggregator/aggregatorUtils';
 import { AggregatorDialog, Field, inputClass, buttonClass, primaryClass } from './aggregator/AggregatorDialog';
 import { IdentityDialog, IdentityFields, IdentitySwitcher, PublishDialog } from './aggregator/AggregatorForms';
 import { MyPostsDialog } from './aggregator/MyPostsDialog';
 import { responseBelongsToWindow } from './aggregator/useAggregatorFeed';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './aggregator/listingIcons';
 import { AggregatorItemVisual } from './aggregator/AggregatorItemVisual';
 import type { TabRailItem } from './ui/TabRail';
 import { gameItemName } from '@/catalog/itemNames';
@@ -48,6 +48,7 @@ import clsx from 'clsx';
 import { activeListingStatus, type MarketTarget } from '@/features/aggregator/channelState';
 import { useAggregatorChannel } from '@/features/aggregator/useAggregatorChannel';
 import { useAggregatorSubscriptions } from '@/features/aggregator/useAggregatorSubscriptions';
+import { copyTextToClipboard } from '@/utils/clipboard';
 import {
   useStarVisitStore,
   type StarVisitAvailability,

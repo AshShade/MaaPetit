@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAggregatorDevClient, getAggregatorOwnerTokens, MY_POSTS_TOKENS_PER_GROUP, normalizeAggregatorRequest, setAggregatorOwnerToken } from '../src/services/aggregatorService';
 import { buildDelistRequest, buildMyPostsTokenGroups, collectOwnedTokens, forgetMyPost, getMyPostIconInput, loadMyPosts, parseMyPosts, type MyPost, type OwnedTokens } from '../src/components/aggregator/aggregatorMyPosts';
-import { listingIcons } from '../src/components/items/itemIcons';
+import { listingIcons } from '../src/components/aggregator/listingIcons';
 
 const bridge = vi.hoisted(() => ({ invoke: vi.fn(), apiGet: vi.fn(), apiPost: vi.fn(), isTauri: vi.fn(() => false) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: bridge.invoke }));

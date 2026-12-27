@@ -14,7 +14,7 @@ import {
 } from '@/aggregator/aggregatorVegetablePriceSubscriptions';
 import { SwitchTrack } from '../ui/SwitchTrack';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './listingIcons';
 
 export function AggregatorVegetablePriceSubscriptionsPanel({
   subscriptions,

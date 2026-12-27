@@ -6,7 +6,7 @@ import { aggregatorMutate } from '@/services/aggregatorService';
 import type { AggregatorChannel } from '@/market/contract';
 import { AggregatorDialog, buttonClass, primaryClass } from './AggregatorDialog';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './listingIcons';
 import { AGGREGATOR_CHANNELS, formatItemTimestamp, getAggregatorErrorKey } from './aggregatorUtils';
 import { gameItemName } from '@/catalog/itemNames';
 import { buildDelistRequest, forgetMyPost, getMyPostIconInput, loadMyPosts, MY_POST_DELIST_ACTIONS, type MyPost } from './aggregatorMyPosts';

@@ -2,7 +2,7 @@ import type { AggregatorItem } from '@/market/contract';
 import type { AggregatorSource } from '@/types/config';
 import { useTranslation } from 'react-i18next';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './listingIcons';
 import { shopCardGrid, getItemDisplayPrice, type AggregatorViewMode } from './aggregatorUtils';
 import { SellerButton, type CodeRenderer, type SellerRenderer, type SellerCache } from './SellerCodes';
 import { useState, type ReactNode } from 'react';

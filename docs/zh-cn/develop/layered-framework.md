@@ -262,6 +262,8 @@
 | --- | --- | --- |
 | 有哪些页面，叫什么，在侧栏哪一组，哪些平台能用，换页以后留不留 | 客户端 `components/shell/pages.tsx`，一页一条；侧栏、显示哪一页、网页刷新以后回到哪，都从它来 | 类型检查：缺一项通不过。客户端 `layers.test.ts`：别处又写了三页以上的名字会报 |
 | 从一页打开另一页，停在哪一样东西上，再返回来 | 客户端 `components/shell/ShellContext.tsx` 的 `openPage`；能停在哪，写在被打开的那一页的 `PageProps` 里 | 类型检查：带错了东西通不过；返回和留不留由客户端 `shellPages.test.ts` 看着 |
+| 一样东西按界面语言叫什么；玩家用自己的语言打了一个名字，说的是哪些东西 | 客户端 `catalog/itemNames.ts`，按中文名查，资料里都用中文名。`gameItemName` 也会换掉一段话里的名字。只有图鉴才有的，例如友邻的介绍，在 `catalog/gameNames.ts` | 客户端 `itemNames.test.ts`。又写了一张名字表，评审人看 |
+| 一样东西的图标是哪张 | 客户端 `components/items/itemIcons.ts`，按名字查。图鉴里的东西多认几种叫法，在旁边的 `handbookIcons.ts` | 客户端 `itemIcons.test.ts`。又写了一张图标表，评审人看 |
 
 ## 现成的
 
@@ -285,6 +287,7 @@
 | 不管开着哪一页都要一直跟着做的 | 从 `hooks/app/useRuntimeMonitors.ts` 开始 |
 | 写进运行日志，玩家在屏幕上看得到 | `stores/appStore.ts` 的 `addLog` |
 | 起一个不会重复的编号 | `utils/randomUUID.ts` |
+| 一样东西叫什么；它的图标；能复制的星空码，旁边带「一键前往」 | `catalog/itemNames.ts` 的 `gameItemName`；`components/items/ItemIcon.tsx`，图鉴里的东西用旁边的 `HandbookItemIcon.tsx`；`components/items/StarCode.tsx` |
 
 ## 加一样同类的东西，写哪几处
 
@@ -337,6 +340,7 @@
 | 解锁；探索；学会 | unlock；explore；learned | 混用 | 旧清单里的 `target: "unlock"` |
 | 品质；熟练度；星级 | quality；proficiency；stars | tier、rarity | |
 | 存下来的，在主机端或者这台设备上；页面里拿着的；任务读到的一份；跑一个任务；调用；用几个模块办成的一件事 | record；store；reading；run；service；flow | | |
+| 聚合站，别的语言的界面上叫社区市场；上面的一条；它的五个频道 | aggregator；listing；channel | market：那是游戏里作物自己的菜市，菜价在 12:00 和 20:00 换 | `/aggregator/*`、`maapetit.aggregator.*`、`aggregatorSource` |
 
 ## 测试
 

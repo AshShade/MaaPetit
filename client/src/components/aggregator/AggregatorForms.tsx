@@ -10,7 +10,7 @@ import { Button } from '../ui/Button';
 import { HelpTip } from '../ui/HelpTip';
 import { SwitchTrack } from '../ui/SwitchTrack';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { listingIcons } from '@/components/items/itemIcons';
+import { listingIcons } from './listingIcons';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, DEFAULT_VEGETABLE_CROPS, validateIdentityInput, extractOwnerEntriesFromMutationResponse, extractWantedMatches, getCropPriceRange, type VegetableRowInput } from './aggregatorUtils';
 import { buildPublishRequests, validatePublishPayload } from './publishRequests';

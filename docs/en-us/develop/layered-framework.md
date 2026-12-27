@@ -262,6 +262,8 @@ Whatever is added later that takes something of the player's away, unmarks or re
 | --- | --- | --- |
 | Which pages there are, their names, their group in the sidebar, where they work, and whether they are kept while another one is shown | Client: `components/shell/pages.tsx`, an entry for each page. The sidebar, the page on screen and what a browser returns to after a reload follow from it | The type check, if a part of an entry is missing. The client's `layers.test.ts`: another file with the names of three or more pages |
 | How one page opens another one at something in particular, and the way back | Client: `openPage` in `components/shell/ShellContext.tsx`. What a page can be opened at stands in its own `PageProps` | The type check, if it is the wrong kind of thing. `shellPages.test.ts` in the client for the way back and for what is kept |
+| What a thing is called in the language of the UI, and which things somebody means who types a name in his language | Client: `catalog/itemNames.ts`, by the Chinese name, which is the name in all the data. `gameItemName` turns the names inside of a longer text as well. What only a handbook says, such as the texts of the neighbors, is in `catalog/gameNames.ts` | The client's `itemNames.test.ts`. A second table of names only the reviewer can see |
+| Which picture a thing has | Client: `components/items/itemIcons.ts`, by its name. A thing of a handbook goes by a few names more: `handbookIcons.ts` beside it | The client's `itemIcons.test.ts`. A second list of pictures only the reviewer can see |
 
 ## Ready-made
 
@@ -285,6 +287,7 @@ What every feature needs is there once. Look here before you write it yourself.
 | What has to go on whichever page is open | Start it in `hooks/app/useRuntimeMonitors.ts` |
 | A line in the run log, where the player sees it | `addLog` in `stores/appStore.ts` |
 | An id that nothing else has | `utils/randomUUID.ts` |
+| What a thing is called; its picture; a star code to copy, with the way there beside it | `gameItemName` in `catalog/itemNames.ts`; `components/items/ItemIcon.tsx`, and `HandbookItemIcon.tsx` there for a thing of a handbook; `components/items/StarCode.tsx` |
 
 ## Adding one more of a kind
 
@@ -337,6 +340,7 @@ One word for each thing, in the names of new files as well. In the folders and p
 | Unlock; explore; learned | unlock; explore; learned | one for another | `target: "unlock"` in old plans |
 | Quality; proficiency; stars | quality; proficiency; stars | tier, rarity | |
 | Kept, by the host or on this device; held by a page; what a task has read; one task; calls; one thing done with several modules | record; store; reading; run; service; flow | | |
+| The site where players offer things to each other, 聚合站, which the texts call the community market; one entry there; its five lists | aggregator; listing; channel | market: that is the crops' own market in the game, whose prices change at 12:00 and 20:00 | `/aggregator/*`, `maapetit.aggregator.*`, `aggregatorSource` |
 
 ## Tests
 

@@ -1,8 +1,14 @@
-import enMarketNames from '@/data/aggregator/locales/en.json';
-import jaMarketNames from '@/data/aggregator/locales/ja.json';
-import koMarketNames from '@/data/aggregator/locales/ko.json';
-import zhTwMarketNames from '@/data/aggregator/locales/zh-TW.json';
-import viMarketNames from '@/data/aggregatorViNames.json';
+/**
+ * What every thing in the game is called in the language of the UI, by its name in Simplified Chinese: that is its name in all the data, in
+ * what is searched and in what is sent. `gameItemName` turns the names inside of a longer text as well, such as what somebody typed into a
+ * post. The other functions go the way back, from what somebody types in his language to the things he may mean. What only a handbook says,
+ * such as the texts of the neighbors, is in `gameNames`.
+ */
+import en from '@/data/aggregator/locales/en.json';
+import ja from '@/data/aggregator/locales/ja.json';
+import ko from '@/data/aggregator/locales/ko.json';
+import zhTW from '@/data/aggregator/locales/zh-TW.json';
+import vi from '@/data/aggregatorViNames.json';
 import { uiLanguage } from '@/i18n';
 import {
   getHandbookPackNames,
@@ -11,17 +17,13 @@ import {
   type HandbookPackLocale,
 } from '@/catalog/gameNames';
 
-/**
- * Display-only localisation for community market data across all 6 supported UI languages.
- * Upstream listings are published in Simplified Chinese; search, filters and mutations keep
- * using the canonical values.
- */
-const MARKET_LOCALE_NAMES: Readonly<Record<HandbookPackLocale, Readonly<Record<string, string>>>> = {
-  en: enMarketNames.names,
-  'zh-TW': zhTwMarketNames.names,
-  ja: jaMarketNames.names,
-  ko: koMarketNames.names,
-  vi: viMarketNames.names,
+/** Everything that can be bought or sold (`scripts/sync_gameta_item_names.py`). What else a handbook has is in its own pack */
+const GOODS_NAMES: Readonly<Record<HandbookPackLocale, Readonly<Record<string, string>>>> = {
+  en: en.names,
+  'zh-TW': zhTW.names,
+  ja: ja.names,
+  ko: ko.names,
+  vi: vi.names,
 };
 
 function localeAliases(locale: HandbookPackLocale): Record<string, string | undefined> {
@@ -29,7 +31,7 @@ function localeAliases(locale: HandbookPackLocale): Record<string, string | unde
   const langTag = locale === 'zh-TW' ? 'zh-TW' : locale;
   return {
     水稻: handbook['稻米'],
-    碎石: locale === 'zh-TW' ? '碎石' : MARKET_LOCALE_NAMES[locale]['石制'],
+    碎石: locale === 'zh-TW' ? '碎石' : GOODS_NAMES[locale]['石制'],
     雏菊: localizedFlowerFamilyName('daisy', langTag),
   };
 }
@@ -44,7 +46,7 @@ const ALIASES_BY_LOCALE: Readonly<Record<HandbookPackLocale, Readonly<Record<str
 
 function exactLocalized(key: string, locale: HandbookPackLocale): string | undefined {
   return (
-    MARKET_LOCALE_NAMES[locale][key]
+    GOODS_NAMES[locale][key]
     || getHandbookPackNames(locale)[key]
     || ALIASES_BY_LOCALE[locale][key]
   );
@@ -57,7 +59,7 @@ function knownNamesFrom(character: string, locale: HandbookPackLocale): string[]
   if (!byFirstChar) {
     byFirstChar = new Map();
     const names = new Set([
-      ...Object.keys(MARKET_LOCALE_NAMES[locale]),
+      ...Object.keys(GOODS_NAMES[locale]),
       ...Object.keys(getHandbookPackNames(locale)),
       ...Object.keys(ALIASES_BY_LOCALE[locale]),
     ]);
@@ -102,13 +104,13 @@ function replaceKnownNames(text: string, locale: HandbookPackLocale): string {
   return result;
 }
 
-function resolveMarketLocale(language: string): HandbookPackLocale | null {
+function packLocaleOf(language: string): HandbookPackLocale | null {
   return resolveHandbookPackLocale(uiLanguage(language));
 }
 
-/** Official localized name for a Chinese market item name; free text gets known names replaced inline. */
+/** Official localized name of a thing by its Chinese name; free text gets known names replaced inline. */
 export function gameItemName(name: string, language: string): string {
-  const locale = resolveMarketLocale(language);
+  const locale = packLocaleOf(language);
   if (!locale) return name;
   const key = name.trim();
   return exactLocalized(key, locale) || replaceKnownNames(name, locale);
@@ -158,7 +160,7 @@ function matchesAllTokens(
 }
 
 /**
- * Locale-aware client-side text matcher for Community Market search across all 6 languages:
+ * Locale-aware client-side text matcher for a search across all 6 languages:
  * - Preserves Vietnamese/Latin diacritics when the user explicitly types accented characters
  *   (so "ghế" matches chairs, not "Ghẹ", and "bàn" matches tables, not "Bánh").
  * - Automatically folds diacritics when the user types plain ASCII (so "ca chua" matches "Cà Chua"
@@ -170,7 +172,7 @@ export function matchesLocalizedText(text: string | undefined | null, query: str
   if (!text) return false;
   const trimmed = query.trim();
   if (!trimmed) return true;
-  const locale = resolveMarketLocale(language);
+  const locale = packLocaleOf(language);
   const exactText = normalizeExactText(text);
   const exactQuery = normalizeExactText(trimmed);
   if (exactText.includes(exactQuery)) return true;
@@ -210,7 +212,7 @@ function getLocaleSearchIndex(locale: HandbookPackLocale): SearchEntry[] {
     };
     addTable(ALIASES_BY_LOCALE[locale]);
     addTable(getHandbookPackNames(locale));
-    addTable(MARKET_LOCALE_NAMES[locale]);
+    addTable(GOODS_NAMES[locale]);
     // Prefer shorter/base names first within the same match tier so e.g. "Gỗ Lửa" ranks ahead of long compounds.
     entries.sort((a, b) => a.lower.length - b.lower.length || a.zh.length - b.zh.length);
     index = entries;
@@ -226,13 +228,13 @@ export interface LocalizedSearchResolution {
 }
 
 /**
- * Classifies a localized market search query against the active locale dictionary.
+ * Classifies a localized search query against the active locale dictionary.
  * Used to distinguish an unambiguous exact item lookup (e.g. "Đèn Cho Người Đi Bộ", "Traffic Light")
  * from a broad category search (e.g. "ghế", "áo", "bàn", "chair") on Glenn's Goods.
  */
 export function resolveLocalizedSearch(query: string, language: string): LocalizedSearchResolution {
   const trimmed = query.trim();
-  const locale = resolveMarketLocale(language);
+  const locale = packLocaleOf(language);
   if (!trimmed || !locale) return { exact: [], partialCount: 0, uniquePartial: null };
   const exactQuery = normalizeExactText(trimmed);
   const foldedQuery = normalizeSearchToken(trimmed, locale);
@@ -268,7 +270,7 @@ export function resolvePrimaryChineseSearch(query: string, language: string): st
 }
 
 /**
- * Searches the active non-zh-CN market dictionary for autocomplete suggestions using
+ * Searches the active non-zh-CN dictionary for autocomplete suggestions using
  * Vietnamese diacritic awareness, multi-word token matching, and Japanese kana folding.
  * Returns canonical Simplified Chinese item names ranked exact -> prefix -> substring -> tokens.
  */
@@ -278,7 +280,7 @@ export function searchItemNames(
   limit = 10,
 ): string[] {
   const trimmed = query.trim();
-  const locale = resolveMarketLocale(language);
+  const locale = packLocaleOf(language);
   if (!trimmed || !locale || limit <= 0) return [];
   const exactQuery = normalizeExactText(trimmed);
   const foldedQuery = normalizeSearchToken(trimmed, locale);
@@ -323,13 +325,13 @@ export function searchItemNames(
 }
 
 /**
- * Expands a localized market search term (EN / zh-TW / JA / KO / VI) into matching canonical
+ * Expands a localized search term (EN / zh-TW / JA / KO / VI) into matching canonical
  * Simplified Chinese item names joined with `|` (bounded to 64 chars) so the gameta backend
  * can match queries in any supported UI language.
  */
 export function expandLocalizedSearch(query: string, language: string): string {
   const trimmed = query.trim();
-  const locale = resolveMarketLocale(language);
+  const locale = packLocaleOf(language);
   if (!trimmed || !locale) return trimmed;
   const exactQuery = normalizeExactText(trimmed);
   const foldedQuery = normalizeSearchToken(trimmed, locale);

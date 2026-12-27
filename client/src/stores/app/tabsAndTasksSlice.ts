@@ -26,7 +26,7 @@ import {
 } from '@/types/pretasks';
 import { normalizeLegacyTaskName } from '@/utils/startGameTask';
 import { loggers } from '@/utils/logger';
-import { patchWebUILayout } from '@/services/appearanceStorage';
+import { patchWebUILayout } from '@/stores/appearanceStorage';
 import { isTauri } from '@/utils/paths';
 import {
   convertPresetOptionValue,

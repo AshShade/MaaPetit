@@ -15,7 +15,7 @@ import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import { openPath, openUrl } from '@tauri-apps/plugin-opener';
 import * as semver from 'semver';
 
-import { backupConfigBeforeUpdate } from './configService';
+import { backupConfigBeforeUpdate } from '@/stores/configFile';
 import { downloadWithProxy } from './proxyService';
 
 const log = loggers.app;

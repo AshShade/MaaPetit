@@ -1,6 +1,6 @@
 import { useSettingMatch } from '@/components/settings/settingFilter';
 import { DisclosureSummary } from '@/components/ui/Disclosure';
-import { replaceHostProxy } from '@/services/configService';
+import { replaceHostProxy } from '@/stores/configFile';
 import { flushSaveConfigAsync } from '@/stores/appStore';
 import { apiGet, apiPost } from '@/utils/backendApi';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';

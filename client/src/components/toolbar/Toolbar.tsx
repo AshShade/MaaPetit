@@ -15,7 +15,7 @@ import clsx from 'clsx';
 import { loggers } from '@/utils';
 import { PermissionModal } from './PermissionModal';
 import { PreflightDialog } from '../PreflightDialog';
-import { preflightIssues, type PreflightIssue } from '@/utils/preflight';
+import { preflightIssues, type PreflightIssue } from '@/services/preflight';
 import { MinimapToolbarButtons } from '../MinimapToolbarButtons';
 import { stopInstanceTasks } from '@/services/taskStopService';
 import { runRemoteStartFlow } from '@/services/remoteStartFlow';

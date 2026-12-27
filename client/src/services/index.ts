@@ -1,5 +1,5 @@
 export * from './interfaceLoader';
-export * from './configService';
+export * from '@/stores/configFile';
 export * from './contentResolver';
 export * from './maaService';
 export * from './taskStopService';

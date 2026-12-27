@@ -20,7 +20,7 @@ import {
   getCredentialStatus,
   setCredential,
   type CredentialStatus,
-} from '@/services/credentialService';
+} from '@/stores/credentials';
 
 const status: CredentialStatus = {
   storage: 'os',

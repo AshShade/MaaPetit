@@ -33,7 +33,7 @@ import {
   cacheBackendLayout,
   loadWebUIAppearance,
   loadWebUILayout,
-} from '@/services/appearanceStorage';
+} from '@/stores/appearanceStorage';
 import { isTauri } from '@/utils/paths';
 import { createDefaultOptionValue, generateId, initializeAllOptionValues } from '../helpers';
 import { resolveLogRetentionPolicy } from '@/utils/storagePolicy';

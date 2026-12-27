@@ -11,7 +11,7 @@ const fromRoot = (relativePath: string): string =>
  * appStore.ts pulls in UI modules that touch `window`/`localStorage` at import
  * time, so those modules are redirected to the small stubs in tests/stubs.
  * `@/i18n` is the real module (synchronous init, no localStorage required).
- * `@/services/configService` and `@/services/credentialService`
+ * `@/stores/configFile` and `@/stores/credentials`
  * are mocked per-test with `vi.mock` instead, because the sanitize test needs
  * the real configService implementation.
  */
@@ -25,7 +25,7 @@ export default defineConfig({
         replacement: fromRoot('./tests/stubs/telemetryService.ts'),
       },
       {
-        find: /^@\/services\/appearanceStorage$/,
+        find: /^@\/stores\/appearanceStorage$/,
         replacement: fromRoot('./tests/stubs/appearanceStorage.ts'),
       },
       { find: /^@\/types\/pretasks$/, replacement: fromRoot('./tests/stubs/pretasks.ts') },

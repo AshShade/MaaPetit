@@ -20,7 +20,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(async () => undefined),
 }));
 
-vi.mock('@/services/configService', () => ({
+vi.mock('@/stores/configFile', () => ({
   saveConfig: vi.fn(async () => ({ ok: true, lockedSecrets: [] })),
   refreshConfiguration: vi.fn(async () => false),
   resetLockedConfigSecrets: vi.fn(async () => ({ config: {}, lockedSecrets: [], storeError: null })),

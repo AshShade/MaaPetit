@@ -20,12 +20,12 @@ import { invoke } from '@tauri-apps/api/core';
 import { logClientDiagnosticContext, loggers } from '@/utils/logger';
 import { collectRuntimeDiagnosticContext } from '@/utils/diagnosticContext';
 import { getAllLogsFromBackend, type LogEntryDto } from '@/utils/logStdout';
-import { cleanupOrphanCache } from '@/utils/logRetention';
+import { cleanupOrphanCache } from '@/services/logRetention';
 import i18n, { getInterfaceLangKey } from '@/i18n';
 import { applyTheme, resolveThemeMode, registerCustomAccent, clearCustomAccents } from '@/themes';
 import { isWeixinLab, watchWeixinSession } from '@/utils/weixinSession';
 import { toast } from 'sonner';
-import { loadWebUIAppearance, loadWebUILayout } from '@/services/appearanceStorage';
+import { loadWebUIAppearance, loadWebUILayout } from '@/stores/appearanceStorage';
 import {
   STARTUP_FREE_NOTICE_LOG_ID,
   clearPersistedRuntimeLogs,

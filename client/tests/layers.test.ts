@@ -483,8 +483,8 @@ describe('client layers', () => {
     const problems = [...files, ...[...client.keys()].filter(isControl)].flatMap((file) => importsOf(file, client.get(file)!)
       .map((target) => problem(file, now(target))).filter((found) => found !== null));
     refuse(problems);
-    expect(['services/hostClient', 'services/workbenchTask', 'services/configService', 'records/device'].map(now))
-      .toEqual(['utils/hostClient', 'runs/workbenchTask', 'services/configService.ts', 'records/device/index.ts']);
+    expect(['services/hostClient', 'services/workbenchTask', 'stores/configFile', 'records/device'].map(now))
+      .toEqual(['utils/hostClient', 'runs/workbenchTask', 'stores/configFile.ts', 'records/device/index.ts']);
   });
 
   it('are refused what is wrong in them, and in another file it is only reported', () => {
@@ -842,7 +842,7 @@ describe('client layers', () => {
     expect(problem('runs/a.ts', 'flows/b')).toBeTruthy();
     expect(problem('runs/a.ts', 'records/b')).toBeNull();
     expect(problem('runs/a.ts', 'services/maaService')).toBeNull();
-    expect(problem('runs/a.ts', 'components/connection/callbackCache')).toBeNull();
+    expect(problem('runs/a.ts', 'services/callbackCache')).toBeNull();
     expect(problem('flows/a.ts', 'components/items/B')).toBeTruthy();
     expect(problem('flows/a.ts', 'components/TaskList')).toBeTruthy();
     expect(problem('flows/a.ts', 'runs/index')).toBeNull();
@@ -860,7 +860,7 @@ describe('client layers', () => {
   it('notices a detour, whichever way it is imported', () => {
     const through = (line: string) => detours(new Map([
       ['records/a.ts', "import { b } from '@/utils/b';"], ['utils/b.ts', line], ['components/items/index.ts', ''], ['features/living/C.tsx', ''],
-      ['runs/index.ts', ''], ['flows/album.ts', "import { createScanRun } from '@/runs';"], ['services/configService.ts', ''], ['services/aggregatorService.ts', ''],
+      ['runs/index.ts', ''], ['flows/album.ts', "import { createScanRun } from '@/runs';"], ['stores/configFile.ts', ''], ['services/aggregatorService.ts', ''],
       ['services/routeStudioService.ts', "import { createWorkbenchRun } from '@/runs';"],
     ]));
     expect(through("import { C } from '@/features/living/C';")).toEqual(['records/a.ts -> utils/b.ts -> features/living/C.tsx']);
@@ -868,7 +868,7 @@ describe('client layers', () => {
     expect(through("import { createScanRun } from '@/runs';")).toEqual(['records/a.ts -> utils/b.ts -> runs/index.ts']);
     // By way of a service of the program, too. That one itself is no harm, but the network is
     expect(through("import { runRoute } from '@/services/routeStudioService';")).toEqual(['records/a.ts -> utils/b.ts -> services/routeStudioService.ts -> runs/index.ts']);
-    expect(through("import { loadConfig } from '@/services/configService';")).toEqual([]);
+    expect(through("import { loadConfig } from '@/stores/configFile';")).toEqual([]);
     expect(through("import { aggregatorFetch } from '@/services/aggregatorService';")).toEqual(['records/a.ts -> utils/b.ts -> services/aggregatorService.ts']);
     expect(through("export * from '../features/living/C';")).toHaveLength(1);
     expect(through("const load = () => import('@/features/living/C');")).toHaveLength(1);

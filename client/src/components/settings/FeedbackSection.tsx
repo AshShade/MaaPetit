@@ -12,7 +12,7 @@ import { apiGet } from '@/utils/backendApi';
 import { archiveRadius, type FailureFeedback } from '@/utils/taskFailureFeedback';
 import { isTauri } from '@/utils/paths';
 import { openDocsPage } from '@/utils/docsLinks';
-import { useExportLogs } from '@/utils/useExportLogs';
+import { useExportLogs } from '@/hooks/useExportLogs';
 import { IntegritySupportNotice } from '@/components/shell/IntegrityNotice';
 import { ExportLogsModal } from './system/ExportLogsModal';
 import { FeedbackScreenshots } from './FeedbackScreenshots';

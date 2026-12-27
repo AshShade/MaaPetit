@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { sanitizeCredentialBackup, saveConfig } from '@/services/configService';
+import { sanitizeCredentialBackup, saveConfig } from '@/stores/configFile';
 import { defaultConfig, defaultExternalNotificationSettings } from '@/types/config';
 import { apiPut } from '@/utils/backendApi';
 import type { Instance, OptionDefinition } from '@/types/interface';

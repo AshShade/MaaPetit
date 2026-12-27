@@ -19,7 +19,7 @@ import {
   getLinuxDeviceName,
   getLinuxDiscoveryNeeds,
   isDesktopWindowControllerType,
-} from '@/utils/controller';
+} from '@/services/controller';
 import { getInterfaceLangKey } from '@/i18n';
 import {
   isResourceDirty,

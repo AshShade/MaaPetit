@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { backupLabel, parseBackupSuffix, sanitizeCredentialBackup } from '@/services/configService';
+import { backupLabel, parseBackupSuffix, sanitizeCredentialBackup } from '@/stores/configFile';
 
 const CDK = 'SUPER_SECRET_CDK_1234';
 const PAT = 'ghp_SUPERSECRETPATVALUE';

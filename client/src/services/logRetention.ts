@@ -1,17 +1,17 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useAppStore } from '@/stores/appStore';
-import { getCurrentLogFileName, loggers } from './logger';
+import { getCurrentLogFileName, loggers } from '@/utils/logger';
 import {
   VALID_LOG_RETENTION_DAYS,
   formatStorageBytes,
-} from './storagePolicy';
+} from '@/utils/storagePolicy';
 
 export {
   DEFAULT_LOG_RETENTION_DAYS,
   VALID_LOG_RETENTION_DAYS,
   resolveLogRetentionPolicy,
   formatStorageBytes,
-} from './storagePolicy';
+} from '@/utils/storagePolicy';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BUDGET_TRIM_COOLDOWN_MS = 10 * 60 * 1000;

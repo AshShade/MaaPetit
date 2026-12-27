@@ -10,7 +10,7 @@ import {
   isTaskCompatible,
 } from '@/stores/helpers';
 import { maaService } from '@/services/maaService';
-import { configRevision } from '@/services/configService';
+import { configRevision } from '@/stores/configFile';
 import {
   beginTaskStart,
   isPreActionActiveInSnapshot,
@@ -47,11 +47,11 @@ import {
   getDesktopWindowFilters,
   findMatchingAdbDevice,
   isDesktopWindowControllerType,
-} from '@/utils/controller';
+} from '@/services/controller';
 import type { Instance, TaskItem, PretaskItem } from '@/types/interface';
 import { resolveI18nText } from '@/services/contentResolver';
 import { getInterfaceLangKey } from '@/i18n';
-import { startGlobalCallbackListener, waitForResResult } from '@/components/connection/callbackCache';
+import { startGlobalCallbackListener, waitForResResult } from '@/services/callbackCache';
 import type { TaskStartOptions, TaskStartOutcome } from '@/services/taskStartService';
 import { reserveDailyWindow } from '@/services/explorationService';
 import { starVisitBusy } from '@/services/starVisitService';

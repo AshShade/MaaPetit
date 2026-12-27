@@ -7,7 +7,7 @@ import { useAppStore } from '@/stores/appStore';
 import { canRemindStarOrder, defaultStarOrderOptions } from '@/types/exploration';
 import { beginSubscriptionNotification } from '@/services/subscriptionNotification';
 import { localizedPackName } from '@/catalog/gameNames';
-import { loggers } from './logger';
+import { loggers } from '@/utils/logger';
 
 interface Quote {
   hour: number;

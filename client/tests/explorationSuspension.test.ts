@@ -52,12 +52,12 @@ vi.mock('../src/services/maaService', () => ({
 vi.mock('../src/services/displayProfileService', () => ({ syncDisplayProfile: vi.fn() }));
 vi.mock('../src/services/taskStopService', () => ({ stopInstanceTasks: mocks.stopInstanceTasks }));
 vi.mock('../src/services/taskService', () => ({ taskService: {} }));
-vi.mock('@/components/connection/callbackCache', () => ({
+vi.mock('@/services/callbackCache', () => ({
   startGlobalCallbackListener: vi.fn(),
   waitForCtrlResult: vi.fn(async () => 'succeeded'),
   waitForResResult: vi.fn(async () => 'succeeded'),
 }));
-vi.mock('@/utils/controller', () => ({
+vi.mock('@/services/controller', () => ({
   connectPreferredController: vi.fn(async () => ({ config: {} })),
   getLinuxDiscoveryNeeds: () => null,
   requiresUnlockedWorkstation: () => false,

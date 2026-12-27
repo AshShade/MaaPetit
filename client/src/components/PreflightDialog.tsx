@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { DialogFrame } from '@/components/ui/DialogFrame';
-import type { PreflightIssue } from '@/utils/preflight';
+import type { PreflightIssue } from '@/services/preflight';
 
 export function PreflightDialog({
   issues,

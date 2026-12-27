@@ -25,7 +25,7 @@ import { GAME_ICONS } from '@/assets/gameIcons';
 import { getInterfaceLangKey } from '@/i18n';
 import { maaService } from '@/services/maaService';
 import { syncDisplayProfile } from '@/services/displayProfileService';
-import { buildDesktopWindowControllerConfig } from '@/utils/controller';
+import { buildDesktopWindowControllerConfig } from '@/services/controller';
 import { isLinuxOS } from '@/utils/paths';
 import {
   autoReconnectAttempted,

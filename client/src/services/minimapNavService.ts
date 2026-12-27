@@ -6,7 +6,7 @@ import {
   connectPreferredController,
   requiresUnlockedWorkstation,
   resolvePreferredController,
-} from '@/utils/controller';
+} from './controller';
 import { computeResourcePaths } from '@/utils/resourcePath';
 import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { buildPiEnvVars } from '@/utils/piEnv';
@@ -17,7 +17,7 @@ import {
   waitForCtrlResult,
   waitForResResult,
   waitForTaskResult,
-} from '@/components/connection/callbackCache';
+} from './callbackCache';
 import { maaService } from './maaService';
 import { dailyWindowReserved, reserveDailyWindow } from './explorationService';
 import { stopInstanceTasks, type RunCleanup } from './taskStopService';

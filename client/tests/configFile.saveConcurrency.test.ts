@@ -13,8 +13,8 @@ vi.mock('@/utils/paths', async () => {
   };
 });
 
-import { setCredential, deleteCredential } from '@/services/credentialService';
-import { refreshConfiguration, saveConfig, configChange, needsConfigRefresh } from '@/services/configService';
+import { setCredential, deleteCredential } from '@/stores/credentials';
+import { refreshConfiguration, saveConfig, configChange, needsConfigRefresh } from '@/stores/configFile';
 import type { MxuConfig } from '@/types/config';
 
 const config: MxuConfig = { version: '1.0', instances: [], settings: { theme: 'light', language: 'system' } };

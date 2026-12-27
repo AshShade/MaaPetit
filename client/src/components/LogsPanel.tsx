@@ -16,7 +16,7 @@ import { useAppStore, type LogType } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu';
 import { isTauri } from '@/utils/paths';
-import { useExportLogs } from '@/utils/useExportLogs';
+import { useExportLogs } from '@/hooks/useExportLogs';
 import { FailureFeedbackButton } from './FailureFeedbackButton';
 import { ExportLogsModal } from './settings/system/ExportLogsModal';
 import { useIsMobile } from '@/hooks/useIsMobile';

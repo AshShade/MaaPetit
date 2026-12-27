@@ -40,11 +40,11 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(async () => undefined),
 }));
 
-vi.mock('@/services/appearanceStorage', async () => {
-  return await import('../src/services/appearanceStorage');
+vi.mock('@/stores/appearanceStorage', async () => {
+  return await import('../src/stores/appearanceStorage');
 });
 
-vi.mock('@/services/configService', () => ({
+vi.mock('@/stores/configFile', () => ({
   saveConfig: async (dataPath: string, config: Record<string, unknown>, projectName: string) => {
     if (h.saveImpl) {
       return await h.saveImpl(dataPath, config, projectName);
@@ -65,7 +65,7 @@ vi.mock('@/services/configService', () => ({
   },
 }));
 
-vi.mock('@/services/credentialService', () => ({
+vi.mock('@/stores/credentials', () => ({
   setCredential: vi.fn(async (kind: string, value: string) => {
     h.credentialCalls.push({ op: 'set', kind, value });
     return {
@@ -93,7 +93,7 @@ vi.mock('@/services/credentialService', () => ({
 }));
 
 import { invoke } from '@tauri-apps/api/core';
-import { loadWebUILayout } from '../src/services/appearanceStorage';
+import { loadWebUILayout } from '../src/stores/appearanceStorage';
 import {
   commitPairedChannel,
   flushPendingConfig,

@@ -12,7 +12,7 @@ import { EXPLORATION_INSTANCE_ID } from '@/types/exploration';
 import { loggers } from '@/utils/logger';
 import i18n, { getInterfaceLangKey } from '@/i18n';
 import { getMxuSpecialTask } from '@/types/specialTasks';
-import { isDesktopWindowControllerType, getLinuxDeviceName } from '@/utils/controller';
+import { isDesktopWindowControllerType, getLinuxDeviceName } from '@/services/controller';
 import * as wsService from '@/services/wsService';
 import {
   resolveI18nText,
@@ -21,7 +21,7 @@ import {
   markdownToHtmlWithLocalImages,
 } from '@/services/contentResolver';
 import { hasRichTextFeatures } from '@/utils/richText';
-import { taskCallbackOwner, trackFeedbackNode, type FeedbackRun } from './taskFailureFeedback';
+import { taskCallbackOwner, trackFeedbackNode, type FeedbackRun } from '@/utils/taskFailureFeedback';
 import { buildTaskFailureHint } from '@/utils/taskFailureHints';
 import { withTimeout } from '@/utils/withTimeout';
 import { subscribeBackendEvent } from '@/utils/backendEvent';

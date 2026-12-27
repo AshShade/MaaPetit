@@ -36,7 +36,7 @@ import { DeliveryReceipt, LatestDelivery, NotificationHistory } from './notifica
 import { Segmented } from '../ui/Segmented';
 import { useNotificationHistory } from './notification/useNotificationHistory';
 import { channelKey } from '@/notifications/delivery';
-import { testExternalNotification } from '@/utils/sendExternalNotification';
+import { testExternalNotification } from '@/services/sendExternalNotification';
 
 function scanning(phase?: BindingView['phase']) {
   return phase === 'waiting' || phase === 'scanned';

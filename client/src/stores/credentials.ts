@@ -4,8 +4,8 @@
 // （Windows Credential Manager / macOS Keychain / Linux Secret Service）。
 // 前端只接收“是否已配置”“末四位”等非敏感元数据，不接收、不持久化明文。
 
-import { acceptCredential } from './configService';
-import { apiGet, command } from './hostClient';
+import { acceptCredential } from './configFile';
+import { apiGet, command } from '@/services/hostClient';
 
 /** 与 Rust `CredentialKind` 的反序列化别名保持一致 */
 export type CredentialKind = 'cdk' | 'githubPat';

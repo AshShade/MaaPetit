@@ -17,10 +17,10 @@ import {
   type StorageUsageReport,
   type CacheCleanupResult,
   type CleanupStats,
-} from '@/utils/logRetention';
+} from '@/services/logRetention';
 import { useExplorationStore } from '@/services/explorationService';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useExportLogs } from '@/utils/useExportLogs';
+import { useExportLogs } from '@/hooks/useExportLogs';
 import { ExportLogsModal } from './ExportLogsModal';
 import { DirectoryButton } from './DirectoryButton';
 

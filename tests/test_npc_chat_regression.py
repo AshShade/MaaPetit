@@ -1179,12 +1179,7 @@ class TestNpcChatRealGameRegressions(unittest.TestCase):
         # 评审 1：_is_dialogue_open 复用 DialogueDetector，必须拒绝纯白雪地/亮黄沙滩/缺水印/[F] 淡出残影，
         # 同时在 16:9 与 16:10 合成真实对话气泡下返回 True。
         import cv2
-        from maapetit.agent.daily.exploration import (
-            ARROW_ROI,
-            DIALOGUE_INTERACT_F_ROI,
-            DialogueDetector,
-            QUOTE_ROI,
-        )
+        from maapetit.agent.shared.dialogue import ARROW_ROI, DIALOGUE_INTERACT_F_ROI, DialogueDetector, QUOTE_ROI
         from maapetit.agent.navigation import beacon_nav
 
         detector = DialogueDetector()
@@ -1322,11 +1317,7 @@ class TestNpcChatRealGameRegressions(unittest.TestCase):
         import types
         import cv2
         from maapetit.agent.daily import catalog
-        from maapetit.agent.daily.exploration import (
-            DIALOGUE_INTERACT_F_ROI,
-            DialogueDetector,
-            QUOTE_ROI,
-        )
+        from maapetit.agent.shared.dialogue import DIALOGUE_INTERACT_F_ROI, DialogueDetector, QUOTE_ROI
 
         # 1) 仅暴露公开 detect/find_choice_pills 的严格检测器可完整驱动 _inspect_frame 与 _match_nearby_interact。
         class PublicOnlyDetector:
@@ -1437,13 +1428,12 @@ class TestNpcChatRealGameRegressions(unittest.TestCase):
             captured_run_kwargs.update(kwargs)
             return npc_chat.NpcChatResult(True, config.target_name, 1, "done")
 
-        from maapetit.agent.daily import exploration as exp_mod
         from maapetit.agent.daily import runtime as rt_mod
         from maapetit.agent.navigation import beacon_nav
 
         with (
             mock.patch.object(rt_mod, "Runtime", return_value=fake_rt),
-            mock.patch.object(exp_mod, "DialogueDetector", side_effect=fake_detector_ctor),
+            mock.patch.object(npc_chat, "DialogueDetector", side_effect=fake_detector_ctor),
             mock.patch.object(beacon_nav, "BeaconNavigator", return_value=FakeNavigator()),
             mock.patch.object(npc_chat, "run_npc_chat", side_effect=fake_run_npc_chat),
         ):

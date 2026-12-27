@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextvars import ContextVar
 import time as wall_time
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 import cv2
 import numpy as np
@@ -50,10 +50,8 @@ from maapetit.agent.navigation.map_session import (
     switch_map_category_tab as _switch_map_category_tab,
 )
 from maapetit.agent.protocols import RuntimeProtocol
+from maapetit.agent.shared.dialogue import DialogueDetector
 from maapetit.agent.task_control import task_time
-
-if TYPE_CHECKING:
-    from maapetit.agent.daily.exploration import DialogueDetector
 
 
 BEACON_SEARCH_ROI = (20, 40, 1240, 610)  # Covers steeply pitched-down/up cameras while excluding outer HUD strips.
@@ -713,8 +711,6 @@ _DIALOGUE_DETECTOR: DialogueDetector | None = None
 def _get_dialogue_detector() -> DialogueDetector:
     global _DIALOGUE_DETECTOR
     if _DIALOGUE_DETECTOR is None:
-        from maapetit.agent.daily.exploration import DialogueDetector
-
         _DIALOGUE_DETECTOR = DialogueDetector()
     return _DIALOGUE_DETECTOR
 

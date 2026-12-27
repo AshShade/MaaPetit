@@ -1959,7 +1959,8 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
         ocr_texts_by_t=None,
     ):
         from maapetit.agent.daily import exploration as exp_mod
-        from maapetit.agent.daily.exploration import DialogueHit, Exploration
+        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.shared.dialogue import DialogueHit
         from maapetit.agent.game_keys import Binding
 
         clock = [0.0]
@@ -2102,7 +2103,7 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
         }
 
     def test_dialogue_detector_include_waiting_preserves_default_and_reports_dots(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueDetector, QUOTE_ROI
+        from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
         if not detector.ready or detector._quote_template is None:
@@ -2128,7 +2129,8 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
         self.assertEqual(hit.kind, "waiting")
 
     def test_auto_dialogue_boosts_to_high_frequency_until_bubble_disappears(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit, Exploration
+        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         blank = np.full((720, 1280, 3), (80, 110, 90), dtype=np.uint8)
         line1_typing = _make_dialogue_text_frame(0)
@@ -2192,7 +2194,8 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
             self.assertAlmostEqual(gap, Exploration.FOREGROUND_INTERVAL, delta=0.02)
 
     def test_waiting_dots_hold_high_frequency_and_blacklisted_choice_drops_burst(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit, Exploration
+        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         line1 = _make_dialogue_text_frame(0)
         line2 = _make_dialogue_text_frame(3)
@@ -2233,7 +2236,8 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
             self.assertAlmostEqual(gap, Exploration.FOREGROUND_INTERVAL, delta=0.02)
 
     def test_background_burst_boosts_to_10hz_without_false_stall_fallback(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit, Exploration
+        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         blank = np.full((720, 1280, 3), (80, 110, 90), dtype=np.uint8)
         line1 = _make_dialogue_text_frame(0)
@@ -2269,7 +2273,7 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
             self.assertAlmostEqual(gap, Exploration.BACKGROUND_INTERVAL, delta=0.03)
 
     def test_choice_click_guards_fading_pill_and_old_question_then_advances_reply_fast(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         question_frame = _make_dialogue_text_frame(0)
         question_frame[280:324, 860:1040] = (42, 46, 53)
@@ -2301,10 +2305,9 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
     def test_choice_pills_separate_from_dark_shaded_wall_and_protect_shop_menu(self) -> None:
         from maapetit.agent.daily.exploration import (
             DEFAULT_DIALOGUE_CHOICE_BLACKLIST,
-            DialogueDetector,
-            QUOTE_ROI,
             match_dialogue_choice_blacklist,
         )
+        from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
         if not detector.ready or detector._quote_template is None:
@@ -2351,11 +2354,10 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
 
     def test_dialogue_detector_suppresses_overworld_f_interact_prompt_during_closing_bubble(self) -> None:
         from maapetit.agent.daily.exploration import (
-            DialogueDetector,
             INTERACT_F_ROI,
             PICKUP_PILL_X,
-            QUOTE_ROI,
         )
+        from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
         if not detector.ready or detector._quote_template is None or detector._interact_f_template is None:
@@ -2404,7 +2406,7 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
             )
 
     def test_choice_menu_waits_for_slide_in_animation_to_settle_before_ocr_or_click(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         frame = _make_dialogue_text_frame(0)
         ocr_calls: list[float] = []
@@ -2480,7 +2482,7 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
             )
 
     def test_closing_farewell_line_beyond_one_second_and_alpha_fade_never_fires_stray_f(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         bg = np.full((720, 1280, 3), (75, 110, 95), dtype=np.float32)
 
@@ -2545,7 +2547,7 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
         self.assertTrue(0.65 <= adv_times[1] < 0.85, f"expected farewell teardrop advance in [0.65, 0.85): {adv_times}")
 
     def test_auto_closing_typing_only_farewell_never_retries_unchanged_static_text(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueHit
+        from maapetit.agent.shared.dialogue import DialogueHit
 
         bg = np.full((720, 1280, 3), (50, 60, 55), dtype=np.float32)
 
@@ -2588,7 +2590,8 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
         self.assertEqual(len(res_grow["advances"]), 2, f"growing typing text should advance again: {res_grow['advances']}")
 
     def test_dialogue_detector_suppresses_fading_stacked_and_unscaled_16x10_interact_f(self) -> None:
-        from maapetit.agent.daily.exploration import DialogueDetector, PICKUP_PILL_X, QUOTE_ROI
+        from maapetit.agent.daily.exploration import PICKUP_PILL_X
+        from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
         from maapetit.agent.game_view import scale_bottom_anchored_roi
 
         detector = DialogueDetector()
@@ -2714,7 +2717,8 @@ class TestAutoDialogueHighFrequencyBurst(unittest.TestCase):
 
     def test_closing_bounce_waiting_gap_and_overworld_exit_latch(self) -> None:
         from maapetit.agent.daily import exploration as exp_mod
-        from maapetit.agent.daily.exploration import DialogueHit, Exploration
+        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.shared.dialogue import DialogueHit
         from maapetit.agent.game_keys import Binding
 
         bg = np.full((720, 1280, 3), (65, 90, 75), dtype=np.uint8)
@@ -4907,7 +4911,7 @@ class AssistFishingFrameInvalidationTests(unittest.TestCase):
 
     def test_fishing_acted_clears_dialogue_exit_latch_and_passive_harvest_sig(self) -> None:
         import maapetit.agent.daily.exploration as exp_mod
-        from maapetit.agent.daily.exploration import DialogueHit
+        from maapetit.agent.shared.dialogue import DialogueHit
         import maapetit.agent.fishing_vision as fv_mod
         import maapetit.agent.resident_harvest as rh_mod
 

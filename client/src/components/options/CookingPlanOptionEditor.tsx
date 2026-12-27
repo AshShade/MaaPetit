@@ -4,10 +4,11 @@
  * 和页签交给智能体的参数同形状的 JSON 文本（见 records/cookingOption/cookingOption.ts）。
  *
  * 能读到当前账号的料理记录和背包时显示菜谱状态、库存估算和每种食材还能用几个，读不到就不显示。
- * 这个模块带着菜谱和食材资料，由 OptionEditor 按需加载。
+ * 这个模块带着菜谱和食材资料，由 specialControls 按需加载。
  */
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { FieldControlProps } from './specialControls';
 import { AutoCookAddRecipe, AutoCookPlanList, AutoCookReserveList } from '@/components/items/CookingAutoCookPlanEditor';
 import { useCookingRecordStore } from '@/records/cooking/store';
 import { loadBackpack, useBackpack, useIngredientStock, useNoStock } from '@/records/inventory/store';
@@ -16,22 +17,10 @@ import { planFromOption, planOptionValue, type EditEntries } from '@/records/coo
 import { reserveFromOption, reserveOptionValue } from '@/records/cookingPlan';
 import { planSettingsOf } from '@/records/cookingPlan';
 import type { StockLimits } from '@/records/cookingPlan';
-import type { CookingOptionKind } from '@/records/cookingOption';
+import { cookingOptionKind } from '@/records/cookingOption';
 import { RECIPES } from '@/catalog/recipes';
 import { getRecipeStatus } from '@/records/recipeStatus';
 import { wholeRecipeMarks } from '@/records/cooking';
-
-interface Props {
-  kind: CookingOptionKind;
-  label: ReactNode;
-  value: string;
-  /** 值读不出来时显示的说明（选项的 pattern_msg） */
-  error: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-  /** 同一任务交给智能体的参数：从里面取清单、品质和星级范围、保留数量 */
-  params: Record<string, unknown>;
-}
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
@@ -66,7 +55,7 @@ function Invalid({ label, error, disabled, onClear }: { label: ReactNode; error:
   );
 }
 
-export function CookingPlanOptionEditor({ kind, label, value, error, disabled, onChange, params }: Props) {
+export function CookingPlanOptionEditor({ field, label, value, error, disabled, onChange, params: taskParams }: FieldControlProps) {
   const { t } = useTranslation();
   const { record, inventory, noStock } = useKitchen();
   // Unknown without handbook data: an assorted dish is then not marked as skipped.
@@ -77,9 +66,10 @@ export function CookingPlanOptionEditor({ kind, label, value, error, disabled, o
   );
   const groups = useIngredientGroups();
   // The task's own settings, as the agent will get them: the reserve's "usable" and the estimates go by them.
+  const params = taskParams();
   const settings = planSettingsOf(params);
 
-  if (kind === 'reserve') {
+  if (cookingOptionKind(field) === 'reserve') {
     const reserve = reserveFromOption(value);
     if (!reserve) return <Invalid label={label} error={error} disabled={disabled} onClear={() => onChange('{}')} />;
     return (

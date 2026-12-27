@@ -2,7 +2,6 @@ import { GameLanguageNotice } from '@/components/ui/GameLanguageNotice';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { DisclosureChevron } from '@/components/ui/Disclosure';
 import {
-  lazy,
   Suspense,
   useState,
   useMemo,
@@ -59,12 +58,8 @@ import { screenshotDirectories } from '@/utils/screenshotFolder';
 import { stripInlineRichText } from '@/utils/richText';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
 import { SwitchButton, TextInput, FileInput, TimeInput, HotkeyInput, ColorInput } from '@/components/ui/FormControls';
-import { FlickResetButton } from './FlickResetButton';
-import { CastAimResetButton } from './CastAimResetButton';
 import { GameKeyInput } from './GameKeyInput';
-import { DirectMLDevicePicker } from './DirectMLDevicePicker';
-import { MovementStepsEditor } from './MovementStepsEditor';
-import { cookingOptionKind } from '@/records/cookingOption';
+import { CHOICE_CONTROLS, FIELD_CONTROLS } from './specialControls';
 import {
   SelectDropdown,
   useDropdownPosition,
@@ -72,11 +67,6 @@ import {
 import { RichLabel } from './RichLabel';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { HelpTip } from '@/components/ui/HelpTip';
-
-// 自动做菜的菜谱清单 / 保留数量编辑器带着菜谱和食材资料，用到时再加载
-const CookingPlanOptionEditor = lazy(() =>
-  import('./CookingPlanOptionEditor').then((module) => ({ default: module.CookingPlanOptionEditor })),
-);
 
 /** 判断 switch 类型的选项是否有子选项 */
 export function switchHasNestedOptions(optionDef: OptionDefinition): boolean {
@@ -985,60 +975,31 @@ export function OptionEditor({
                 }
               : input;
           const isHotkey = optionDef.type === 'hotkey';
-          const cookingKind = inline ? cookingOptionKind(input) : null;
-          if (globalScope && inline && optionKey === 'DirectMLDevice' && input.name === 'device') {
-            return (
-              <DirectMLDevicePicker
-                key={input.name}
-                label={labelContent}
-                ariaLabel={optionLabel}
-                value={inputValue}
-                disabled={fieldDisabled}
-                onChange={device => commitOptionValue({ type: 'input', values: { device } })}
-              />
-            );
-          }
-          if (cookingKind) {
-            const task = instance?.selectedTasks.find((item) => item.id === taskId);
-            const node = Object.keys(optionDef.pipeline_override ?? {})[0];
+          const special = inline ? FIELD_CONTROLS.find(({ fits }) => fits({ key: optionKey, field: input, global: globalScope })) : undefined;
+          if (special) {
             return (
               <Suspense key={input.name} fallback={<div className="min-w-0">{labelContent}</div>}>
-                <CookingPlanOptionEditor
-                  kind={cookingKind}
+                <special.Control
+                  field={input}
                   label={labelContent}
+                  ariaLabel={stripInlineRichText(optionLabel)}
                   value={inputValue}
                   error={resolveI18nText(input.pattern_msg, langKey)}
-                  disabled={effectiveDisabled}
-                  params={nodeParams(
-                    globalScope ? undefined : task,
+                  disabled={fieldDisabled}
+                  params={() => nodeParams(
+                    globalScope ? undefined : instance?.selectedTasks.find((item) => item.id === taskId),
                     projectInterface,
-                    node,
+                    Object.keys(optionDef.pipeline_override ?? {})[0],
                     currentControllerName,
                     currentResourceName,
                   )}
                   onChange={(next) => {
-                    if (!effectiveDisabled) {
+                    if (!fieldDisabled) {
                       commitOptionValue({ type: 'input', values: { ...inputValues, [input.name]: next } });
                     }
                   }}
                 />
               </Suspense>
-            );
-          }
-          if (inline && input.input_type === 'movement_steps') {
-            return (
-              <MovementStepsEditor
-                key={input.name}
-                label={labelContent}
-                value={inputValue}
-                error={resolveI18nText(input.pattern_msg, langKey)}
-                disabled={effectiveDisabled}
-                onChange={(steps) => {
-                  if (!effectiveDisabled) {
-                    commitOptionValue({ type: 'input', values: { ...inputValues, [input.name]: steps } });
-                  }
-                }}
-              />
             );
           }
 
@@ -1088,13 +1049,7 @@ export function OptionEditor({
 
   // 选项超过 4 个时使用 ComboBox（带搜索功能）
   const useComboBox = optionDef.cases.length > 4;
-  const adaptiveFlick = selectedCaseName === 'adaptive_flick';
-  const flickMode = selectedCaseName !== 'flick_cast' && selectedCaseName !== 'predictive_flick' && !adaptiveFlick ? null
-    : optionKey === 'CoastalFishing_CastStrategy' ? 'coastal'
-    : optionKey === 'InlandLakeFishing_CastStrategy' ? 'pond' : null;
-  const castAimMode = selectedCaseName !== 'independent_reticle' ? null
-    : optionKey === 'CoastalFishing_CastStrategy' ? 'coastal'
-    : optionKey === 'InlandLakeFishing_CastStrategy' ? 'pond' : null;
+  const beside = CHOICE_CONTROLS.find(({ fits }) => fits({ key: optionKey, selected: selectedCaseName }));
   const SelectComponent = useComboBox ? OptionSelectComboBox : OptionSelectDropdown;
   const annotateRoute = i18n.language !== 'zh-CN' && optionKey === 'TreeChopping_Route';
   // 选中项自带的说明（cases[].description）显示在下拉框下面；标了 caution 的是风险提醒，用红字
@@ -1131,20 +1086,12 @@ export function OptionEditor({
             disabled={effectiveDisabled}
           />
         )}
-        {flickMode && (
-          <FlickResetButton
-            key={`${flickMode}-${selectedCaseName}`}
-            mode={flickMode}
-            adaptive={adaptiveFlick}
-            disabled={effectiveDisabled}
-          />
-        )}
-        {castAimMode && (
-          <CastAimResetButton key={castAimMode} mode={castAimMode} disabled={effectiveDisabled} />
+        {beside && (
+          <beside.Control key={`${optionKey}-${selectedCaseName}`} optionKey={optionKey} selected={selectedCaseName} disabled={effectiveDisabled} />
         )}
         <SelectComponent
-          // 折叠箭头或校准按钮存在时，由它们将整组控件贴右。
-          className={clsx('w-[40%] max-w-xs flex-shrink-0', !flickMode && !castAimMode && nestedOptionKeys.length === 0 && 'ml-auto')}
+          // 折叠箭头或旁边的按钮存在时，由它们将整组控件贴右。
+          className={clsx('w-[40%] max-w-xs flex-shrink-0', !beside && nestedOptionKeys.length === 0 && 'ml-auto')}
           ariaLabel={stripInlineRichText(optionLabel)}
           value={selectedCaseName}
           disabled={effectiveDisabled}

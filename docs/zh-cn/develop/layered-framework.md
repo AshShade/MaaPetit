@@ -37,6 +37,7 @@
 | 是不管跑哪个任务都一样的吗：怎么开始、停下、收尾，报告怎么读，刷新后怎么接着看？ | `runs/` | 扫描怎么跑，会写报告的任务怎么跑 |
 | 是程序自己的设置，或者它现在怎样（连着哪个窗口、有哪些自动流、日志里写了什么）：怎么存、怎么读、怎么改吗？ | `stores/` | 主题和语言，配置文件，完整性校验的结果 |
 | 要问主机端、要上网、要动游戏窗口才做得了，或者不管开着哪一页都在后台做着的吗？ | `services/` | 查哪些店在卖，连接游戏窗口，发通知，检查更新 |
+| 是任务的一个选项怎么显示、怎么填吗？ | `components/options/` | 选项的编辑器，录一个按键，移动的步骤 |
 | 是一样东西怎么显示，或者能对它做什么，和在哪个页面上没有关系吗？ | `components/items/` | 图标和件数，「想要」按钮，点名字弹出的小卡 |
 | 剩下的是一个页面自己的吗：有哪些页签，列表和它的卡片、详情、面板怎么摆？ | `features/` 下这个页面的文件夹 | 菜谱列表，礼物推荐的面板 |
 
@@ -362,6 +363,7 @@
 | 做菜时看到的一件事，或者为了别的事做菜 | 见料理框架的[扩展方式](cooking-framework.md#扩展方式)：认它一处，看得到它的那几步各一行，L4 一个模块说它算什么 | `CookRun.used`；`ExplorePlan` | `tests/test_cooking_task.py`：看到了没人听；`tests/test_cooking_stove.py`：一道菜换着食材做几次，合起来漏了它；类型检查：`Plan` 答得不对 |
 | 一个花系，或者花系里的一种花色 | 客户端 `catalog/flowerHybrid.ts` 里的花系、花色和配方，别处有哪些花都从这里数；品质、售价、从哪来在 `data/handbook/flowerDetails.json`，染发的用色在 `data/handbook/flowerHairDye.json`，游戏里的编号在 `resource/data/flower_ids.json`。别的语言的名字由 `scripts/sync_handbook_locales.py` 和 `scripts/sync_handbook_vi_names.py` 取来，英文的花系名写在 `catalog/flowerLabels.ts`。要扫描得到、摆得了，再用 `scripts/build_flower_atlas.py` 重做图样 | 矮牵牛 `petunia` | 类型检查：少了英文名。客户端 `handbook.test.ts`、`handbookIds.test.ts`、`flowerInventory.test.ts`、`flowerHairDye.test.ts`。图样没有重做，没有东西会说 |
 | 一种作物 | 客户端 `catalog/cropPlantingData.ts` 的 `CROP_CATALOG`，和 `data/handbook/cropDetails.json`；第一茬不是一天熟的，还要在 `catalog/cropPlannerData.ts` 里写明核对过的天数 | 小麦 | 客户端 `cropPlannerData.test.ts`、`handbook.test.ts` |
+| 任务选项的一个专用控件 | `components/options/` 里一个文件：占着一个字段的收 `FieldControlProps`，放在几个选项旁边的按钮收 `ChoiceControlProps`；`specialControls.tsx` 的清单里一行，说它管哪个选项。编辑器不用改。文案六种语言 | `MovementStepsEditor.tsx`；`CastAimResetButton.tsx` | 客户端 `specialControls.test.ts`：清单里的一行等不到它的选项，或者一个选项有两个。`tests/test_i18n_integrity.py`：少了一种语言 |
 | 一个页面 | 自己的文件夹，放在 `features/` 下；名字和别的文案也在自己的文件夹里，放在 `i18n/locales/` 下，每种语言一个文件；`components/shell/pages.tsx` 里一条，说它叫什么、图标、在侧栏哪一组、哪些平台能用、显示哪个组件。页头用 `PageHeader`，「返回」自己就有。要能从别的页面打开到某一样东西上，就在自己的 `PageProps` 里写明是什么，那边用 `openPage`。东西怎么显示放 `components/items/`，关于玩家的问题在 `records/` 里回答，不从别的页面引用 | 星海：`features/starsea/StarseaPage.tsx` | 类型检查：那一条缺了哪一项，打开到的东西对不对。客户端 `layers.test.ts`：没有登记，引用了别的页面；`shellPages.test.ts`：没有名字。`tests/test_i18n_integrity.py`：少了一种语言 |
 | 聚合站再多一个频道 | `catalog/listing.ts` 的 `CHANNEL_ENDPOINT_MAP`，再照类型检查说的补：这里的一条怎么下架、用哪种凭证（`services/aggregatorPosts.ts`），网站上的地址，表单和它的草稿。六种语言的名字：`aggregator.channels` | 求购物品：`wanted` | 类型检查 |
 | 聚合站上再有一样东西，到了就告诉玩家 | `flows/` 里一个文件：什么时候该查、问什么、说什么，交给 `useSubscriptionCheck`；玩家在等的是什么，放 `records/` 的一个模块；`hooks/app/useRuntimeMonitors.ts` 加一行；主机端加一种 `kind` | `flows/priceAlerts.ts` 和 `records/priceAlerts/` | `kind` 有类型检查；只发一次，由客户端 `subscriptionChecks.test.ts` 看着，要先加进那里的清单 |

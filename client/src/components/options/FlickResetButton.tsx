@@ -5,13 +5,13 @@ import { toast } from 'sonner';
 import { apiPost } from '@/services/hostClient';
 import { useAppStore } from '@/stores/appStore';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { castWater } from './castWater';
+import type { ChoiceControlProps } from './specialControls';
 
-export function FlickResetButton({ mode, adaptive, disabled }: {
-  mode: 'coastal' | 'pond';
-  adaptive: boolean;
-  disabled: boolean;
-}) {
+export function FlickResetButton({ optionKey, selected, disabled }: ChoiceControlProps) {
   const { t } = useTranslation();
+  const mode = castWater(optionKey);
+  const adaptive = selected === 'adaptive_flick';
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const running = useAppStore((state) => state.instances.some((instance) => instance.isRunning));

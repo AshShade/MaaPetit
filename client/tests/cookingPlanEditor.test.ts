@@ -485,8 +485,8 @@ describe('the plan list as a controlled component', () => {
 });
 
 describe('the task option editor', () => {
-  const props = (value: string, extra: Partial<React.ComponentProps<typeof CookingPlanOptionEditor>> = {}) => ({
-    kind: 'plan' as const, label: 'label', value, error: 'broken', disabled: false, onChange: vi.fn(), params: {}, ...extra,
+  const props = (value: string, { kind = 'plan', params = {}, disabled = false }: { kind?: 'plan' | 'reserve'; params?: Record<string, unknown>; disabled?: boolean } = {}) => ({
+    field: { name: 'value', input_type: `cooking_${kind}` as const }, label: 'label', ariaLabel: 'label', value, error: 'broken', disabled, onChange: vi.fn(), params: () => params,
   });
 
   it('writes the option value as JSON and shows no estimate without a record', async () => {
@@ -588,7 +588,7 @@ describe('the task option editor', () => {
     await open();
     expect(search().value).toBe('');
     expect(find('data-autocook-reserve-option', otherFish)).toBeDefined();
-    await render(React.createElement(CookingPlanOptionEditor, { ...editor, params: {} }));
+    await render(React.createElement(CookingPlanOptionEditor, { ...editor, params: () => ({}) }));
     expect(html()).toContain('cookingPlanOption.reserveEmpty');
   });
 

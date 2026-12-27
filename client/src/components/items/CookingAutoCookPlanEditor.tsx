@@ -16,7 +16,7 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { CookingCountInput } from './CookingCountInput';
 import { CookingMaterialPicker } from './CookingMaterialPicker';
 import { CookingSlotIngredients } from './CookingSlotIngredients';
-import { useProficiencyLabel } from '@/components/items/useProficiencyLabel';
+import { useProficiencyLabel } from './useProficiencyLabel';
 import { useItemName } from '@/components/items/useItemName';
 import { nameList } from '@/utils/uiText';
 import { AUTO_COOK_MAX_DISHES, AUTO_COOK_MAX_PORTIONS, FOLLOW_PREVIOUS, previousMatchingSlot, addPlanEntry, chosenMaterials, movePlanEntry, removePlanEntry, setPlanMaterial, setPlanPortions, slotCandidates, slotMaterials, type AutoCookPlanEntry, type EditEntries, type SlotMaterials } from '@/records/cookingPlan';

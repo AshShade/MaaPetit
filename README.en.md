@@ -163,11 +163,15 @@ Each kind of thing lives in one place, and everything else gets it from there. I
 Client: client/src/
   features/     one folder for each page
   components/   shared by several pages: buttons, dialogs, how an item is shown
+  hooks/        React hooks that several pages share
   flows/        one job from start to finish: scan the backpack, craft the queued furniture
   runs/         how a task starts, how it stops, and what happens afterwards
+  services/     talks to the host and the network; background work
+  stores/       the settings of the app, and its current state
+  tasks/        what a task in your queue is: its options
   records/      what belongs to the player: stock, collection marks, wishlist, and what is calculated from them
   catalog/      game data: recipes, items, what neighbors like
-  the other folders   still as before; they will move later
+  utils/ types/  small helpers used everywhere
 
 Agent: src/maapetit/agent/
   action/       tasks that move the character or hold keys down: fishing, tree chopping, navigation, Resident Assist

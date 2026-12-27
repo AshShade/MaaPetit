@@ -164,11 +164,15 @@ flowchart LR
 客户端 client/src/
   features/     一个页面一个文件夹
   components/   几个页面都用的：按钮，弹窗，一样东西怎么显示
+  hooks/        几个页面都用的 React hook
   flows/        要办成的一件事：扫描背包，按队列做家具
   runs/         任务怎么开始、怎么停下、完了以后做什么
+  services/     问主机端、上网，和在后台一直做着的
+  stores/       程序的设置，和它现在的状态
+  tasks/        自动流（你排好的任务清单）里，一个任务有哪些选项
   records/      玩家的东西：库存，收集标记，愿望单，和照着它们算的
   catalog/      游戏的资料：菜谱，物品，友邻喜欢什么
-  其余的文件夹   还是以前的放法，以后再理
+  utils/ types/  哪里都用得上的小工具
 
 智能体 src/maapetit/agent/
   action/       要走路、一直按着键的任务：钓鱼，砍树，寻路，常驻辅助

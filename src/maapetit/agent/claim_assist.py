@@ -42,6 +42,7 @@ from maapetit.agent.game_view import (
 from maapetit.agent.img_types import Frame
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.shared.reward_page import shows_reward
+from maapetit.agent.shared.world_hud import shows_world
 
 # Calibrated 1280x720 ROIs for 足迹手册 (Loomix Footprints).
 FOOTPRINTS_HEADER_ROI = (30, 15, 260, 75)
@@ -56,7 +57,6 @@ FOOTPRINTS_HUD_BADGE_ROI = (880, 0, 400, 44)
 FOOTPRINTS_HUD_BADGE_THRESHOLD = 0.68
 FOOTPRINTS_HUD_ENTRY_KEYWORDS = ("络米足迹", "足迹", "足跡", "Footprints", "Loomi")
 FOOTPRINTS_HUD_FORBID_KEYWORDS = ("街市导览", "导览", "活动中心", "活动", "星海唤舟", "星湾", "星球建设", "背包")
-FOOTPRINTS_HUD_MAIN_KEYWORDS = ("星湾", "络米足迹", "背包", "街市导览", "Footprints", "Backpack")
 FOOTPRINTS_HUD_CLOSE_X_ROI = (1150, 0, 130, 100)
 FOOTPRINTS_HUD_CLOSE_X_FALLBACK = (1222, 40)
 FOOTPRINTS_SIDEBAR_ROI = (40, 68, 105, 632)
@@ -2787,8 +2787,7 @@ def _close_footprints_to_main_hud(runtime: _HudClaimRuntime) -> bool:
         header = runtime.find_text(FOOTPRINTS_HEADER_KEYWORDS, roi=FOOTPRINTS_HEADER_ROI, frame=frame)
         if header is None:
             header_streak = 0
-            hud_roi = _anchor_roi(FOOTPRINTS_HUD_ENTRY_ROI, _hud_horizontal_scale(runtime))
-            if runtime.find_text(FOOTPRINTS_HUD_MAIN_KEYWORDS, roi=hud_roi, frame=frame) is not None:
+            if shows_world(frame, scales_of(runtime), RuntimeOps(runtime).read):
                 return True
         elif not esc_sent:
             esc_sent = True

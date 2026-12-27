@@ -43,6 +43,7 @@ from maapetit.agent.shared.item_matching import ItemMatcher, Look
 from maapetit.agent.shared.item_pictures import DISC_COLOURS, EARED_WHITE, cell_picture, icon_picture
 from maapetit.agent.shared.kept_pictures import load_pictures, save_pictures
 from maapetit.agent.shared.seen_cells import SeenCells
+from maapetit.agent.shared.world_hud import NAMES_ROI
 from maapetit.agent.stats_accounts import compute_uid_ocr_roi
 from maapetit.agent.task_control import TaskStopped
 from maapetit.agent.vision import read_image
@@ -215,13 +216,14 @@ class Bag:
 
     def ocr(self, *, roi=(0, 0, 1280, 720), frame=None, anchor="auto", **_):
         if frame.shape != (720, 1280, 3):
+            if frame.shape[0] == 2 * round(NAMES_ROI[3] * self.frame_viewport.vertical_scale):  # the buttons of the world, enlarged
+                return [OCRHit(word, (frame.shape[1] - right, 100, 60, 40), 1.0)
+                        for word, right in (("星湾", 400), ("背包", 120)) if self.page == "world"]
             return self._read_card(frame.shape[0] / backpack.CARD_ROI[3]) if frame.shape[0] > 100 else self._read_number(frame)
         if tuple(roi) == UID_ROI:
             uid = (self.uids.pop(0) if len(self.uids) > 1 else self.uids[0]) if self.uids and self.page == "world" else ""
             return [OCRHit(f"UID:{uid}", (1100, 690, 120, 20), 1.0)] if uid else []
-        words = {backpack.HUD_ROI: ["星湾", "背包"] if self.page == "world" else [],
-                 backpack.ENTRY_ROI: ["背包"] if self.page == "world" else [],
-                 backpack.SHOP_ROI: ["格连商店"] if self.page == "sell" else [],
+        words = {backpack.SHOP_ROI: ["格连商店"] if self.page == "sell" else [],
                  backpack.HEADER_ROI: [self.tab, "2461"] if self.page in ("bag", "sell") else [],
                  backpack.FOOTER_ROI: ["默认顺序"] if self.page in ("bag", "sell") else []}[tuple(roi)]
         return [OCRHit(word, (1200, 40, 40, 20), 1.0) for word in words]

@@ -58,7 +58,7 @@
 | --- | --- | --- |
 | 是一个要走路、一直按着键、吃东西，或者在后台跑的任务吗？ | `action/`。分层的任务还做不了这些，L1 以后做得了再搬 | 砍树，钓鱼，去旅行 |
 | 把游戏里的名字都拿掉，它还说得通吗：怎么看画面、怎么点、怎么翻清单，一次任务怎么开始、报告、结束？ | `layers/` | 重新瞄准，翻完一份清单，任务的报告 |
-| 说的是物品本身、玩家的账号，或者不止一处会出现的画面，在游戏里的哪一处都一样吗？ | `shared/`，一样东西一个模块 | 名字是哪样东西，当前账号，跳过标记，背包的面板 |
+| 说的是物品本身、玩家的账号，或者不止一处会出现的画面，在游戏里的哪一处都一样吗？ | `shared/`，一样东西一个模块 | 名字是哪样东西，当前账号，在不在主界面，背包的面板 |
 | 说的是游戏里的某一处吗：在那里看到什么、做什么、要懂什么？ | 那一处自己的包，还没有就建一个 | 灶台 `cooking/`，背包 `backpack/`，万象收藏 `album/`，手工图桌 `crafting/`，友邻的资料 `neighbors/`。最小的是 `neighbors/`，新的照着它写 |
 
 第一问问的是做不做得到：分层的任务只经过 L1 动手，L1 还没有这四样。`action/` 里的任务照样能用 `layers/` 和 `shared/` 里现成的，只是用不了一处自己的层。
@@ -128,6 +128,7 @@
 | --- | --- | --- |
 | 参考画面上量的位置，在现在这个窗口的哪里 | `layers/l1/ops.py` 的 `Observation`：左边面板用 `panel_point`，左下角的按钮用 `hud_point`，按不压扁的整张画面量的用 `uniform_point` | 评审人。要翻页的清单由 `tests/test_layers_paged_lists.py` 在两种窗口形状下各跑一遍 |
 | 要点的时候画面已经过期，怎么重新看、重新瞄准 | `layers/l2/closed_loop.py` 的 `StaleBudget`、`aim` | 类型检查：点击和拖动不写 `basis` 通不过 |
+| 是不是在能走动的主界面，右上角那排按钮叫什么、在哪里 | `agent/shared/world_hud.py` 的 `shows_world`；要点其中一个的问 `world_buttons` | 评审人 |
 | 跳过标记的样子，什么时候可以点 | `agent/shared/cutscene.py` | `tests/test_layers.py` 的 `OWNERS` 会提醒 |
 | 「获得物品」页 | `agent/shared/reward_page.py`：`RewardPage` 按图认，不用读字；`shows_reward` 按它写的字认，繁体和日文也认得 | `tests/test_layers.py` 的 `OWNERS` 会提醒 |
 | 有没有开着对话，它在等什么：选一个回答、按键，还是只能等它走完 | `agent/shared/dialogue.py` 的 `DialogueDetector`；只想知道有没有的，问 `shows_dialogue` | 评审人 |

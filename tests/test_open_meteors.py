@@ -24,7 +24,6 @@ from maapetit.agent.action.open_meteors import (
     DETAIL_TITLE_ROI,
     DRIFTING_TEMPLATE_PATH,
     FLYING_TEMPLATE_PATH,
-    MAIN_HUD_ROI,
     PHONE_CLOSE_X_PT,
     POSTCARD_CLAIM_BTN_ROI,
     MeteorKind,
@@ -38,7 +37,14 @@ from maapetit.agent.game_view import GameViewport, REFERENCE_VIEWPORT, hud_x, pa
 from maapetit.agent.vision import anisotropic_scale
 from maapetit.agent.zh_text import zh_text_matches
 
+from tests._reads import read_in_place
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _stand_ins_read_in_place(monkeypatch):
+    read_in_place(monkeypatch)
 
 
 @dataclass(frozen=True)

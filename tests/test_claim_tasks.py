@@ -35,14 +35,14 @@ from maapetit.agent.claim_assist import (
     load_resource_bgr,
 )
 from maapetit.agent.shared.reward_page import PROMPTS_ROI
+from maapetit.agent.shared.world_hud import NAMES_ROI
 
-from tests._reads import read_by_words
+from tests._reads import read_in_place
 
 
 @pytest.fixture(autouse=True)
-def _stand_ins_read_by_words(monkeypatch):
-    """Those below only answer ``find_text``."""
-    read_by_words(monkeypatch)
+def _stand_ins_read_in_place(monkeypatch):
+    read_in_place(monkeypatch)
 
 
 @dataclass(frozen=True)
@@ -320,7 +320,7 @@ class TestClaimTasksUnifiedActions(unittest.TestCase):
             exact: bool,
         ) -> _FakeHit | None:
             del exact
-            if screen == "main_hud" and roi == (950, 0, 330, 120) and "星湾" in kws:
+            if screen == "main_hud" and roi == NAMES_ROI and "星湾" in kws:
                 return _FakeHit("星湾", (1020, 20, 60, 24))
             if screen in ("fp_daily", "fp_perm") and roi == FOOTPRINTS_HEADER_ROI and "足迹手册" in kws:
                 return _FakeHit("足迹手册", (40, 20, 120, 36))
@@ -441,7 +441,7 @@ class TestClaimTasksUnifiedActions(unittest.TestCase):
                 return _FakeHit("领取", (900, 520, 60, 30))
             if screen == "enc_value_confirm" and roi == ENCYCLOPEDIA_SETTLE_CONFIRM_ROI and "确认" in kws:
                 return _FakeHit("确认", (1000, 640, 80, 36))
-            if screen == "main_hud" and roi == (950, 0, 330, 120) and "星湾" in kws:
+            if screen == "main_hud" and roi == NAMES_ROI and "星湾" in kws:
                 return _FakeHit("星湾", (1020, 20, 60, 24))
             return None
 
@@ -583,7 +583,7 @@ class TestClaimTasksUnifiedActions(unittest.TestCase):
                 return _FakeHit("删除已读", (80, 645, 90, 32))
             if screen == "mail" and roi == (380, 320, 520, 260) and "确认" in kws:
                 return _FakeHit("确认", (600, 440, 80, 32))
-            if screen == "main_hud" and roi == (950, 0, 330, 120) and "星湾" in kws:
+            if screen == "main_hud" and roi == NAMES_ROI and "星湾" in kws:
                 return _FakeHit("星湾", (1020, 20, 60, 24))
             return None
 

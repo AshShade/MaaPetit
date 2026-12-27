@@ -58,7 +58,7 @@ The agent, in `agent/`:
 | --- | --- | --- |
 | Is it a task that has to walk, hold a key down, eat, or run in the background? | `action/`. A layered task cannot do these yet; they move once L1 can | chopping trees, fishing, traveling |
 | Take every name of the game out: does it still make sense? How to look, to click or to turn the pages of a list, how a task starts, reports and ends. | `layers/` | aiming again, going through a whole list, the report of a task |
-| Is it about the items themselves, the player's account, or a picture that shows in more than one place, and so the same in every place of the game? | `shared/`, a module for each | which thing a name means, the current account, the skip badge, the backpack panel |
+| Is it about the items themselves, the player's account, or a picture that shows in more than one place, and so the same in every place of the game? | `shared/`, a module for each | which thing a name means, the current account, whether the player is in the world, the backpack panel |
 | Is it about one place of the game: what can be seen and done there, and what one has to know for it? | the package of that place, a new one if there is none | the stove `cooking/`, the backpack `backpack/`, the collection album `album/`, the crafting table `crafting/`, the neighbors' profiles `neighbors/`. The smallest is `neighbors/`, to start a new one from |
 
 The first question is about what can be done at all: a layered task acts through L1 alone, and L1 has none of these four yet. A task in `action/` may use what is ready-made in `layers/` and `shared/` all the same, only not the layers of a place.
@@ -128,6 +128,7 @@ The last column says who notices when a thing is decided again somewhere else, o
 | --- | --- | --- |
 | Where a place measured on the reference picture is in the window there is now | `Observation` in `layers/l1/ops.py`: `panel_point` for the panel on the left, `hud_point` for the button at the bottom left, `uniform_point` for what was measured on the whole picture without its squeeze | The reviewer. Lists with pages are tried on two window shapes by `tests/test_layers_paged_lists.py` |
 | How to look and aim again when the picture is out of date by the time of the click | `StaleBudget` and `aim` in `layers/l2/closed_loop.py` | The type check: a click or a drag without its `basis` does not pass |
+| Whether the player is in the world with nothing open; what the buttons at the top right are called and where they are | `shows_world` in `agent/shared/world_hud.py`; whoever clicks one of them asks `world_buttons` | The reviewer |
 | The look of the skip badge, and when it may be clicked | `agent/shared/cutscene.py` | `OWNERS` in `tests/test_layers.py` advises |
 | The page that shows what was obtained | `agent/shared/reward_page.py`: `RewardPage` knows it by its pictures and reads nothing, `shows_reward` by what it says, in Traditional Chinese and Japanese as well | `OWNERS` in `tests/test_layers.py` advises |
 | Whether a dialogue is open, and what it waits for: an answer, a key, or only its own end | `DialogueDetector` in `agent/shared/dialogue.py`; whoever only has to know whether there is one asks `shows_dialogue` | The reviewer |

@@ -54,17 +54,17 @@ from maapetit.agent.claim_assist import (
 from maapetit.agent.navigation.controller import scroll_controller, swipe_controller
 from maapetit.agent.scheduling import PeriodicSchedule
 from maapetit.agent.shared.reward_page import PROMPTS_ROI
+from maapetit.agent.shared.world_hud import NAMES_ROI
 from maapetit.agent.tongs_vision import BugNetVision, TongsVision, extract_yellow_catch_candidates
 
-from tests._reads import read_by_words
+from tests._reads import read_in_place
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(autouse=True)
-def _stand_ins_read_by_words(monkeypatch):
-    """Those below only answer ``find_text``."""
-    read_by_words(monkeypatch)
+def _stand_ins_read_in_place(monkeypatch):
+    read_in_place(monkeypatch)
 
 
 def _paste_rgba(canvas: np.ndarray, rgba: np.ndarray, x: int, y: int) -> None:
@@ -2991,7 +2991,7 @@ class _HudFootprintsCase(unittest.TestCase):
                     if any("足迹手册" in k for k in kws):
                         return SimpleNamespace(text="足迹手册", box=(40, 25, 120, 35))
                     return None
-                if any("络米足迹" in k or "足迹" in k for k in kws) and roi and roi[0] >= 880:
+                if any("络米足迹" in k or "足迹" in k for k in kws) and roi and roi[0] >= 800:
                     return SimpleNamespace(text="络米足迹", box=(1060, 46, 68, 22))
                 return None
 
@@ -3113,7 +3113,7 @@ class TestHudFootprintsAutoClaim(_HudFootprintsCase):
                     if any("足迹手册" in k for k in kws):
                         return SimpleNamespace(text="足迹手册", box=(40, 25, 120, 35))
                     return None
-                if any("络米足迹" in k or "足迹" in k for k in kws) and roi and roi[0] >= 880:
+                if any("络米足迹" in k or "足迹" in k for k in kws) and roi and roi[0] >= 800:
                     return SimpleNamespace(text="络米足迹", box=(roi[0], roi[1], 60, 20))
                 return None
 
@@ -3164,7 +3164,6 @@ class TestHudFootprintsAutoClaim(_HudFootprintsCase):
         from maapetit.agent.claim_assist import (
             FOOTPRINTS_HEADER_ROI,
             FOOTPRINTS_HUD_CLOSE_X_FALLBACK,
-            FOOTPRINTS_HUD_ENTRY_ROI,
             _close_footprints_to_main_hud,
         )
 
@@ -3189,7 +3188,7 @@ class TestHudFootprintsAutoClaim(_HudFootprintsCase):
                 def find_text(_keywords, *, roi, frame):
                     text = {
                         ("page", FOOTPRINTS_HEADER_ROI): "足迹手册",
-                        ("hud", FOOTPRINTS_HUD_ENTRY_ROI): "背包",
+                        ("hud", NAMES_ROI): "背包",
                         ("reward", PROMPTS_ROI): "点击屏幕继续",
                     }.get((state, roi))
                     return SimpleNamespace(text=text) if text else None

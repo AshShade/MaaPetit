@@ -37,6 +37,7 @@ from maapetit.agent.img_types import Frame
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.registration import agent_action
 from maapetit.agent.shared.reward_page import shows_reward
+from maapetit.agent.shared.world_hud import shows_world
 from maapetit.agent.task_control import task_time
 from maapetit.agent.vision import anisotropic_scale
 from maapetit.agent.zh_text import normalize_zh_ocr
@@ -57,8 +58,6 @@ SINGLE_TEMPLATE_THRESHOLD = 0.85
 BASE_NMS_RADIUS = 28
 
 # Calibrated 1280x720 reference ROIs and anchored points.
-MAIN_HUD_ROI = (950, 0, 330, 120)
-MAIN_HUD_KEYWORDS = ("星湾", "络米足迹", "背包", "街市导览")
 BAG_HUD_ENTRY_ROI = (1060, 0, 220, 110)
 
 BAG_HEADER_ROI = (840, 0, 270, 82)
@@ -463,9 +462,7 @@ def _grid_changed(
 
 
 def _is_main_hud(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:
-    if frame is None:
-        return False
-    return runtime.find_text(MAIN_HUD_KEYWORDS, roi=MAIN_HUD_ROI, frame=frame, anchor="hud") is not None
+    return shows_world(frame, scales_of(runtime), RuntimeOps(runtime).read)
 
 
 def _is_phone_open(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:

@@ -4,9 +4,11 @@ from __future__ import annotations
 from contextlib import contextmanager
 from collections.abc import Generator, Sequence
 
-from maapetit.agent import video_annotations
+from maapetit.agent.game_view import scales_of
 from maapetit.agent.img_types import Frame
+from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.navigation.models import GameWindowClosed
+from maapetit.agent.shared.world_hud import shows_world
 from maapetit.agent.task_control import TaskStopped
 from maapetit.agent.zh_text import normalize_zh_ocr
 from .catalog import PHONE_APPS
@@ -71,13 +73,7 @@ class GameUI:
 
     def is_main_hud(self, frame: Frame | None = None) -> bool:
         image = self.runtime.capture() if frame is None else frame
-        detail = self.runtime.context.run_recognition("MaaPetit_MainDetected", image)
-        if detail and detail.hit and (box := getattr(detail, "box", None)) is not None:
-            video_annotations.publish_frame_boxes(
-                image, (box,), label=video_annotations.Label.HUD,
-                scores=(getattr(getattr(detail, "best_result", None), "score", None),),
-            )
-        return bool(detail and detail.hit)
+        return shows_world(image, scales_of(self.runtime), RuntimeOps(self.runtime).read)
 
     def is_phone_open(self, frame: Frame | None = None) -> bool:
         hits = self.runtime.ocr(frame=frame)

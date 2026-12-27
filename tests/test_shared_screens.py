@@ -5,9 +5,12 @@ import numpy as np
 import pytest
 
 from maapetit.agent.navigation import map_session
-from maapetit.agent.shared import dialogue
+from maapetit.agent.shared import dialogue, world_hud
 from maapetit.agent.shared.dialogue import shows_dialogue
 from maapetit.agent.shared.reward_page import shows_reward
+from maapetit.agent.shared.world_hud import shows_world, world_buttons
+from maapetit.agent.template_detector import read_template
+from maapetit.agent.video_annotations import Label
 
 from tests._reads import Says
 
@@ -43,6 +46,68 @@ def test_the_cards_of_the_footprints_say_the_same_as_its_top():
 @pytest.mark.parametrize("line", [("点击屏幕继续", 640, 360), ("获得物品", 200, 172), ("获得物品", 640, 400), ("继续制作", 700, 640), ("获得", 640, 172)])
 def test_the_same_words_elsewhere_are_not_the_items_page(line):
     assert not shows_reward(PICTURE, PLAIN, Says(line).read)
+
+
+# ── the world ───────────────────────────────────────────────────────────
+BUTTONS = (("活动中心", 865, 71), ("星海唤舟", 943, 71), ("星湾", 1012, 71), ("络米足迹", 1088, 71), ("星球建设", 1163, 71), ("背包", 1236, 71))
+PHONE = (("奇物商城", 160, 285), ("星海唤舟", 250, 285), ("活动中心", 340, 285), ("络米足迹", 430, 285), ("万象收藏", 160, 385), ("友呼", 250, 385),
+         ("星湾", 340, 385), ("问田", 430, 385), ("星订单", 160, 485), ("备忘录", 250, 485), ("小街角", 340, 485), ("小栖地", 430, 485))
+
+
+def top_right(lines, scales):
+    """Where they stand in another window: as far from its corner, on the picture that is squeezed to 1280x720."""
+    return [(text, round(1280 - (1280 - x) * scales[0]), round(y * scales[1])) for text, x, y in lines]
+
+
+@pytest.mark.parametrize("scales", SHAPES)
+@pytest.mark.parametrize("button", [button for button in BUTTONS if button[0] in world_hud.NAMES])
+def test_one_button_is_enough_to_know_the_world(button, scales):
+    text, x, y = top_right([button], scales)[0]
+    assert world_buttons(PICTURE, scales, Says((text, x, y)).read) == {text: (x, y)}
+
+
+@pytest.mark.parametrize("name", ["星灣", "絡米足跡", "ルミートレイル", "バッグ", "Footprints", "BACKPACK"])
+def test_the_world_is_known_in_other_languages(name):
+    assert shows_world(PICTURE, PLAIN, Says((name, 1090, 71)).read)
+
+
+@pytest.mark.parametrize("scales", SHAPES)
+def test_the_world_is_known_on_snow(scales):
+    """White on white: on 22 recorded pictures OCR read none of the names most tasks looked for, and four or more once they were enlarged."""
+    on_snow = Says(*top_right(BUTTONS, scales), faint=[name for name, *_ in BUTTONS])
+    assert not on_snow.read(PICTURE, (0, 0, 1280, 720)) and shows_world(PICTURE, scales, on_snow.read)
+
+
+def test_nobody_knows_where_a_button_is_whose_name_was_read_with_the_next():
+    assert world_buttons(PICTURE, PLAIN, Says(("星湾络米足迹", 1050, 71), ("背包", 1236, 71)).read) == {"星湾": None, "络米足迹": None, "背包": (1236, 71)}
+
+
+def behind_a_dialog() -> np.ndarray:
+    """The tools of the world, which can still be made out; the names cannot be read any more."""
+    tab = read_template("fishing/tool_tab", cv2.IMREAD_COLOR)
+    assert tab is not None
+    picture = np.full((720, 1280, 3), 90, np.uint8)
+    picture[590:590 + tab.shape[0], 1190:1190 + tab.shape[1]] = tab
+    return picture
+
+
+@pytest.mark.parametrize("picture, says", [
+    (PICTURE, PHONE),
+    (PICTURE, [("藏宝地图", 300, 180), ("星订单纪念挂画", 690, 80), ("万象收藏", 90, 45)]),
+    (PICTURE, [("显示鼠标", 75, 660), ("跳过", 1215, 40)]),
+    (PICTURE, [("默认顺序", 1030, 680), ("消耗品", 940, 35), ("背包", 640, 360)]),
+    (PICTURE, [("备忘所需", 674, 96), ("杂货小物", 836, 96), ("缤纷园艺", 998, 96), ("星球建设", 1160, 96)]),
+    (behind_a_dialog(), [("网络异常", 640, 330)]),
+], ids=["the phone", "names in the album", "a cutscene", "the open backpack", "the shelves of the shop", "the world behind a dialog"])
+def test_what_is_not_the_world(picture, says):
+    assert not shows_world(picture, PLAIN, Says(*says).read)
+
+
+def test_the_task_video_marks_the_buttons(monkeypatch):
+    marks = []
+    monkeypatch.setattr(world_hud.video_annotations, "publish_frame_boxes", lambda _, boxes, label, scores: marks.append((label, len(list(boxes)))))
+    assert len(world_buttons(PICTURE, PLAIN, Says(*BUTTONS).read)) == 5
+    assert marks == [(Label.HUD, 5)]
 
 
 # ── a dialogue ──────────────────────────────────────────────────────────

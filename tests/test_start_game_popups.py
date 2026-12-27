@@ -15,6 +15,13 @@ from maapetit.agent.network_recovery import NetworkOk
 from maapetit.agent.ui_overlays import REWARD_BLANK_POINT
 from maapetit.agent.zh_text import zh_text_matches
 
+from tests._reads import read_in_place
+
+
+@pytest.fixture(autouse=True)
+def _stand_ins_read_in_place(monkeypatch):
+    read_in_place(monkeypatch)
+
 
 def _box_inside(inner: tuple[int, int, int, int], outer: tuple[int, int, int, int]) -> bool:
     ix, iy, iw, ih = inner

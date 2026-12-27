@@ -32,7 +32,7 @@ import numpy as np
 
 from maapetit.agent.img_types import Frame
 from maapetit.agent.layers.l1 import BasicOps, Command, Observation
-from maapetit.agent.layers.l2.closed_loop import DetectionFailed, StaleBudget, text_place
+from maapetit.agent.layers.l2.closed_loop import DetectionFailed, StaleBudget
 from maapetit.agent.layers.l2.paging import Move, RowList, Settled, Way, push, until_still
 from maapetit.agent.layers.task import Task
 from maapetit.agent.shared import item_cell
@@ -50,6 +50,7 @@ from maapetit.agent.shared.backpack_grid import (
 )
 from maapetit.agent.shared.backpack_tabs import BACKPACK_TABS, BackpackTab
 from maapetit.agent.shared.item_pictures import CELL
+from maapetit.agent.shared.world_hud import shows_world, world_buttons
 from maapetit.agent.task_control import TaskStopped
 from maapetit.agent.zh_text import normalize_zh_ocr
 
@@ -62,10 +63,7 @@ SORT_WORDS = ("默认顺序", "出售价格", "按品质", "按数量", "按获�
 # 格连商店's page for selling has the same panel. A click on a cell there puts the stack on the list of what to sell.
 SHOP_ROI = (20, 0, 220, 65)
 SHOP = "格连商店"
-HUD_ROI = (950, 0, 330, 120)
-HUD_WORDS = ("星湾", "络米足迹", "背包", "街市导览")
-ENTRY_ROI = (1060, 0, 220, 110)
-ENTRY = "背包"
+ENTRY = "背包"  # its button in the world
 OPEN_TRIES = 4
 TAB_TRIES = 4
 
@@ -140,8 +138,7 @@ class BackpackPanel(RowList[BackpackRow]):
         return True
 
     def on_main_screen(self, observation: Observation) -> bool:
-        text = self._text(observation, HUD_ROI)
-        return any(word in text for word in HUD_WORDS)
+        return shows_world(observation.frame, observation.scales, self._ops.read)
 
     def shows(self, observation: Observation, tab: BackpackTab) -> bool:
         return tab.title in self._text(observation, HEADER_ROI)
@@ -248,7 +245,7 @@ class BackpackPanel(RowList[BackpackRow]):
 
     def _press_entry(self, observation: Observation, *, by_key: bool) -> None:
         """The backpack key, or its button on the main screen when the key did nothing."""
-        if not by_key and (place := text_place(self._ops, observation, ENTRY, ENTRY_ROI, anchor="hud")) is not None:
+        if not by_key and (place := world_buttons(observation.frame, observation.scales, self._ops.read).get(ENTRY)) is not None:
             self._ops.click(*place, post_delay=0.8, basis=observation)
             return  # sent, uncertain or stale: the next look decides
         self._ops.press("backpack", post_delay=0.8)

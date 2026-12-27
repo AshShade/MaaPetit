@@ -129,7 +129,7 @@ The last column says who notices when a thing is decided again somewhere else, o
 | Where a place measured on the reference picture is in the window there is now | `Observation` in `layers/l1/ops.py`: `panel_point` for the panel on the left, `hud_point` for the button at the bottom left, `uniform_point` for what was measured on the whole picture without its squeeze | The reviewer. Lists with pages are tried on two window shapes by `tests/test_layers_paged_lists.py` |
 | How to look and aim again when the picture is out of date by the time of the click | `StaleBudget` and `aim` in `layers/l2/closed_loop.py` | The type check: a click or a drag without its `basis` does not pass |
 | The look of the skip badge, and when it may be clicked | `agent/shared/cutscene.py` | `OWNERS` in `tests/test_layers.py` advises |
-| The page that shows what was obtained | `agent/shared/reward_page.py` | `OWNERS` in `tests/test_layers.py` advises |
+| The page that shows what was obtained | `agent/shared/reward_page.py`: `RewardPage` knows it by its pictures and reads nothing, `shows_reward` by what it says, in Traditional Chinese and Japanese as well | `OWNERS` in `tests/test_layers.py` advises |
 | Whether a dialogue is open, and what it waits for: an answer, a key, or only its own end | `DialogueDetector` in `agent/shared/dialogue.py` | The reviewer |
 | The number and the stars of an item cell | `agent/shared/item_cell.py` | The reviewer |
 | The icons that come with the program | `agent/shared/item_icons.py` | `tests/test_layers.py`: no other module may open a picture file |

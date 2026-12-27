@@ -22,14 +22,7 @@ import numpy as np
 from maa.custom_action import CustomAction
 
 from maapetit.agent import video_annotations
-from maapetit.agent.claim_assist import (
-    OCRHitLike,
-    REWARD_POPUP_PROMPT_KEYWORDS,
-    REWARD_POPUP_PROMPT_ROI,
-    REWARD_POPUP_TITLE_KEYWORDS,
-    REWARD_POPUP_TITLE_ROI,
-    load_resource_bgr,
-)
+from maapetit.agent.claim_assist import OCRHitLike, load_resource_bgr
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import (
@@ -38,9 +31,12 @@ from maapetit.agent.game_view import (
     click_panel,
     hud_roi,
     hud_x,
+    scales_of,
 )
 from maapetit.agent.img_types import Frame
+from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.registration import agent_action
+from maapetit.agent.shared.reward_page import shows_reward
 from maapetit.agent.task_control import task_time
 from maapetit.agent.vision import anisotropic_scale
 from maapetit.agent.zh_text import normalize_zh_ocr
@@ -746,14 +742,7 @@ def _wait_and_claim_postcard(
                 runtime.click_box(claim_btn.box, post_delay=0.55)
                 retried_claim = True
                 continue
-        if (
-            runtime.find_text(
-                REWARD_POPUP_PROMPT_KEYWORDS, roi=REWARD_POPUP_PROMPT_ROI, frame=frame, anchor="panel",
-            ) is not None
-            or runtime.find_text(
-                REWARD_POPUP_TITLE_KEYWORDS, roi=REWARD_POPUP_TITLE_ROI, frame=frame, anchor="panel",
-            ) is not None
-        ):
+        if shows_reward(frame, scales_of(runtime), RuntimeOps(runtime).read):
             runtime.click(*SAFE_EMPTY_POINT, post_delay=0.5)
             continue
         if task_time.monotonic() >= return_deadline:

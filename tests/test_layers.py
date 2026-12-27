@@ -512,14 +512,14 @@ OWNERS = (
     *(Owner("which page of the cooking screen is open", looks_for(words), "cooking/screen/l2/cooking_page.py", "Ask CookingPages, or go_to the page.")
       for words in ("自由烹饪", "退出自由烹饪", "烹饪能力")),
     Owner("the look of the skip badge", names("cooking/cook_skip_esc"), "shared/cutscene.py", "Use SkipBadge."),
-    Owner("the look of the page 获得物品", names("cooking/cook_reward_title"), "shared/reward_page.py", "Use RewardPage."),
+    Owner("the look of the page 获得物品", names("cooking/cook_reward_title"), "shared/reward_page.py", "Use RewardPage, or ask shows_reward."),
     Owner("what the game asks before it cooks", calls("detect_high_quality_warning"), "cooking/vision/questions.py",
           "Ask detect_question, which knows everything that it asks."),
     Owner("whether the recipe list has a dish, and how it stands with it", calls("select_dish"), "cooking/recipes/l4/listed_dishes.py",
           "Ask ListedDishes.look_up. Who makes dishes has the dish selected already."),
-    # The same two, by the text that somebody without the pictures would look for. The album looks for whatever title covers it.
+    # The same two, by the text that somebody without the pictures would look for.
     Owner("whether a scene can be skipped", looks_for("跳过"), "shared/cutscene.py", "Use SkipBadge."),
-    Owner("whether the page 获得物品 is there", looks_for("获得物品"), "shared/reward_page.py", "Use RewardPage.", frozenset({"album/l2/album.py"})),
+    Owner("whether the page 获得物品 is there", looks_for("获得物品"), "shared/reward_page.py", "Use RewardPage, or ask shows_reward."),
 )
 
 

@@ -37,8 +37,11 @@ from maapetit.agent.game_view import (
     hud_x as _hud_x,
     panel_roi as _panel_roi,
     panel_x as _panel_x,
+    scales_of,
 )
 from maapetit.agent.img_types import Frame
+from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
+from maapetit.agent.shared.reward_page import shows_reward
 
 # Calibrated 1280x720 ROIs for 足迹手册 (Loomix Footprints).
 FOOTPRINTS_HEADER_ROI = (30, 15, 260, 75)
@@ -115,15 +118,6 @@ ENCYCLOPEDIA_SETTLE_SKIP_KEYWORDS = ("跳过", "Skip", "スキップ")
 ENCYCLOPEDIA_SETTLE_SKIP_PT = (1195, 34)
 ENCYCLOPEDIA_SETTLE_CARD_ROI = (500, 350, 380, 260)
 ENCYCLOPEDIA_SETTLE_CARD_KEYWORDS = ("总计收藏值", "下一个")
-
-# Shared reward overlay detection.
-REWARD_POPUP_PROMPT_KEYWORDS = (
-    "点击屏幕继续", "点击空白处继续", "点击任意位置继续", "点击继续",
-    "画面をタップして続行", "画面をクリックして続行", "空白部分をクリック",
-)
-REWARD_POPUP_TITLE_KEYWORDS = ("获得物品", "恭喜获得", "獲得アイテム", "アイテム獲得")
-REWARD_POPUP_PROMPT_ROI = (420, 560, 440, 150)
-REWARD_POPUP_TITLE_ROI = (480, 110, 320, 95)
 
 # Union ROI covering all Footprints and Omnidex orange gift badges in one pass.
 BADGE_SCAN_ROI = (10, 0, 1250, 706)
@@ -640,6 +634,7 @@ class OCRHitLike(Protocol):
 
 
 class ClaimOCRRuntime(Protocol):
+    def ocr(self, *, roi: tuple[int, int, int, int] = ..., frame: Frame | None = ...) -> Sequence[OCRHitLike]: ...
     def find_text(
         self,
         patterns: str | Sequence[str],
@@ -978,14 +973,8 @@ class CollectionAssistVision:
 
 
 def has_reward_popup(runtime: ClaimOCRRuntime, frame: Frame | None, *, include_title: bool = True) -> bool:
-    """Detect modal reward overlays strictly in centered prompt/title zones."""
-    if frame is None:
-        return False
-    if runtime.find_text(REWARD_POPUP_PROMPT_KEYWORDS, roi=REWARD_POPUP_PROMPT_ROI, frame=frame) is not None:
-        return True
-    if include_title and runtime.find_text(REWARD_POPUP_TITLE_KEYWORDS, roi=REWARD_POPUP_TITLE_ROI, frame=frame) is not None:
-        return True
-    return False
+    """Whether the page 获得物品 lies over what is claimed here."""
+    return shows_reward(frame, scales_of(runtime), RuntimeOps(runtime).read, title=include_title)
 
 
 def _dismiss_reward_popup(

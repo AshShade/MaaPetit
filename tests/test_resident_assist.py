@@ -40,7 +40,6 @@ from maapetit.agent.claim_assist import (
     FOOTPRINTS_SCROLL_WHEEL_DELTA,
     FOOTPRINTS_SCROLL_WHEEL_STEPS,
     FOOTPRINTS_SIDEBAR_ROI,
-    REWARD_POPUP_PROMPT_ROI,
     claim_encyclopedia_category_page,
     claim_encyclopedia_collection_value_page,
     claim_encyclopedia_main_page,
@@ -54,9 +53,18 @@ from maapetit.agent.claim_assist import (
 )
 from maapetit.agent.navigation.controller import scroll_controller, swipe_controller
 from maapetit.agent.scheduling import PeriodicSchedule
+from maapetit.agent.shared.reward_page import PROMPTS_ROI
 from maapetit.agent.tongs_vision import BugNetVision, TongsVision, extract_yellow_catch_candidates
 
+from tests._reads import read_by_words
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _stand_ins_read_by_words(monkeypatch):
+    """Those below only answer ``find_text``."""
+    read_by_words(monkeypatch)
 
 
 def _paste_rgba(canvas: np.ndarray, rgba: np.ndarray, x: int, y: int) -> None:
@@ -411,7 +419,6 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
         from maapetit.agent.claim_assist import (
             ENCYCLOPEDIA_SETTLE_CONFIRM_ROI,
             ENCYCLOPEDIA_SETTLE_TEXT_ROI,
-            REWARD_POPUP_PROMPT_ROI,
         )
 
         # Build localized progress-bar animation frames (bar at y=155..180 filling across screen)
@@ -497,7 +504,7 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
                         if kw in "有64条新的万象记录":
                             return SimpleNamespace(text="有64条新的万象记录", box=(433, 256, 411, 42))
                     return None
-                if roi == REWARD_POPUP_PROMPT_ROI and st == "reward_popup":
+                if roi == PROMPTS_ROI and st == "reward_popup":
                     for kw in kws:
                         if kw in "点击屏幕继续":
                             return SimpleNamespace(text="点击屏幕继续", box=(588, 647, 102, 22))
@@ -615,7 +622,6 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
             ENCYCLOPEDIA_SETTLE_CARD_ROI,
             ENCYCLOPEDIA_SETTLE_SKIP_ROI,
             ENCYCLOPEDIA_SETTLE_TEXT_ROI,
-            REWARD_POPUP_PROMPT_ROI,
         )
 
         # Simulate p1 with continuously glowing bottom particles (>300 changed pixels every poll),
@@ -684,7 +690,7 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
                         if kw in "总计收藏值":
                             return SimpleNamespace(text="总计收藏值", box=(637, 401, 133, 31))
                     return None
-                if roi == REWARD_POPUP_PROMPT_ROI and st in ("reward_1", "reward_2"):
+                if roi == PROMPTS_ROI and st in ("reward_1", "reward_2"):
                     for kw in kws:
                         if kw in "点击屏幕继续":
                             return SimpleNamespace(text="点击屏幕继续", box=(588, 647, 102, 22))
@@ -805,7 +811,6 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
     def test_collection_value_page_waits_for_milestone_cards_after_header_appears(self) -> None:
         from maapetit.agent.claim_assist import (
             ENCYCLOPEDIA_SETTLE_SKIP_ROI,
-            REWARD_POPUP_PROMPT_ROI,
         )
 
         # Reproduce real log where 万象收藏值 header & subtitle appear immediately after Esc skips
@@ -862,7 +867,7 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
                     if "跳过" in kws:
                         return SimpleNamespace(text="跳过", box=(1167, 25, 84, 27))
                     return None
-                if roi == REWARD_POPUP_PROMPT_ROI and st == "reward_popup":
+                if roi == PROMPTS_ROI and st == "reward_popup":
                     for kw in kws:
                         if kw in "点击屏幕继续":
                             return SimpleNamespace(text="点击屏幕继续", box=(588, 647, 102, 22))
@@ -1618,7 +1623,7 @@ class TestResidentCollectionClaimAssist(unittest.TestCase):
             def find_text(self, keywords, *, roi=None, frame=None, exact=False):
                 del frame, exact
                 kws = (keywords,) if isinstance(keywords, str) else tuple(keywords)
-                if stage[0] == "popup" and roi == REWARD_POPUP_PROMPT_ROI and "点击屏幕继续" in kws:
+                if stage[0] == "popup" and roi == PROMPTS_ROI and "点击屏幕继续" in kws:
                     return SimpleNamespace(text="点击屏幕继续", box=(560, 640, 160, 30))
                 if stage[0] == "jump" and roi == ENCYCLOPEDIA_CAPSULE_ROI and "收集度" in kws:
                     return SimpleNamespace(text="海岸生物收集度", box=(100, 635, 160, 35))
@@ -3160,7 +3165,6 @@ class TestHudFootprintsAutoClaim(_HudFootprintsCase):
             FOOTPRINTS_HEADER_ROI,
             FOOTPRINTS_HUD_CLOSE_X_FALLBACK,
             FOOTPRINTS_HUD_ENTRY_ROI,
-            REWARD_POPUP_PROMPT_ROI,
             _close_footprints_to_main_hud,
         )
 
@@ -3183,13 +3187,12 @@ class TestHudFootprintsAutoClaim(_HudFootprintsCase):
                     return np.zeros((720, 1280, 3), dtype=np.uint8)
 
                 def find_text(_keywords, *, roi, frame):
-                    if (state, roi) in (
-                        ("page", FOOTPRINTS_HEADER_ROI),
-                        ("hud", FOOTPRINTS_HUD_ENTRY_ROI),
-                        ("reward", REWARD_POPUP_PROMPT_ROI),
-                    ):
-                        return SimpleNamespace(text=state)
-                    return None
+                    text = {
+                        ("page", FOOTPRINTS_HEADER_ROI): "足迹手册",
+                        ("hud", FOOTPRINTS_HUD_ENTRY_ROI): "背包",
+                        ("reward", PROMPTS_ROI): "点击屏幕继续",
+                    }.get((state, roi))
+                    return SimpleNamespace(text=text) if text else None
 
                 runtime = SimpleNamespace(
                     stopped=False,

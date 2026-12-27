@@ -230,7 +230,7 @@ class ZhTwOcrTests(unittest.TestCase):
                 OCRHit("活動中心", (320, 200, 80, 30)),
             ]
         )
-        self.assertTrue(GameUI(rt).is_phone_open())
+        self.assertTrue(GameUI(rt).is_phone_open(np.zeros((720, 1280, 3), np.uint8)))
 
     def test_recipes_crops_shop_redeem_visit_and_album_zh_tw(self):
         # Recipes & crops official zh-TW regional names

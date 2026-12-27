@@ -13,9 +13,9 @@ from maapetit.agent.game_view import ocr_roi
 from maapetit.agent.img_types import Frame, OCRHit
 from maapetit.agent.layers.l1 import TextHit
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
-from maapetit.agent.shared import reward_page, world_hud
+from maapetit.agent.shared import phone, reward_page, world_hud
 
-WORDS = (*reward_page.PROMPTS, *reward_page.TITLES, *world_hud.NAMES)
+WORDS = (*reward_page.PROMPTS, *reward_page.TITLES, *world_hud.NAMES, *phone.APPS)
 
 
 class Says:

@@ -9,8 +9,9 @@ import pytest
 from maapetit.agent import network_recovery
 from maapetit.agent.action import start_game
 from maapetit.agent.navigation import map_session
-from maapetit.agent.shared import dialogue, world_hud
+from maapetit.agent.shared import dialogue, phone, world_hud
 from maapetit.agent.shared.dialogue import shows_dialogue
+from maapetit.agent.shared.phone import phone_apps, shows_phone
 from maapetit.agent.shared.reward_page import shows_reward
 from maapetit.agent.shared.world_hud import shows_world, world_buttons
 from maapetit.agent.template_detector import read_template
@@ -23,11 +24,12 @@ PLAIN, TALL, WIDE = (1.0, 1.0), (1.0, 0.9), (1280 / 1720, 1.0)
 SHAPES = [PLAIN, TALL, WIDE]
 
 
-def window(panel: np.ndarray, scales: tuple[float, float]) -> np.ndarray:
-    """A panel that is drawn on 1280x720 as another window shows it: as large, in the middle and at the foot."""
+def window(panel: np.ndarray, scales: tuple[float, float], *, above: float = 1.0) -> np.ndarray:
+    """A panel that is drawn on 1280x720 as another window shows it: as large and in the middle, with ``above`` of what a higher
+    one has to spare above it: at the foot unless that is said."""
     width, height = round(1280 / scales[0]), round(720 / scales[1])
-    left = (width - 1280) // 2
-    whole = cv2.copyMakeBorder(panel, height - 720, 0, left, width - 1280 - left, cv2.BORDER_REPLICATE)
+    left, top = (width - 1280) // 2, round((height - 720) * above)
+    whole = cv2.copyMakeBorder(panel, top, height - 720 - top, left, width - 1280 - left, cv2.BORDER_REPLICATE)
     return cv2.resize(whole, (1280, 720), interpolation=cv2.INTER_AREA)
 
 
@@ -123,6 +125,51 @@ def test_the_task_video_marks_the_buttons(monkeypatch):
     monkeypatch.setattr(world_hud.video_annotations, "publish_frame_boxes", lambda _, boxes, label, scores: marks.append((label, len(list(boxes)))))
     assert len(world_buttons(PICTURE, PLAIN, Says(*BUTTONS).read)) == 5
     assert marks == [(Label.HUD, 5)]
+
+
+# ── the phone ───────────────────────────────────────────────────────────
+def in_the_middle(lines, scales):
+    return [(text, round(640 + (x - 640) * scales[0]), round(360 + (y - 360) * scales[1])) for text, x, y in lines]
+
+
+def card(*dock: str) -> np.ndarray:
+    """The card of the phone with these pictures at its foot, as large as the game shows them."""
+    picture = np.full((720, 1280, 3), (90, 140, 120), np.uint8)
+    picture[100:690, 80:510] = (235, 238, 240)
+    for name in dock:
+        icon = read_template(name, cv2.IMREAD_COLOR)
+        assert icon is not None
+        x, y = {phone.MAIL: 368, phone.SETTINGS: 163}[name] - icon.shape[1] // 2, 615 - icon.shape[0] // 2
+        picture[y:y + icon.shape[0], x:x + icon.shape[1]] = icon
+    return picture
+
+
+@pytest.mark.parametrize("scales", SHAPES)
+def test_the_phone_is_known_by_two_of_its_apps(scales):
+    first, second = in_the_middle(PHONE[4:6], scales)
+    assert phone_apps(PICTURE, scales, Says(first, second).read) == {first[0]: first[1:], second[0]: second[1:]}
+    assert shows_phone(PICTURE, scales, Says(first, second).read)
+
+
+@pytest.mark.parametrize("above", [0, 0.5, 1])
+@pytest.mark.parametrize("scales", SHAPES)
+def test_the_phone_is_known_by_its_dock_when_its_language_is_not(scales, above):
+    assert shows_phone(window(card(phone.MAIL, phone.SETTINGS), scales, above=above), scales, Says(("Почта", 160, 285)).read)
+
+
+@pytest.mark.parametrize("picture, says", [
+    (PICTURE, BUTTONS),
+    (card(), []),
+    (card(phone.SETTINGS), [("制作完成", 640, 120), ("点击屏幕继续", 640, 658)]),
+    (PICTURE, [("络米足迹", 430, 285)]),
+    (PICTURE, [("万象收藏", 90, 45), ("星订单纪念挂画", 300, 300), ("星湾的贝壳", 400, 400)]),
+], ids=["the world", "the card before anything is on it", "crafted, with something like the gear", "a single name", "names in the album"])
+def test_what_is_not_the_phone(picture, says):
+    assert not shows_phone(picture, PLAIN, Says(*says).read) and phone_apps(picture, PLAIN, Says(*says).read) == {}
+
+
+def test_nobody_knows_which_app_to_open_when_its_name_is_there_twice():
+    assert phone_apps(PICTURE, PLAIN, Says(*PHONE[:3], ("友呼", 250, 385), ("友呼", 430, 385)).read)["友呼"] is None
 
 
 # ── a dialogue ──────────────────────────────────────────────────────────

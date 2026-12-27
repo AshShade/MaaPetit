@@ -31,6 +31,7 @@ from maapetit.agent.network_recovery import (
     NetworkStopped,
 )
 from maapetit.agent.registration import agent_action
+from maapetit.agent.shared.phone import shows_phone
 from maapetit.agent.shared.world_hud import shows_world
 from maapetit.agent.task_control import TaskStopped, active_session, task_time as time
 from maapetit.agent.ui_overlays import (
@@ -44,13 +45,11 @@ from maapetit.agent.zh_text import normalize_zh_ocr
 
 
 TITLE_BTN_ROI = (480, 545, 320, 95)
-PHONE_APPS_ROI = (90, 140, 410, 440)
 CENTER_DIALOG_ROI = (320, 180, 640, 380)
 LOGIN_TOAST_ROI = (380, 70, 520, 140)
 # Covers bottom claim/continue prompts down to y=720 (e.g. combined monthly/season pass prompt at y=682..719).
 POPUP_DISMISS_ROI = (300, 520, 680, 200)
 
-PHONE_APP_KEYWORDS = ("奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地")
 START_KEYWORDS = ("开始游戏",)
 ENTER_KEYWORDS = ("进入游戏", "点击进入")
 RESTART_KEYWORDS = ("重新启动", "重启游戏", "需要重启", "请重启")
@@ -92,7 +91,7 @@ def _is_reward_blank_dismiss_text(text: str) -> bool:
 def _is_in_game_ready(runtime: Runtime, frame: Frame) -> bool:
     if shows_world(frame, scales_of(runtime), RuntimeOps(runtime).read):
         return True
-    if runtime.find_text(PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame) is not None:
+    if shows_phone(frame, scales_of(runtime), RuntimeOps(runtime).read):
         return True
     return False
 

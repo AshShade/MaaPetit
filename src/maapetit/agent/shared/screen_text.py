@@ -24,7 +24,7 @@ class Line(Protocol):
 
 
 class Read(Protocol):
-    def __call__(self, image: Frame, roi: Roi, *, zoom: float = 1.0, width_scale: float = 1.0,
+    def __call__(self, image: Frame, roi: Roi, /, *, zoom: float = 1.0, width_scale: float = 1.0,
                  min_score: float = 0.75) -> Sequence[Line]: ...
 
 

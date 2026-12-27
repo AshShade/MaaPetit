@@ -167,7 +167,7 @@ class _MeteorBagSimRuntime:
         if self.screen == "custom_modal":
             return list(self.custom_modal_hits)
         if self.screen == "phone":
-            return [_Hit("奇物商城", (140, 200, 90, 28))]
+            return [_Hit("奇物商城", (140, 200, 90, 28)), _Hit("星订单", (140, 400, 60, 28))]
         if self.screen == "main_hud":
             return [_Hit("背包", (1200, 32, 48, 24)), _Hit("星灣" if self.zh_tw else "星湾", (1000, 32, 48, 24))]
         if self.screen == "bag_other_tab":

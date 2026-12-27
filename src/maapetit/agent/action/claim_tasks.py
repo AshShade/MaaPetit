@@ -68,14 +68,13 @@ from maapetit.agent.game_view import (
 )
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.registration import agent_action
+from maapetit.agent.shared.phone import APPS_ROI as PHONE_APPS_ROI, DOCK_ROI as PHONE_DOCK_ROI, shows_phone
 from maapetit.agent.shared.world_hud import shows_world
 from maapetit.agent.task_control import task_time
 from maapetit.agent.vision import anisotropic_scale
 
 
 # Calibrated 1280x720 ROIs & fallback points.
-PHONE_APPS_ROI = (90, 140, 410, 440)
-PHONE_DOCK_ROI = (100, 570, 390, 90)
 PHONE_MAIL_FALLBACK = (368, 615)
 
 CLOSE_X_ROI = (1150, 0, 130, 100)
@@ -126,7 +125,6 @@ REDEEM_CONFIRM_ROI = (520, 420, 240, 85)
 REDEEM_CONFIRM_FALLBACK = (639, 458)
 REDEEM_MODAL_CLOSE_PT = (859, 212)
 
-PHONE_APP_KEYWORDS = ("奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地", "キュリオモール", "ルミートレイル", "万象フォリオ")
 MAIL_HEADER_KEYWORDS = ("飞件箱", "日常飞件", "系统飞件", "パフポスト")
 EVENTS_HEADER_KEYWORDS = ("活动中心", "イベントセンター")
 JA_CLAIM_ALL = ("一括受取", "すべて受け取る", "全て受け取る")
@@ -211,27 +209,7 @@ def _is_main_hud(runtime: ClaimOCRRuntime, frame: Frame | None) -> bool:
 
 
 def _is_phone_open(runtime: ClaimOCRRuntime, frame: Frame | None) -> bool:
-    if frame is None:
-        return False
-    mail_tpl = load_resource_bgr("ui/phone_mail.png")
-    if _match_template_center(
-        frame,
-        mail_tpl,
-        search_roi(runtime, PHONE_DOCK_ROI),
-        threshold=0.78,
-        scale_x=horizontal_scale_of(runtime),
-    ) is not None:
-        return True
-    gear_tpl = load_resource_bgr("ui/phone_settings.png")
-    if _match_template_center(
-        frame,
-        gear_tpl,
-        search_roi(runtime, PHONE_DOCK_ROI),
-        threshold=0.78,
-        scale_x=horizontal_scale_of(runtime),
-    ) is not None:
-        return True
-    return runtime.find_text(PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame, exact=True) is not None
+    return shows_phone(frame, scales_of(runtime), RuntimeOps(runtime).read)
 
 
 PHONE_RENDER_GRACE_S = 3.0

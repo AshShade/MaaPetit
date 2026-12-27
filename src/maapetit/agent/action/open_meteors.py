@@ -36,6 +36,7 @@ from maapetit.agent.game_view import (
 from maapetit.agent.img_types import Frame
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.registration import agent_action
+from maapetit.agent.shared.phone import shows_phone
 from maapetit.agent.shared.reward_page import shows_reward
 from maapetit.agent.shared.world_hud import shows_world
 from maapetit.agent.task_control import task_time
@@ -68,8 +69,6 @@ BAG_GRID_ROI = (870, 50, 325, 615)
 BAG_CONSUMABLES_KEYWORDS = ("消耗品",)
 BAG_OPEN_FOOTER_KEYWORDS = ("默认顺序", "按品质", "按数量", "按获取", "排序")
 BAG_MEAL_PACK_KEYWORDS = ("便携餐食包",)
-PHONE_APPS_ROI = (90, 140, 410, 440)
-PHONE_APP_KEYWORDS = ("奇物商城", "星海唤舟", "络米足迹", "万象收藏", "星订单", "小栖地")
 PHONE_CLOSE_X_PT = (58, 128)
 
 # Right-edge anchored reference points (1280x720 16:9).
@@ -466,11 +465,7 @@ def _is_main_hud(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:
 
 
 def _is_phone_open(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:
-    if frame is None:
-        return False
-    return runtime.find_text(
-        PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame, exact=True, anchor="panel",
-    ) is not None
+    return shows_phone(frame, scales_of(runtime), RuntimeOps(runtime).read)
 
 
 def _is_consumables_tab(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:

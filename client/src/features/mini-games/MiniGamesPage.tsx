@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BookOpen, BookOpenText, LayoutGrid, Music2, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { StoryAuctionPanel } from '@/modules/storyAuction';
+import { StoryAuctionPanel } from './storyAuction/StoryAuctionPanel';
 import { openDocsPage } from '@/utils/docsLinks';
 import { detectPlatform, isTauri } from '@/utils/paths';
 import { useAppStore } from '@/stores/appStore';

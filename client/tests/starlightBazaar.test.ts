@@ -19,7 +19,7 @@ import {
   toggleBazaarDance,
   toggleBazaarRhythmAudio,
 } from '@/features/mini-games/starlightBazaar';
-import { StoryAuctionPanel } from '@/modules/storyAuction';
+import { StoryAuctionPanel } from '@/features/mini-games/storyAuction/StoryAuctionPanel';
 import { MusicResultSection } from '@/features/mini-games/music/MusicResultSection';
 import type { TilePlan } from '@/features/mini-games/music/core/types';
 

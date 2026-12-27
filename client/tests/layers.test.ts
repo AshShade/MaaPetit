@@ -315,7 +315,7 @@ const atRunTime = (source: string) => source.replace(/^(?:import|export) type [^
   .replace(/\bimport\((['"])[^'"]+\1\)(?=\.(?!(?:then|catch|finally)\b)\w)/g, '');
 
 /** What shows something, and the hooks it does that with */
-const SHOWS = 'hooks|components|features|windows|modules';
+const SHOWS = 'hooks|components|features|windows';
 /**
  * Which way the whole client goes, and not these pages alone. Whoever takes a small helper gets all that this one uses as well, and once a helper reads the state
  * of the program, the state can use none of the helpers any more: seven files of `stores` and `services` went round once, and twenty-six with what they

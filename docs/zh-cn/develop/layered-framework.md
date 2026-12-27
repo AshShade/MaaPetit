@@ -53,8 +53,6 @@
 
 `records/` 里，名字以 `Store`、`Record` 结尾和 `use` 开头的文件才读、才存，别的只算：要用的都由调用的人交给它，不自己去看现在是哪个账号、背包里现在有什么。所以同一个问题在哪个页面上问都是同一个答案，测它也不用假装一个主机端。
 
-不是每个页面都已经搬到这里：统计和几个小页面还在 `components/` 下，一页一页搬过来。新写的不用等，照这张表放。
-
 智能体，在 `agent/`：
 
 | 问 | 放 | 例子 |
@@ -116,7 +114,7 @@
 - 已经点了开始、被打断后结果不明时不自动重做；认不出、料不对、结果对不上就停下并说明原因，不猜。限定份数或指定了食材时，只有读出份数且不超过本轮上限才开火，按读到的份数记账，读不出就停下。参数不合法，或者有智能体不认识的，在操作游戏之前就拒绝（`layers/l4/task_params.py`）：照样跑，做的就不是玩家选的；执行失败和结果不明都报告未完成。
 - 列表读到底、槽位换好这类完成条件，要看到目标状态本身（例如列表底部空出一行），不只凭原来的东西消失。
 - 工作台不操作游戏，只读写数据文件和账号记录。
-- 客户端的页面、`components/options/`、`components/items/` 和 `flows/` 不自己存东西，也不自己问主机：留在这台设备上的归 `records/`，问主机的归 `records/` 和 `services/`。选项的控件自己问主机的只提醒，例如请主机忘掉一份记录的按钮。还没开放的料理店是例外，它的两个文件由 `flows/dishShop.ts` 自己读。这几个文件夹里，直接碰浏览器存储的只有 `records/device/deviceRecord.ts`。自动流的页面（`features/tasks/`）是后来原样搬进来的，它自己存的、自己问的只提醒，谁改到那里就挪到该在的地方。`features/` 里的每个文件都要有页面用到它，只当类型引用也算；一个页面也不经过别处的文件用到另一个页面，会报出最短的那条路。由 `client/tests/layers.test.ts` 检查。页面不写在侧栏哪一组，通不过类型检查。
+- 客户端的页面、`components/options/`、`components/items/` 和 `flows/` 不自己存东西，也不自己问主机：留在这台设备上的归 `records/`，问主机的归 `records/` 和 `services/`。选项的控件自己问主机的只提醒，例如请主机忘掉一份记录的按钮。还没开放的料理店是例外，它的两个文件由 `flows/dishShop.ts` 自己读。这几个文件夹里，直接碰浏览器存储的只有 `records/device/deviceRecord.ts`。自动流、设置、统计和小游戏的页面（`features/tasks/`、`features/settings/`、`features/statistics/`、`features/mini-games/`）是后来原样搬进来的，它们自己存的、自己问的只提醒，谁改到那里就挪到该在的地方。`features/` 里的每个文件都要有页面用到它，只当类型引用也算；一个页面也不经过别处的文件用到另一个页面，会报出最短的那条路。由 `client/tests/layers.test.ts` 检查。页面不写在侧栏哪一组，通不过类型检查。
 - 输入经 `Runtime` 发送，支持 16:9 和 16:10；等待都可被暂停和停止信号打断。
 
 ## 要改这件事，去哪里
@@ -366,7 +364,7 @@
 | 一个花系，或者花系里的一种花色 | 客户端 `catalog/flowerHybrid.ts` 里的花系、花色和配方，别处有哪些花都从这里数；品质、售价、从哪来在 `data/handbook/flowerDetails.json`，染发的用色在 `data/handbook/flowerHairDye.json`，游戏里的编号在 `resource/data/flower_ids.json`。别的语言的名字由 `scripts/sync_handbook_locales.py` 和 `scripts/sync_handbook_vi_names.py` 取来，英文的花系名写在 `catalog/flowerLabels.ts`。要扫描得到、摆得了，再用 `scripts/build_flower_atlas.py` 重做图样 | 矮牵牛 `petunia` | 类型检查：少了英文名。客户端 `handbook.test.ts`、`handbookIds.test.ts`、`flowerInventory.test.ts`、`flowerHairDye.test.ts`。图样没有重做，没有东西会说 |
 | 一种作物 | 客户端 `catalog/cropPlantingData.ts` 的 `CROP_CATALOG`，和 `data/handbook/cropDetails.json`；第一茬不是一天熟的，还要在 `catalog/cropPlannerData.ts` 里写明核对过的天数 | 小麦 | 客户端 `cropPlannerData.test.ts`、`handbook.test.ts` |
 | 任务选项的一个专用控件 | `components/options/` 里一个文件：占着一个字段的收 `FieldControlProps`，放在几个选项旁边的按钮收 `ChoiceControlProps`；`specialControls.tsx` 的清单里一行，说它管哪个选项。编辑器不用改，选了什么也由它存，控件自己不存东西。文案六种语言 | `MovementStepsEditor.tsx`；`CastAimResetButton.tsx` | 客户端 `specialControls.test.ts`：清单里的一行等不到它的选项，或者一个选项有两个。`layers.test.ts`：控件自己存了东西。`tests/test_i18n_integrity.py`：少了一种语言 |
-| 一个页面 | 自己的文件夹，放在 `features/` 下；名字和别的文案也在自己的文件夹里，放在 `i18n/locales/` 下，每种语言一个文件；`components/shell/pages.tsx` 里一条，说它叫什么、图标、在侧栏哪一组、哪些平台能用、显示哪个组件。页头用 `PageHeader`，「返回」自己就有。要能从别的页面打开到某一样东西上，就在自己的 `PageProps` 里写明是什么，那边用 `openPage`。东西怎么显示放 `components/items/`，关于玩家的问题在 `records/` 里回答，不从别的页面引用 | 星海：`features/starsea/StarseaPage.tsx` | 类型检查：那一条缺了哪一项，打开到的东西对不对。客户端 `layers.test.ts`：没有登记，引用了别的页面；`shellPages.test.ts`：没有名字。`tests/test_i18n_integrity.py`：少了一种语言 |
+| 一个页面 | 自己的文件夹，放在 `features/` 下；名字和别的文案也在自己的文件夹里，放在 `i18n/locales/` 下，每种语言一个文件，程序自己找得到，六种语言的大文件都不用改；文案的键以文件夹的名字开头，例如 `records/` 里的 `unread` 是 `records.unread`；`components/shell/pages.tsx` 里一条，说它叫什么、图标、在侧栏哪一组、哪些平台能用、显示哪个组件。页头用 `PageHeader`，「返回」自己就有。要能从别的页面打开到某一样东西上，就在自己的 `PageProps` 里写明是什么，那边用 `openPage`。东西怎么显示放 `components/items/`，关于玩家的问题在 `records/` 里回答，不从别的页面引用 | 星海：`features/starsea/StarseaPage.tsx`。文案的文件夹：`i18n/locales/records/` | 类型检查：那一条缺了哪一项，打开到的东西对不对。客户端 `layers.test.ts`：没有登记，引用了别的页面；`shellPages.test.ts`：没有名字。`tests/test_i18n_integrity.py`：少了一种语言，越南语可以缺 |
 | 聚合站再多一个频道 | `catalog/listing.ts` 的 `CHANNEL_ENDPOINT_MAP`，再照类型检查说的补：这里的一条怎么下架、用哪种凭证（`services/aggregatorPosts.ts`），网站上的地址，表单和它的草稿。六种语言的名字：`aggregator.channels` | 求购物品：`wanted` | 类型检查 |
 | 聚合站上再有一样东西，到了就告诉玩家 | `flows/` 里一个文件：什么时候该查、问什么、说什么，交给 `useSubscriptionCheck`；玩家在等的是什么，放 `records/` 的一个模块；`hooks/app/useRuntimeMonitors.ts` 加一行；主机端加一种 `kind` | `flows/priceAlerts.ts` 和 `records/priceAlerts/` | `kind` 有类型检查；只发一次，由客户端 `subscriptionChecks.test.ts` 看着，要先加进那里的清单 |
 

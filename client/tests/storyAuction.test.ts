@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StoryAuctionPanel } from '@/modules/storyAuction';
+import { StoryAuctionPanel } from '@/features/mini-games/storyAuction/StoryAuctionPanel';
 import { PromptCard } from '@/features/mini-games/storyAuction/components/PromptCard';
 import { storyPrompt } from '@/features/mini-games/storyAuction/prompt';
 import { parseStories } from '@/features/mini-games/storyAuction/core/parser';

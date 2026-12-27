@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import { localizedCreatureName } from '@/catalog/handbookCreatures';
 import { Clock, Sparkles } from 'lucide-react';
-import { formatDuration } from '@/components/FishingReportPanel';
+import { formatDuration } from '@/utils/fishingStats';
 import { beachSummary } from '@/utils/beachcombingStats';
 import { type FishRarity } from '@/utils/fishRarity';
 import {

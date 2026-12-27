@@ -37,7 +37,8 @@ export interface MenuPage extends Page {
 
 /**
  * The pages of the side bar, in its order. A new page is an entry here, a folder of its own, `features/<page>/`, and its texts,
- * `i18n/locales/<page>/`. The side bar, what is shown, "back to …" and what a browser returns to after a reload follow from the entry.
+ * `i18n/locales/<page>/`, which the six languages find by themselves. The side bar, what is shown, "back to …" and what a browser
+ * returns to after a reload follow from the entry.
  * A page opens another one with `openPage` of `useShell`. What it can be opened at itself, it says in its props: `PageProps<…>`.
  */
 const MENU = {

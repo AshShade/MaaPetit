@@ -45,7 +45,7 @@ describe('hex colour field', () => {
 
 describe('hex colour field layout', () => {
   const modal = readFileSync(
-    new URL('../src/components/settings/basic/CustomAccentModal.tsx', import.meta.url),
+    new URL('../src/features/settings/basic/CustomAccentModal.tsx', import.meta.url),
     'utf8',
   );
   const picker = readFileSync(

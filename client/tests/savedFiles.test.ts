@@ -31,6 +31,11 @@ const NOTES = {
   'maapetit-queue-width-v2': 'how wide the list of the tasks was drawn',
   'maapetit-logs-height-v2': 'how high the log below it was drawn',
 };
+/** What a page keeps by itself, and the test of what it reads of that */
+const BY_THE_PAGE = {
+  'maapetit.inference-benchmark.v1': 'benchmarkSection.test.ts',
+  'maapetit.musicTemplates.v1': 'musicTemplates.test.ts',
+};
 /** The marks of a handbook, from before each account had its own. They are read once more to give them to the accounts, but not written any more */
 const LISTS: Record<string, string> = {
   'maapetit-creature-owned-v1': 'creature', 'maapetit-crop-owned-v1': 'crop', 'maapetit-flower-owned-v1': 'flower', 'maapetit-furniture-owned-v1': 'furniture',
@@ -229,14 +234,14 @@ describe('what the pages keep now', () => {
   it('has every key that these pages keep something under', () => {
     const sources = LAYERS.flatMap((folder) =>
       readdirSync(`src/${folder}`, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file)).map((file) => readFileSync(`src/${folder}/${file}`, 'utf8')));
-    // The one of the likes ends with the name of the client. What Python starts is called like that, too: `maapetit.agent.…`, `maapetit.mcp`
-    const keys = new Set(sources.flatMap((source) => [...source.matchAll(/['"`](maapetit-[a-z-]+-v\d+|maapetit\.(?!(?:agent|mcp)\b)[\w.-]+)(['"`]|\$\{)/g)].map(([, key, end]) => (end === '${' ? key + CLIENT : key))));
+    // The one of the likes ends with the name of the client. What Python starts is called like that, too: `maapetit.agent.…`, `maapetit.mcp`, `maapetit.music_play`
+    const keys = new Set(sources.flatMap((source) => [...source.matchAll(/['"`](maapetit-[a-z-]+-v\d+|maapetit\.(?!(?:agent|mcp|music_play)\b)[\w.-]+)(['"`]|\$\{)/g)].map(([, key, end]) => (end === '${' ? key + CLIENT : key))));
     const today = Object.keys(read('today/browser.json'));
     expect(today).toEqual(expect.arrayContaining(['maapetit-craft-queue-v1', 'maapetit.aggregator.favorites']));
     // Not only what the records keep: which scan of the album was the last is noted by a flow
     expect([...keys]).toContain('maapetit-album-session-v1');
     expect(RETIRED.filter((key) => !keys.has(key)), 'players still have it, and nobody reads it').toEqual([]);
-    expect([...keys].filter((key) => !today.includes(key) && !(key in NOTES) && !RETIRED.includes(key)), 'put it into the test before this one').toEqual([]);
+    expect([...keys].filter((key) => !today.includes(key) && !(key in NOTES) && !(key in BY_THE_PAGE) && !RETIRED.includes(key)), 'put it into the test before this one').toEqual([]);
   });
 });
 

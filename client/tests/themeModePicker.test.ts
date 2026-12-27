@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const picker = readFileSync(
-  new URL('../src/components/settings/basic/ThemeModePicker.tsx', import.meta.url),
+  new URL('../src/features/settings/basic/ThemeModePicker.tsx', import.meta.url),
   'utf8',
 );
 const appearance = readFileSync(
-  new URL('../src/components/settings/basic/AppearanceSection.tsx', import.meta.url),
+  new URL('../src/features/settings/basic/AppearanceSection.tsx', import.meta.url),
   'utf8',
 );
 const css = readFileSync(new URL('../src/maapetit.css', import.meta.url), 'utf8');

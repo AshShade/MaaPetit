@@ -224,7 +224,7 @@ describe('Cozy Tactile Islands regression contracts', () => {
   const source = (relative: string) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 
   it('keeps the settings pane flexible across sections', () => {
-    expect(source('src/components/SettingsPage.tsx')).toContain('frameClassName="mp-island-pane flex-1"');
+    expect(source('src/features/settings/SettingsPage.tsx')).toContain('frameClassName="mp-island-pane flex-1"');
   });
 
   it('preserves quality segment and badge contrast', () => {

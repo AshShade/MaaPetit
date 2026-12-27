@@ -114,7 +114,7 @@ const MENU = {
     group: 'communityAndTools',
     worksIn: 'desktop',
     startsAnew: true,
-    component: lazy(() => import('@/components/AssistPage')),
+    component: lazy(() => import('@/features/assist/AssistPage')),
   },
   minigames: {
     title: 'redesign.nav.minigames',
@@ -160,7 +160,7 @@ export const PAGES = {
     title: 'settings.title',
     worksIn: 'everywhere',
     startsAnew: true,
-    component: lazy(() => import('@/components/SettingsPage').then((m) => ({ default: m.SettingsPage }))),
+    component: lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))),
   },
 } satisfies Record<string, Page>;
 

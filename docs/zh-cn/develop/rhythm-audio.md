@@ -31,7 +31,7 @@
 | `resource/image/rhythm/song_card_header.png` | 曲目卡标题「本场曲目」的模板 |
 | `resource/image/rhythm/free_press_w.png` | 自由按键阶段 W 按键提示条「按W键，做向上动作」的模板（透明背景，只保留提示条与文字） |
 | `tests/rhythm_audio_debug/` | 录屏调试 UI：把预编码谱库对齐到录屏，核对逐轮选键并编辑谱面 |
-| `client/src/components/ResidentAssistModal.tsx` | 「自动节奏挑战」卡片里的「音频识别」开关 |
+| `client/src/features/assist/ResidentAssistModal.tsx` | 「自动节奏挑战」卡片里的「音频识别」开关 |
 
 ## 运行链路
 

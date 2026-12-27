@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiGetError, apiGet } from '@/utils/backendApi';
-import { useNotificationHistory } from '@/components/settings/notification/useNotificationHistory';
+import { useNotificationHistory } from '@/features/settings/notification/useNotificationHistory';
 
 const harness = vi.hoisted(() => ({
   cleanup: undefined as (() => void) | undefined,

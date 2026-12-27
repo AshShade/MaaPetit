@@ -31,7 +31,7 @@ Auto-Rhythm Challenge reads the host's demonstration from the game audio by defa
 | `resource/image/rhythm/song_card_header.png` | Template of the song card's "本场曲目" header |
 | `resource/image/rhythm/free_press_w.png` | Template of the W key hint "按W键，做向上动作" shown in the free-press phase (transparent background, only the pill and its text) |
 | `tests/rhythm_audio_debug/` | Recording-based debug UI: aligns the pre-encoded chart library to a recording, checks each round's key choice and edits the charts |
-| `client/src/components/ResidentAssistModal.tsx` | The Audio recognition switch in the Auto-Rhythm Challenge card |
+| `client/src/features/assist/ResidentAssistModal.tsx` | The Audio recognition switch in the Auto-Rhythm Challenge card |
 
 ## Runtime Pipeline
 

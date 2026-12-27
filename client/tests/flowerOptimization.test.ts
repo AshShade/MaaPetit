@@ -1,8 +1,8 @@
-import { useFlowerPlan, loadInitialFlowerPlan } from '@/components/flowerWorkbench/useFlowerPlan';
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FlowerWorkbenchModal } from '@/features/flowers/FlowerWorkbenchModal';
+import { useFlowerPlan } from '@/features/flowers/useFlowerPlan';
 import i18n from '@/i18n';
 import * as gardenView from '@/features/flowers/flowerGardenView';
 import * as flowerGarden from '@/catalog/flowerGarden';
@@ -547,11 +547,9 @@ it('hides inactive floor warnings with their controls when the worker fails', ()
 });
 
 it('keeps hand-placed flowers on a repeated size choice and maps cells by row on resize', () => {
-  const initial = loadInitialFlowerPlan();
-  const stock = {};
   let model!: ReturnType<typeof useFlowerPlan>;
   function Plan() {
-    model = useFlowerPlan(initial, true, true, stock);
+    model = useFlowerPlan(true, true);
     return null;
   }
   act(() => root.render(createElement(Plan)));

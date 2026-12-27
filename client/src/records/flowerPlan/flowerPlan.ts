@@ -176,18 +176,26 @@ export function switchFlowerFamily(plan: FlowerPlan, family: FlowerFamilyId): Fl
   };
 }
 
-/** 改手绘地形的大小：还在里面的障碍留着，手绘的花位重来 */
+/** 改手绘地形的大小：左上角对齐，还在里面的障碍和手绘的花留在原来的行列。大小没变时什么也不改 */
 export function resizeGarden(plan: FlowerPlan, nextRows: number, nextCols: number): FlowerPlan {
-  const { customRows, customCols, customObstacles } = plan;
+  if (!Number.isInteger(nextRows) || !Number.isInteger(nextCols)) return plan;
+  const { customRows, customCols, customObstacles, manualCells } = plan;
   const rows = Math.max(CUSTOM_GARDEN_MIN_SIZE, Math.min(CUSTOM_GARDEN_MAX_SIZE, nextRows));
   const cols = Math.max(CUSTOM_GARDEN_MIN_SIZE, Math.min(CUSTOM_GARDEN_MAX_SIZE, nextCols));
-  const next = new Array<boolean>(rows * cols).fill(false);
-  for (let y = 0; y < Math.min(rows, customRows); y++) {
-    for (let x = 0; x < Math.min(cols, customCols); x++) {
-      next[y * cols + x] = customObstacles[y * customCols + x];
+  if (rows === customRows && cols === customCols) return plan;
+  const resized = <T>(cells: readonly T[], empty: T): T[] => {
+    const next = new Array<T>(rows * cols).fill(empty);
+    for (let y = 0; y < Math.min(rows, customRows); y++) {
+      for (let x = 0; x < Math.min(cols, customCols); x++) {
+        next[y * cols + x] = cells[y * customCols + x] ?? empty;
+      }
     }
-  }
-  return { ...plan, customRows: rows, customCols: cols, customObstacles: next, manualCells: null };
+    return next;
+  };
+  return {
+    ...plan, customRows: rows, customCols: cols,
+    customObstacles: resized(customObstacles, false), manualCells: manualCells && resized(manualCells, null),
+  };
 }
 
 /** 转入手动微调时原样复制花位。尽量保留外围草地，不把可摆放的阵型扩成超限画布。 */

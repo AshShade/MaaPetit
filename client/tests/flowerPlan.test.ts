@@ -641,11 +641,21 @@ describe('a trial of this time, on settings that another window may change', () 
     expect(changed({ objective: 'max_judgments', totalCount: 5 })).toEqual({ objective: 'max_judgments' });
   });
 
-  it('keeps the obstacles that are still within a bed of another size', () => {
-    const [corner, edge] = [0, 3];
+  it('keeps the obstacles and the flowers set by hand that are still within a bed of another size, each in its row and column', () => {
+    const [corner, edge, below] = [0, 3, 5];
     const obstacles = garden.customObstacles.map((_, index) => index === corner || index === edge);
-    expect(resizeGarden({ ...garden, customObstacles: obstacles }, 1, 3)).toMatchObject({
-      customRows: 3, customCols: 3, customObstacles: [true, ...new Array<boolean>(8).fill(false)], manualCells: null,
+    const flower = { family: garden.simFamily, color: 'pink' } as const;
+    const drawn = { ...garden, customObstacles: obstacles, manualCells: obstacles.map((_, index) => (index === edge || index === below ? flower : null)) };
+    expect(resizeGarden(drawn, 1, 3)).toMatchObject({
+      customRows: 3, customCols: 3, customObstacles: [true, ...new Array<boolean>(8).fill(false)],
+      manualCells: [null, null, null, null, flower, null, null, null, null],
     });
+    expect(resizeGarden({ ...drawn, manualCells: null }, 3, 3).manualCells).toBeNull();
+  });
+
+  it('is left alone by the size it has already, and by one that is no number of rows', () => {
+    expect(resizeGarden(garden, 3, 4)).toBe(garden);
+    expect(resizeGarden(garden, Number.NaN, 4)).toBe(garden);
+    expect(resizeGarden(garden, 3, 4.5)).toBe(garden);
   });
 });

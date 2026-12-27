@@ -9,7 +9,7 @@ MaaPetit/
 ├── src/maapetit/           # Python 3.12 package: agent/, mcp/, paths.py
 │   └── agent/              # The agent
 │       ├── cooking/ backpack/ album/ crafting/ neighbors/    # one package for each place in the game
-│       ├── action/         # tasks that move the character or hold keys down
+│       ├── action/         # tasks that move the character or hold keys down, Resident Assist
 │       ├── shared/         # items, accounts, screens that show up in more than one place
 │       └── layers/         # how to look at the screen, how to click, how to page through a list
 ├── ai/                     # Setup skill (skills/maapetit-setup/) & deprecated mcp_server.py shim

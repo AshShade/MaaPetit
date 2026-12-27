@@ -28,7 +28,7 @@ import numpy as np
 from maa.custom_action import CustomAction
 
 from maapetit.agent import diagnostics
-from maapetit.agent.action.assist.loop import PICKUP_LABEL_PICK, Exploration, PickupDetector, PickupHit
+from maapetit.agent.action.assist.pickup_prompt import HOLD_SECONDS, PICKUP_LABEL_PICK, PickupDetector, PickupHit
 from maapetit.agent.client_config import parse_custom_param
 from maapetit.agent.client_events import report_tree_count, tree_task
 from maapetit.agent.daily.runtime import Runtime
@@ -837,7 +837,7 @@ def pickup_on_walk_frame(
         return False
     if runtime.stopped or not adapter.foreground() or adapter.generation != generation:
         return False
-    _hold_binding_timed(adapter, "interact", Exploration.PICKUP_HOLD_SECONDS)
+    _hold_binding_timed(adapter, "interact", HOLD_SECONDS)
     runtime.log(f"{log_tag}识别到「拾取」，已长按交互键。", detail=True)
     return True
 

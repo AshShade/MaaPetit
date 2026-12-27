@@ -30,7 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, assert_never
 
-from maapetit.agent.action.assist.loop import PickupDetector
+from maapetit.agent.action.assist.pickup_prompt import PickupDetector
 from maapetit.agent.client_events import report_tree_count
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import RATIO_TOLERANCE

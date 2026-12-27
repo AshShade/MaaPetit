@@ -70,7 +70,7 @@ FRAMEWORK = {"task", "closed_loop", "paging", "cards", "checkpoint", "coverage",
 WORDS = {"cooking": {"cook", "cooking", "cuisine", "dish", "ingredient", "recipe"}, "album": {"album"},
          "backpack": {"backpack", "bag"}, "crafting": {"craft", "crafting"}, "neighbors": {"neighbor", "neighbors"}}
 # These stand outside the packages all the same.
-OUTSIDE = {"crafting_vision": "for the resident assist", "recipe_hint_window": "the overlay window of every task"}
+OUTSIDE = {"recipe_hint_window": "the overlay window of every task"}
 # Words that the glossary (docs/zh-cn/develop/layered-framework.md) has another one for.
 RETIRED = {"cuisine": "cooking", "bag": "backpack", "unlock": "explore", "tier": "quality or proficiency"}
 A = "maapetit.agent."

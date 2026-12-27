@@ -19,7 +19,7 @@ from maapetit.agent.action import tree_chopping as tc
 from maapetit.agent.action import tree_chopping_low_angle as low
 from maapetit.agent.action import tree_chopping_pickup as pickup
 from maapetit.agent.action import tree_chopping_side as side
-from maapetit.agent.action.assist.loop import Exploration, PickupHit
+from maapetit.agent.action.assist.pickup_prompt import HOLD_SECONDS, PickupHit
 from maapetit.agent.action.tree_chopping import TreeChoppingAction, run_tree_chopping_loop
 from maapetit.agent.action.tree_chopping_pickup import DropPickup, PickupResult, TreeChoppingPickupAction
 from maapetit.agent.img_types import OCRHit
@@ -371,7 +371,7 @@ class ForwardTests(_RouteTests):
                 res = _forward(world)
                 self._assert_walked_back(res, world, trees=3, drops=len(self.DROPS))
                 self.assertAlmostEqual(world.camera_yaw_deg % 360.0, 180.0, delta=6.0)
-                self.assertEqual(world.interact_holds, [Exploration.PICKUP_HOLD_SECONDS] * len(self.DROPS))
+                self.assertEqual(world.interact_holds, [HOLD_SECONDS] * len(self.DROPS))
                 self.assertEqual(len(records), 3 * 3, "chopped again on the way back")
                 # One step at a time, no long strides; only the look past the line's end takes a longer one.
                 self.assertLessEqual(max(world.holds_of(W)), END_PROBE_S)

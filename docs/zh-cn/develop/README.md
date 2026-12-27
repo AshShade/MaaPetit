@@ -17,7 +17,7 @@ MaaPetit/
 |-- src/maapetit/             # Python 3.12 包：paths.py、mcp/ 与 agent/
 |   `-- agent/                # 智能体
 |       |-- cooking/ backpack/ album/ crafting/ neighbors/    # 游戏里的一处一个包
-|       |-- action/           # 要走路、一直按着键的任务
+|       |-- action/           # 要走路、一直按着键的任务，常驻辅助
 |       |-- shared/           # 物品、账号，不止一处会出现的画面
 |       `-- layers/           # 怎么看画面、怎么点、怎么翻清单
 |-- client/

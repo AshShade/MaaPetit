@@ -71,9 +71,9 @@ def a_dialogue():
 
 def a_prompt():
     """The one beside [F], for what can be picked up."""
-    from maapetit.agent.action.assist import pickup_prompt as exploration_detectors
+    from maapetit.agent.action.assist import pickup_prompt
 
-    class PickupDetector(exploration_detectors.PickupDetector):
+    class PickupDetector(pickup_prompt.PickupDetector):
         ready = _there("pickup")
 
         def _load_bgr(self, filename):
@@ -81,9 +81,9 @@ def a_prompt():
 
         def detect(self, frame, runtime=None):
             words = playing().on(frame, "prompt", wide=_at(self._horizontal_scale_fn)).prompt
-            return exploration_detectors.PickupHit("template", words) if words and self.is_whitelisted(words) else None
+            return pickup_prompt.PickupHit("template", words) if words and self.is_whitelisted(words) else None
 
-    return {exploration_detectors.PickupDetector: PickupDetector}
+    return {pickup_prompt.PickupDetector: PickupDetector}
 
 
 def running_and_jumping():
@@ -471,7 +471,7 @@ def the_fertilizer_page():
 
 # ── where it writes to ──────────────────────────────────────────────────
 def the_ledgers():
-    from maapetit.agent.action.assist import harvest_ledgers as resident_harvest
+    from maapetit.agent.action.assist import harvest_ledgers
 
     class ResidentHarvestCoordinator:
         def __init__(self, *, harvest_stats_on, log_fn=None):
@@ -524,7 +524,7 @@ def the_ledgers():
         def finish_all(self):
             playing().note("closed", "the ledgers")
 
-    return {resident_harvest.ResidentHarvestCoordinator: ResidentHarvestCoordinator}
+    return {harvest_ledgers.ResidentHarvestCoordinator: ResidentHarvestCoordinator}
 
 
 def log_and_statistics():

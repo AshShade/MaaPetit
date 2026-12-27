@@ -706,7 +706,7 @@ class TestUltrawideEndToEnd(unittest.TestCase):
         self.assertLess(unscaled.rod_action_score(normalized), ROD_ACTION_CC_THRESHOLD)
 
     def test_pickup_prompt_is_found_in_the_centred_band(self):
-        from maapetit.agent.action.assist.loop import INTERACT_F_ROI, PICKUP_PILL_X, PICKUP_PILL_W, PickupDetector
+        from maapetit.agent.action.assist.pickup_prompt import INTERACT_F_ROI, PICKUP_PILL_X, PICKUP_PILL_W, PickupDetector
 
         f_tpl = cv2.imdecode(
             np.fromfile(str(ROOT / "resource" / "image" / "exploration" / "interact_f.png"), np.uint8),

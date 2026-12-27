@@ -1971,7 +1971,8 @@ class TestDialogueOnPictures(unittest.TestCase):
         self.assertEqual(hit.kind, "waiting")
 
     def test_choice_pills_separate_from_dark_shaded_wall_and_protect_shop_menu(self) -> None:
-        from maapetit.agent.action.assist.loop import DEFAULT_DIALOGUE_CHOICE_BLACKLIST, match_dialogue_choice_blacklist
+        from maapetit.agent.action.assist.pickup_prompt import match_dialogue_choice_blacklist
+        from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
@@ -2018,7 +2019,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_dialogue_detector_suppresses_overworld_f_interact_prompt_during_closing_bubble(self) -> None:
-        from maapetit.agent.action.assist.loop import INTERACT_F_ROI, PICKUP_PILL_X
+        from maapetit.agent.action.assist.pickup_prompt import INTERACT_F_ROI, PICKUP_PILL_X
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
@@ -2068,7 +2069,8 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_unpacked_neighbor_and_functional_dialogue_blacklist_coverage(self) -> None:
-        from maapetit.agent.action.assist.loop import DEFAULT_DIALOGUE_CHOICE_BLACKLIST, match_dialogue_choice_blacklist
+        from maapetit.agent.action.assist.pickup_prompt import match_dialogue_choice_blacklist
+        from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
 
         # Every neighbor/functional menu variant observed in Issue #139 and unpacked game tables must be blocked.
         protected_menus = (
@@ -2108,7 +2110,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_dialogue_detector_suppresses_fading_stacked_and_unscaled_16x10_interact_f(self) -> None:
-        from maapetit.agent.action.assist.loop import PICKUP_PILL_X
+        from maapetit.agent.action.assist.pickup_prompt import PICKUP_PILL_X
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
         from maapetit.agent.game_view import scale_bottom_anchored_roi
 

@@ -170,7 +170,7 @@ Client: client/src/
   the other folders   still as before; they will move later
 
 Agent: src/maapetit/agent/
-  action/       tasks that move the character or hold keys down: fishing, tree chopping, navigation
+  action/       tasks that move the character or hold keys down: fishing, tree chopping, navigation, Resident Assist
   cooking/  backpack/  album/  crafting/  neighbors/   one package for each place in the game; none uses another
   shared/       items, accounts, and screens that show up in more than one place
   layers/       how to look at the screen, how to click, how to page through a list
@@ -184,6 +184,7 @@ Agent: src/maapetit/agent/
 | Fix a number that a page gets wrong | The module in `client/src/records/` that calculates it. A page only shows the result |
 | Add furniture, recipes or crops after a game update | The data is in `client/src/data/`, `client/src/catalog/` and `resource/data/`. Much of it is written by scripts: if `scripts/` has a matching `sync_...` or `build_...`, run that again instead of editing by hand |
 | Fix a screen that is not recognized | The stove, the backpack and the like have packages of their own; the main screen, the phone and dialogs are in `src/maapetit/agent/shared/` |
+| Give Resident Assist one more thing to do | `src/maapetit/agent/action/assist/kinds/`; start from `jump.py` |
 | Add a page, a record, a setting or a scan | [What to write for each, and where](docs/en-us/develop/layered-framework.md#adding-one-more-of-a-kind) |
 | Decide where a new file goes | [Ask from the top down; the first yes decides](docs/en-us/develop/layered-framework.md#where-a-new-file-goes) |
 | Find where something is decided | [Where to change what](docs/en-us/develop/layered-framework.md#where-to-change-what) |

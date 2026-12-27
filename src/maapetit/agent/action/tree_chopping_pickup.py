@@ -25,7 +25,7 @@ import numpy as np
 
 from maa.custom_action import CustomAction
 
-from maapetit.agent.action.assist.loop import PickupDetector
+from maapetit.agent.action.assist.pickup_prompt import PickupDetector
 from maapetit.agent.client_config import mxu_config, node_action_params
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import display_profile

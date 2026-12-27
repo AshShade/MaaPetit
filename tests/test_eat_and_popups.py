@@ -10,7 +10,8 @@ import cv2
 import numpy as np
 
 from maapetit.agent import fishing_shared as fs_mod
-from maapetit.agent.action.assist.loop import DEFAULT_DIALOGUE_CHOICE_BLACKLIST, match_dialogue_choice_blacklist
+from maapetit.agent.action.assist.pickup_prompt import match_dialogue_choice_blacklist
+from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
 from maapetit.agent.daily.runtime import FULL_ROI, OCRHit
 from maapetit.agent.fishing_shared import _perform_fishing_eat
 from maapetit.agent.fishing_vision import (

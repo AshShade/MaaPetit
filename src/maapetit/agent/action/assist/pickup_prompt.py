@@ -1,4 +1,4 @@
-"""Pickup detection, keyword filters and frame caches. What a dialogue looks like: ``shared.dialogue``."""
+"""The prompts beside `[F]` for what can be picked up, and which of them the player wants. The chopping tasks look for them as well."""
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
@@ -31,6 +31,7 @@ PICKUP_LABEL_PICK = "拾取"
 PICKUP_LABEL_HARVEST = "采摘"
 PICKUP_LABEL_SNOWBALL = "拾取雪球"
 PICKUP_LABEL_OPEN = "打开"
+HOLD_SECONDS = 0.65  # some prompts want the key held
 
 DEFAULT_PICKUP_EXACT_LABELS: tuple[str, ...] = (PICKUP_LABEL_PICK,)
 _KEYWORD_SPLIT_RE = re.compile(r"[,，、;；\s]+")
@@ -115,39 +116,6 @@ def choice_menu_roi(
     if x1 <= x0 or y1 <= y0:
         return fallback
     return (int(x0), int(y0), int(x1 - x0), int(y1 - y0))
-
-
-@dataclass
-class _AssistFrameCache:
-    tab_visible_resolved: bool = False
-    tab_visible_value: bool | None = None
-    yellow_candidates: list[tuple[int, int, int, int]] | None = None
-    eat_checked: bool = False
-    eat_blocks_stamina_tools: bool = False
-
-    def get_tab_visible(self, resolve: Callable[[], bool | None]) -> bool | None:
-        if not self.tab_visible_resolved:
-            self.tab_visible_value = resolve()
-            self.tab_visible_resolved = True
-        return self.tab_visible_value
-
-    def get_yellow_candidates(
-        self,
-        resolve: Callable[[], list[tuple[int, int, int, int]]],
-    ) -> list[tuple[int, int, int, int]]:
-        if self.yellow_candidates is None:
-            self.yellow_candidates = resolve()
-        return self.yellow_candidates
-
-    def begin_eat_check(self, initial_blocked: bool) -> None:
-        self.eat_checked = False
-        self.eat_blocks_stamina_tools = initial_blocked
-
-    def mark_eat_checked(self) -> None:
-        self.eat_checked = True
-
-    def set_eat_blocked(self, blocked: bool) -> None:
-        self.eat_blocks_stamina_tools = blocked
 
 
 @dataclass

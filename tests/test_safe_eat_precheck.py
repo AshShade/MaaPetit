@@ -1009,7 +1009,7 @@ class TestAssistTabBadge(unittest.TestCase):
                 self.assertTrue(vision.is_tool_visible(frame))
                 with patch.object(overlays, "is_map_overlay_frame", return_value=True):
                     exp = object.__new__(exp_mod.Exploration)
-                    exp._detector = SimpleNamespace(ready=False)
+                    exp.assist = SimpleNamespace(talk=SimpleNamespace(detector=SimpleNamespace(ready=False)))
                     exp.fishing_vision = vision
                     self.assertTrue(exp.tab_hud_visible(frame))
                     self.assertFalse(exp._is_auto_eat_hud_clear(frame, tab_visible=True))

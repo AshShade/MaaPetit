@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, assert_never
 
-from maapetit.agent.action.assist.loop import PickupDetector
+from maapetit.agent.action.assist.pickup_prompt import PickupDetector
 from maapetit.agent.client_events import report_tree_count
 from maapetit.agent.coastal_samples import CoastalSampleCollector
 from maapetit.agent.daily.runtime import Runtime

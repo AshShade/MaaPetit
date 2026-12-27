@@ -15,6 +15,7 @@ Design follows MaaNikki's resident exploration architecture:
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 import time as wall_time
 from typing import TYPE_CHECKING
 
@@ -26,40 +27,20 @@ from maapetit.agent.client_events import confirmed, trace_now
 from maapetit.agent.img_types import F32Array, Frame, I16Array
 from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
 from maapetit.agent.game_view import DisplayProfile, panel_roi, scale_bottom_anchored_roi
-from maapetit.agent.mouse_guard import has_unmodified_key_down, is_any_key_down
+from maapetit.agent.mouse_guard import has_unmodified_key_down
 from maapetit.agent.navigation.beacon_nav import VK_LSHIFT, sprint_button_state
 from maapetit.agent.navigation.controller import ForegroundInput
 from maapetit.agent.navigation.models import GameWindowClosed
 from maapetit.agent.scheduling import PeriodicSchedule
 from maapetit.agent.task_control import TaskStopped, active_session
+from .facts import Strength, Talk
 from .hands import Hands
+from .help import Gap, Help, Look, Missing
+from .kinds import KINDS
 from .pickup_prompt import (
-    INTERACT_F_ROI,
-    PICKUP_PILL_X,
-    PICKUP_PILL_W,
-    INTERACT_F_SQ_THRESHOLD,
-    PICKUP_TEXT_CC_THRESHOLD,
-    PICKUP_TEXT_SQ_THRESHOLD,
-    PICKUP_LABEL_PICK,
-    PICKUP_LABEL_HARVEST,
-    PICKUP_LABEL_SNOWBALL,
-    PICKUP_LABEL_OPEN,
-    DEFAULT_PICKUP_EXACT_LABELS,
-    _KEYWORD_SPLIT_RE,
-    _PICKUP_SEP_RE,
-    _CHOICE_NORM_RE,
-    _normalize_pickup_text,
-    _normalize_choice_text,
-    parse_pickup_keywords,
-    parse_dialogue_choice_keywords,
-    match_dialogue_choice_blacklist,
-    choice_menu_roi,
-    _AssistFrameCache,
-    _ChoiceMenuCache,
-    PickupHit,
-    PickupDetector,
-    _BubbleTextSig,
+    _BubbleTextSig, _ChoiceMenuCache, choice_menu_roi, match_dialogue_choice_blacklist, parse_dialogue_choice_keywords,
 )
+from .picture import Picture
 from maapetit.agent.shared.dialogue import DialogueDetector, DialogueHit
 
 if TYPE_CHECKING:
@@ -74,14 +55,67 @@ if TYPE_CHECKING:
     from maapetit.agent.rhythm_free_press import RhythmFreePress
     from maapetit.agent.rhythm_song_card import SongCardReader
     from maapetit.agent.rhythm_vision import RhythmVision
-    from maapetit.agent.tongs_vision import BugNetVision, TongsVision
+    from .harvest_ledgers import ResidentHarvestCoordinator
 
 
-AUTO_JUMP_PROMPT_MISSING_STREAK_REQUIRED = 2
+class View:
+    """How the window stands as a turn begins."""
+
+    front = True   # the game is in front
+    blind = False  # behind other windows no picture can be taken
+
+
+class Assist:
+    """What the kinds of help see of the loop, and how each of them gets to see a picture."""
+
+    hands: Hands
+    view: View
+    talk: Talk
+    strength: Strength
+    harvest: ResidentHarvestCoordinator  # the ledgers of what the player catches
+    schedule: PeriodicSchedule
+    helps: list[Help]
+
+    def __init__(self, hands: Hands) -> None:
+        self.hands, self.view = hands, View()
+        self.talk = Talk(DialogueDetector(vertical_scale_fn=lambda: hands.capture_vertical_scale,
+                                          horizontal_scale_fn=lambda: hands.capture_horizontal_scale))
+        self.strength = Strength()
+        self.helps = []
+
+    def _prepare(self, kinds: Iterable[type[Help]]) -> None:
+        for kind in kinds:
+            try:
+                self.helps.append(kind(self))
+            except Missing as missing:
+                self.hands.log(str(missing))
+
+    def _pace(self) -> None:
+        for help in self.helps:
+            help.turn()
+            self.schedule.intervals[help.name] = help.every
+
+    def _show(self, seen: Picture, due: list[Help]) -> None:
+        """Each kind of help in its order."""
+        for help in due:
+            if self.talk.lately(within=help.hush) or not seen.usable:
+                help.gap(Gap.MISSED)
+                self.mark(help, False)
+            else:
+                self.mark(help, help.look(seen) is not Look.NOTHING)
+
+    def mark(self, help: Help, acted: bool) -> None:
+        """When it looks again: after its cooldown when it acted, and at its next turn otherwise."""
+        self.schedule.intervals[help.name], self.schedule.cooldowns[help.name] = help.every, help.cooldown
+        self.schedule.checked(help.name, wall_time.monotonic(), acted=acted)
+
+    def _say(self, why: Gap) -> None:
+        for help in self.helps:
+            help.gap(why)
 
 
 class Exploration(Hands):
-    """Resident assist runner invoked by `MaaPetit_Exploration`."""
+    """The loop, and all kinds of help that have no file of their own in ``kinds/`` yet."""
 
     # Unified harmonic polling grid (0.10s base + 0.035s coalescing) keeps IPC
     # screencaps capped at <=10 Hz when idle even when all assist toggles are enabled.
@@ -93,20 +127,12 @@ class Exploration(Hands):
     DIALOGUE_ACTIVE_INTERVAL = 0.05
     DIALOGUE_ACTIVE_BG_INTERVAL = 0.10
     DIALOGUE_BURST_GRACE = 0.35
-    PICKUP_INTERVAL = 0.20
-    PICKUP_COOLDOWN = 0.24
     FISHING_INTERVAL = 0.10
     FISHING_COOLDOWN = 0.80
     AUTO_EAT_INTERVAL = 0.60
     AUTO_EAT_COOLDOWN = 4.20
-    AUTO_JUMP_INTERVAL = 0.10
-    AUTO_JUMP_COOLDOWN = 0.55
     AUTO_SPRINT_INTERVAL = 0.20
     AUTO_SPRINT_COOLDOWN = 1.80
-    AUTO_CATCH_INTERVAL = 0.10
-    AUTO_CATCH_COOLDOWN = 0.75
-    AUTO_BUG_INTERVAL = 0.10
-    AUTO_BUG_COOLDOWN = 0.75
     RHYTHM_INTERVAL = 0.10
     RHYTHM_COOLDOWN = 2.0
     COOKING_INTERVAL = 0.20
@@ -136,28 +162,11 @@ class Exploration(Hands):
     CHOICE_COOLDOWN = 0.16
     SAME_TEARDROP_RETRY_GUARD = 0.45
     SAME_CHOICE_RETRY_GUARD = 0.48
-    PICKUP_MODES = ("tap", "hold", "step_forward")
-    PICKUP_MODE_LABELS = {
-        "tap": "点按拾取",
-        "hold": "长按拾取",
-        "step_forward": "向前一步拾取",
-    }
-    PICKUP_HOLD_SECONDS = 0.65
-    PICKUP_STEP_FORWARD_SECONDS = 0.22
-    PICKUP_STEP_SETTLE_SECONDS = 0.06
 
     def __init__(self, context):
         super().__init__(context)
-        self._detector = DialogueDetector(
-            vertical_scale_fn=lambda: self.capture_vertical_scale,
-            horizontal_scale_fn=lambda: self.capture_horizontal_scale,
-        )
-        self._pickup = PickupDetector(
-            horizontal_scale_fn=lambda: self.capture_horizontal_scale,
-        )
+        self.assist: Assist = Assist(self)
         self._food_vision: FoodVision | None = None
-        self._tongs_vision: TongsVision | None = None
-        self._bug_vision: BugNetVision | None = None
         self._rhythm_vision: RhythmVision | None = None
         self._rhythm_charts: ChartLibrary | None = None
         self._rhythm_song_card: SongCardReader | None = None
@@ -538,45 +547,8 @@ class Exploration(Hands):
             or has_blocking_popup_cue(frame)
         ):
             return False
-        return not (
-            self._detector.ready and self._detector.detect(frame, include_waiting=True) is not None
-        )
-
-    def _pickup_mode(self) -> str:
-        params = self.settings("MaaPetit_Assist_PickupFilter")
-        mode = str(params.get("mode", "tap")).strip().lower()
-        return mode if mode in self.PICKUP_MODES else "tap"
-
-    def _trigger_pickup(
-        self,
-        adapter: ForegroundInput,
-        foreground: bool,
-        mode: str = "tap",
-    ) -> bool:
-        # 3D world interact (`F`) requires foreground focus in 《星布谷地》.
-        if not foreground:
-            return False
-        binding = self.game_keys.get("interact")
-        if mode == "hold":
-            return self.hold(binding, self.PICKUP_HOLD_SECONDS)
-        if mode == "step_forward":
-            acted = self.hold(binding, self.PICKUP_HOLD_SECONDS)
-            if not acted or self.stopped or not adapter.foreground():
-                return acted
-            forward = self.game_keys.get("forward")
-            can_step_forward = (
-                is_any_key_down((forward.code,)) is False
-                if forward.kind == "key"
-                else True
-            )
-            if can_step_forward:
-                self.hold(forward, self.PICKUP_STEP_FORWARD_SECONDS)
-            if not self.stopped and adapter.foreground():
-                self.pause(self.PICKUP_STEP_SETTLE_SECONDS)
-                if not self.stopped and adapter.foreground():
-                    self.hold(binding, self.PICKUP_HOLD_SECONDS)
-            return True
-        return self.tap(binding)
+        detector = self.assist.talk.detector
+        return not (detector.ready and detector.detect(frame, include_waiting=True) is not None)
 
     def _run_auto_reel(self, adapter: ForegroundInput, vision: FishingVision):
         """Reel a hooked fish with initial lift hold, red-line pulsing, and background support."""
@@ -597,6 +569,7 @@ class Exploration(Hands):
         if reticle_vision is not None:
             detect_reticle = lambda frame, v=reticle_vision: detect_runtime_reticle(v, self, frame)
 
+        detector = self.assist.talk.detector
         return run_reel_loop(
             adapter,
             vision,
@@ -604,45 +577,21 @@ class Exploration(Hands):
             sleep_fn=self.pause,
             is_stopped=lambda: self.stopped,
             now_fn=wall_time.monotonic,
-            detect_dialogue=self._detector.detect if self._detector.ready else None,
+            detect_dialogue=detector.detect if detector.ready else None,
             detect_reticle=detect_reticle,
             reel_timeout=45.0,
             allow_background=not adapter.capture_requires_foreground,
             horizontal_scale=self.capture_horizontal_scale,
         )
 
-    def _pickup_filter_config(self) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-        params = self.settings("MaaPetit_Assist_PickupFilter")
-        allow_pick = bool(params.get("allow_pick", True))
-        allow_harvest = bool(params.get("allow_harvest", False))
-        if "allow_snowball" in params:
-            allow_snowball = bool(params.get("allow_snowball", False))
-        else:
-            # Backward compatibility for configs saved with legacy skip_snowball.
-            allow_snowball = not bool(params.get("skip_snowball", True))
-        allow_open = bool(params.get("allow_open", False))
-        exact_labels: list[str] = []
-        if allow_pick:
-            exact_labels.append(PICKUP_LABEL_PICK)
-        if allow_harvest:
-            exact_labels.append(PICKUP_LABEL_HARVEST)
-        if allow_snowball:
-            exact_labels.append(PICKUP_LABEL_SNOWBALL)
-        if allow_open:
-            exact_labels.append(PICKUP_LABEL_OPEN)
-        blacklist = parse_pickup_keywords(params.get("blacklist", ""))
-        extra_whitelist = parse_pickup_keywords(params.get("whitelist", ""))
-        return (tuple(exact_labels), blacklist, extra_whitelist)
-
     def run_assist(self) -> bool:
+        assist = self.assist
+        talk, strength = assist.talk, assist.strength
+        wanted = [kind for kind in KINDS if self.switched_on(kind.switch, kind.by_default)]
         dialogue_on = self.switched_on("MaaPetit_Assist_Dialogue", True)
-        pickup_on = self.switched_on("MaaPetit_Assist_Pickup", False)
         fishing_on = self.switched_on("MaaPetit_Assist_Fishing", False)
         auto_eat_on = self.switched_on("MaaPetit_Assist_AutoEat", False)
-        auto_jump_on = self.switched_on("MaaPetit_Assist_AutoJump", False)
         auto_sprint_on = self.switched_on("MaaPetit_Assist_AutoSprint", False)
-        auto_catch_on = self.switched_on("MaaPetit_Assist_AutoCatch", False)
-        auto_bug_on = self.switched_on("MaaPetit_Assist_AutoBug", False)
         rhythm_on = self.switched_on("MaaPetit_Assist_Rhythm", False)
         rhythm_audio_on = rhythm_on and self.switched_on("MaaPetit_Assist_Rhythm_Audio", True)
         rhythm_free_press_on = rhythm_on and self.switched_on("MaaPetit_Assist_Rhythm_FreePress", False)
@@ -654,13 +603,9 @@ class Exploration(Hands):
         fertilizer_on = self.switched_on("MaaPetit_Assist_FertilizerReminder", False)
         if not any((
             dialogue_on,
-            pickup_on,
             fishing_on,
             auto_eat_on,
-            auto_jump_on,
             auto_sprint_on,
-            auto_catch_on,
-            auto_bug_on,
             rhythm_on,
             cooking_on,
             crafting_on,
@@ -668,28 +613,15 @@ class Exploration(Hands):
             encyclopedia_on,
             harvest_stats_on,
             fertilizer_on,
+            wanted,
         )):
             self.log("未开启任何辅助功能，常驻助手已退出。")
             return True
-        if dialogue_on and not self._detector.ready:
+        if dialogue_on and not talk.detector.ready:
             self.log("缺少自动对话识别模板（resource/image/dialogue/），自动对话将跳过。")
             dialogue_on = False
-        pickup_mode = "tap"
-        if pickup_on:
-            if not self._pickup.ready:
-                self.log("缺少自动拾取识别模板（resource/image/exploration/），自动拾取将跳过。")
-                pickup_on = False
-            else:
-                pickup_mode = self._pickup_mode()
-                exact_labels, blacklist, extra_whitelist = self._pickup_filter_config()
-                self._pickup.configure_filter(
-                    exact_labels=exact_labels,
-                    blacklist=blacklist,
-                    extra_whitelist=extra_whitelist,
-                )
-                if not exact_labels and not extra_whitelist:
-                    self.log("自动拾取未启用任何子开关或自定义白名单，将跳过。")
-                    pickup_on = False
+        talk.helped = dialogue_on
+        assist._prepare(wanted)
         if fishing_on:
             from maapetit.agent.fishing_vision import FishingVision
             self.fishing_vision = FishingVision(
@@ -705,25 +637,6 @@ class Exploration(Hands):
             if not self._food_vision.ready:
                 self.log("缺少食物状态识别模板（resource/image/exploration/food_*.png），自动吃食物将跳过。")
                 auto_eat_on = False
-        if auto_jump_on:
-            from maapetit.agent.jump_vision import has_jump_prompt
-        else:
-            has_jump_prompt = None
-        extract_yellow_candidates = None
-        if auto_catch_on:
-            from maapetit.agent.tongs_vision import TongsVision, extract_yellow_catch_candidates
-            extract_yellow_candidates = extract_yellow_catch_candidates
-            self._tongs_vision = TongsVision()
-            if not self._tongs_vision.ready:
-                self.log("缺少赶海识别模板（resource/image/exploration/tongs_catch_icon.png），自动赶海将跳过。")
-                auto_catch_on = False
-        if auto_bug_on:
-            from maapetit.agent.tongs_vision import BugNetVision, extract_yellow_catch_candidates
-            extract_yellow_candidates = extract_yellow_catch_candidates
-            self._bug_vision = BugNetVision()
-            if not self._bug_vision.ready:
-                self.log("缺少捕虫识别模板（resource/image/exploration/bug_catch_icon.png），自动捕虫将跳过。")
-                auto_bug_on = False
         if rhythm_on:
             from maapetit.agent.rhythm_free_press import RhythmFreePress
             from maapetit.agent.rhythm_vision import RhythmVision, run_rhythm_session
@@ -803,19 +716,15 @@ class Exploration(Hands):
                 encyclopedia_on = False
         from .harvest_ledgers import ResidentHarvestCoordinator
 
-        harvest_coord = ResidentHarvestCoordinator(
+        harvest_coord = assist.harvest = ResidentHarvestCoordinator(
             harvest_stats_on=harvest_stats_on,
             log_fn=lambda msg: self.log(msg, detail=True),
         )
         if not any((
             dialogue_on,
-            pickup_on,
             fishing_on,
             auto_eat_on,
-            auto_jump_on,
             auto_sprint_on,
-            auto_catch_on,
-            auto_bug_on,
             rhythm_on,
             cooking_on,
             crafting_on,
@@ -823,12 +732,12 @@ class Exploration(Hands):
             encyclopedia_on,
             harvest_stats_on,
             fertilizer_on,
+            assist.helps,
         )):
             return False
 
         adapter = self._foreground_input()
         binding = self.game_keys.get("skip")
-        jump_binding = self.game_keys.get("jump")
         sprint_movement_keys: tuple[int, ...] = ()
         if auto_sprint_on:
             movement = (self.game_keys.get(name) for name in ("forward", "backward", "left", "right"))
@@ -855,36 +764,13 @@ class Exploration(Hands):
                         preview += "…"
                     choice_notes.append(f"自定义排除：{preview}")
             enabled_desc.append(f"自动对话（推进键 {key_hint}，{'，'.join(choice_notes)}）")
-        if pickup_on:
-            filter_notes: list[str] = [self.PICKUP_MODE_LABELS.get(pickup_mode, pickup_mode)]
-            if self._pickup.exact_labels:
-                filter_notes.append(f"[F] {'/'.join(self._pickup.exact_labels)}")
-            else:
-                filter_notes.append("仅自定义白名单")
-            if self._pickup.blacklist:
-                preview = "/".join(self._pickup.blacklist[:3])
-                if len(self._pickup.blacklist) > 3:
-                    preview += "…"
-                filter_notes.append(f"排除：{preview}")
-            if self._pickup.extra_whitelist:
-                preview = "/".join(self._pickup.extra_whitelist[:3])
-                if len(self._pickup.extra_whitelist) > 3:
-                    preview += "…"
-                filter_notes.append(f"补充：{preview}")
-            enabled_desc.append(f"自动拾取（{'，'.join(filter_notes)}）")
         if fishing_on:
             bg_note = "，支持后台收线" if not adapter.capture_requires_foreground else ""
             enabled_desc.append(f"自动提竿（咬钩自动收线 + 红线点按防断线{bg_note}）")
         if auto_eat_on:
             enabled_desc.append("自动吃食物（力气为 0 且已配置食物时按 Z）")
-        if auto_jump_on:
-            enabled_desc.append("自动跳跃（右侧黄色跳跃提示出现时自动按空格）")
         if auto_sprint_on:
             enabled_desc.append("自动疾跑（前台移动时识别右下角跑步图标并按 Shift）")
-        if auto_catch_on:
-            enabled_desc.append("自动赶海（出现黄色赶海捕捉提示时自动按左键）")
-        if auto_bug_on:
-            enabled_desc.append("自动捕虫（出现黄色蝴蝶捕捉提示时自动按左键）")
         if rhythm_on:
             rhythm_mode = "音频识别动作（不可用时改用视觉）" if rhythm_audio_on else "视觉识别动作"
             enabled_desc.append(f"自动节奏挑战（阿莱舞台对局中{rhythm_mode}并按节拍按键）")
@@ -903,6 +789,7 @@ class Exploration(Hands):
             from maapetit.agent.action.assist.kinds.fertilizer import FertilizerWatcher
             fertilizer = FertilizerWatcher(self)
             enabled_desc.append("配肥提醒")
+        enabled_desc.extend(help.said for help in assist.helps)
         self.log(f"常驻辅助已启动：{'、'.join(enabled_desc)}。")
 
         session = active_session()
@@ -912,27 +799,15 @@ class Exploration(Hands):
         if dialogue_on:
             intervals["dialogue"] = self.FOREGROUND_INTERVAL
             cooldowns["dialogue"] = self.TEARDROP_COOLDOWN
-        if pickup_on:
-            intervals["pickup"] = self.PICKUP_INTERVAL
-            cooldowns["pickup"] = self.PICKUP_COOLDOWN
         if fishing_on:
             intervals["fishing"] = self.FISHING_INTERVAL
             cooldowns["fishing"] = self.FISHING_COOLDOWN
         if auto_eat_on:
             intervals["auto_eat"] = self.AUTO_EAT_INTERVAL
             cooldowns["auto_eat"] = self.AUTO_EAT_COOLDOWN
-        if auto_jump_on:
-            intervals["auto_jump"] = self.AUTO_JUMP_INTERVAL
-            cooldowns["auto_jump"] = self.AUTO_JUMP_COOLDOWN
         if auto_sprint_on:
             intervals["auto_sprint"] = self.AUTO_SPRINT_INTERVAL
             cooldowns["auto_sprint"] = self.AUTO_SPRINT_COOLDOWN
-        if auto_catch_on:
-            intervals["auto_catch"] = self.AUTO_CATCH_INTERVAL
-            cooldowns["auto_catch"] = self.AUTO_CATCH_COOLDOWN
-        if auto_bug_on:
-            intervals["auto_bug"] = self.AUTO_BUG_INTERVAL
-            cooldowns["auto_bug"] = self.AUTO_BUG_COOLDOWN
         if rhythm_on:
             intervals["rhythm"] = self.RHYTHM_INTERVAL
             cooldowns["rhythm"] = self.RHYTHM_COOLDOWN
@@ -954,20 +829,16 @@ class Exploration(Hands):
         if fertilizer:
             intervals["fertilizer"] = fertilizer.interval
             cooldowns["fertilizer"] = fertilizer.interval
-        schedule = PeriodicSchedule(intervals, cooldowns, now=now)
+        for help in assist.helps:
+            intervals[help.name], cooldowns[help.name] = help.every, help.cooldown
+        schedule = assist.schedule = PeriodicSchedule(intervals, cooldowns, now=now)
 
         advances = 0
         choice_blocks = 0
-        pickups = 0
         reels = 0
         harvest_last_passive_sig: _BubbleTextSig | None = None
         eats = 0
-        jumps = 0
-        jump_prompt_consumed = False
-        jump_prompt_missing_streak = 0
         sprints = 0
-        catches = 0
-        bugs = 0
         rhythm_runs = 0
         rhythm_rounds = 0
         rhythm_notes = 0
@@ -984,7 +855,6 @@ class Exploration(Hands):
         encyclopedia_claims = 0
         assist_started = wall_time.monotonic()
         stamina = StaminaService(self, self._food_vision) if auto_eat_on else None
-        last_dialogue_seen_at = 0.0
         dialogue_burst_active = False
         dialogue_miss_since: float | None = None
         dialogue_exit_latched = False
@@ -1007,12 +877,10 @@ class Exploration(Hands):
             choice_cache.reset()
 
         def _loop() -> bool:
-            nonlocal advances, choice_blocks, pickups, reels, eats, jumps, sprints, catches, bugs, rhythm_runs, cooking_clicks, crafting_clicks
-            nonlocal jump_prompt_consumed, jump_prompt_missing_streak
+            nonlocal advances, choice_blocks, reels, eats, sprints, rhythm_runs, cooking_clicks, crafting_clicks
             nonlocal rhythm_rounds, rhythm_notes, rhythm_failures, rhythm_bar_sum, rhythm_bar_n, rhythm_reports
             nonlocal harvest_last_passive_sig
             nonlocal footprints_claims, encyclopedia_claims
-            nonlocal last_dialogue_seen_at
             nonlocal dialogue_burst_active, dialogue_miss_since, dialogue_exit_latched
             nonlocal last_teardrop_sig, last_teardrop_at, typing_acted_sig
             nonlocal last_choice_sig, last_choice_at
@@ -1022,16 +890,6 @@ class Exploration(Hands):
             walking_frames = 0
             last_walk_at = 0.0
 
-            def _reset_jump_prompt_missing_streak() -> None:
-                # Any tick that can't (or didn't) evaluate the jump prompt — unfocused,
-                # minimized, stopped, dialogue-guarded, a skipped/failed capture, or a
-                # blocking feature (rhythm/fishing/footprints) that just `continue`d past it — must
-                # zero the missing-prompt streak so two misses separated by an interruption
-                # can't be miscounted as consecutive. The latch itself (jump_prompt_consumed)
-                # is left untouched.
-                nonlocal jump_prompt_missing_streak
-                jump_prompt_missing_streak = 0
-
             while not self.stopped:
                 if not adapter.window_alive():
                     raise GameWindowClosed("连接的游戏窗口已经关闭。")
@@ -1040,7 +898,7 @@ class Exploration(Hands):
                     dialogue_burst_active = False
                     dialogue_miss_since = None
                     dialogue_exit_latched = False
-                    _reset_jump_prompt_missing_streak()
+                    assist._say(Gap.MINIMIZED)
                     if fertilizer:
                         fertilizer.reset()
                     if cook_ctrl is not None:
@@ -1055,12 +913,10 @@ class Exploration(Hands):
                 if fertilizer and not foreground:
                     fertilizer.reset()
                     schedule.intervals["fertilizer"] = 1.0
-                if not foreground:
-                    # Covers the idle-no-due tick below too: losing focus while nothing is
-                    # due yet would otherwise leave a pre-defocus miss sitting around until
-                    # auto_jump next comes due.
-                    _reset_jump_prompt_missing_streak()
                 can_bg_capture = not adapter.capture_requires_foreground
+                assist.view.front, assist.view.blind = foreground, not can_bg_capture
+                if not foreground:
+                    assist._say(Gap.UNFOCUSED)
                 now = wall_time.monotonic()
                 harvest_coord.retry_activity(now)
                 if dialogue_on:
@@ -1072,22 +928,14 @@ class Exploration(Hands):
                         can_bg_capture=can_bg_capture,
                         burst_active=dialogue_burst_active,
                     )
-                if pickup_on:
-                    schedule.intervals["pickup"] = self.PICKUP_INTERVAL if foreground else 1.00
                 if fishing_on:
                     schedule.intervals["fishing"] = (
                         self.FISHING_INTERVAL if foreground else (0.40 if can_bg_capture else 1.00)
                     )
                 if auto_eat_on:
                     schedule.intervals["auto_eat"] = self.AUTO_EAT_INTERVAL if foreground else 1.20
-                if auto_jump_on:
-                    schedule.intervals["auto_jump"] = self.AUTO_JUMP_INTERVAL if foreground else 1.00
                 if auto_sprint_on:
                     schedule.intervals["auto_sprint"] = self.AUTO_SPRINT_INTERVAL if foreground else 1.00
-                if auto_catch_on:
-                    schedule.intervals["auto_catch"] = self.AUTO_CATCH_INTERVAL if foreground else 1.00
-                if auto_bug_on:
-                    schedule.intervals["auto_bug"] = self.AUTO_BUG_INTERVAL if foreground else 1.00
                 if rhythm_on:
                     schedule.intervals["rhythm"] = (
                         self.RHYTHM_INTERVAL if foreground else (0.40 if can_bg_capture else 1.00)
@@ -1119,6 +967,7 @@ class Exploration(Hands):
                 if harvest_stats_on:
                     schedule.intervals["harvest_stats"] = self.HARVEST_STATS_INTERVAL if foreground else 1.00
 
+                assist._pace()
                 due = schedule.due(now, coalesce_window=self.COALESCE_WINDOW)
                 if "auto_sprint" in due and (not foreground or not has_unmodified_key_down(sprint_movement_keys)):
                     walking_frames = 0
@@ -1138,9 +987,7 @@ class Exploration(Hands):
                     now_skip = wall_time.monotonic()
                     for name in due:
                         schedule.checked(name, now_skip, acted=False)
-                    # No frame was captured this tick: clear the missing-prompt streak (not
-                    # the latch) so misses can't be combined across the skipped tick.
-                    _reset_jump_prompt_missing_streak()
+                    assist._say(Gap.NOT_TAKEN)
                     continue
 
                 capture_started = wall_time.monotonic()
@@ -1157,17 +1004,22 @@ class Exploration(Hands):
                     if "fertilizer" in due:
                         schedule.checked("fertilizer", wall_time.monotonic())
                 if frame is None:
-                    # A failed capture skips auto_jump's prompt evaluation for this tick (if
-                    # it is due at all), so clear the missing-prompt streak here regardless of
-                    # which features happen to be due.
-                    _reset_jump_prompt_missing_streak()
-                dialogue_active_now = False
-                frame_cache = _AssistFrameCache()
-
-                def _get_tab_visible() -> bool | None:
-                    return frame_cache.get_tab_visible(
-                        lambda: self.tab_hud_visible(frame) if frame is not None else None
-                    )
+                    # Nobody gets to see a picture that could not be taken.
+                    assist._say(Gap.FAILED)
+                    if "auto_sprint" in due:
+                        walking_frames = 0
+                    if "dialogue" in due:
+                        schedule.intervals["dialogue"] = self._dialogue_poll_interval(
+                            foreground=adapter.foreground(),
+                            can_bg_capture=can_bg_capture,
+                            burst_active=dialogue_burst_active,
+                        )
+                    for name in due:
+                        if name != "fertilizer":
+                            schedule.checked(name, wall_time.monotonic(), acted=False)
+                    continue
+                talk.open = False
+                seen = Picture(self, frame)
 
                 if "rhythm" in due and self._rhythm_vision is not None and run_rhythm_session is not None:
                     rhythm_acted = False
@@ -1247,9 +1099,7 @@ class Exploration(Hands):
                             dialogue_burst_active = False
                             dialogue_miss_since = None
                             dialogue_exit_latched = False
-                            # The rhythm session blocked for a while; auto_jump (if due) was
-                            # never evaluated this tick, so misses can't be combined across it.
-                            _reset_jump_prompt_missing_streak()
+                            assist._say(Gap.SONG)
                             for name in due:
                                 schedule.checked(name, now_r, acted=(name == "rhythm"))
                             continue
@@ -1261,14 +1111,14 @@ class Exploration(Hands):
                     acted = False
                     if frame is not None:
                         now_d = wall_time.monotonic()
-                        tab_hud_on = _get_tab_visible() is True
-                        has_interact_f_fn = getattr(self._detector, "has_overworld_interact_f", None)
+                        tab_hud_on = seen.tab_visible is True
+                        has_interact_f_fn = getattr(talk.detector, "has_overworld_interact_f", None)
                         overworld_f_on = (
                             bool(has_interact_f_fn(frame))
                             if callable(has_interact_f_fn)
                             else False
                         )
-                        has_bubble_fn = getattr(self._detector, "has_bubble_body", None)
+                        has_bubble_fn = getattr(talk.detector, "has_bubble_body", None)
                         if tab_hud_on or overworld_f_on:
                             hit = None
                             has_bubble_now = (
@@ -1282,7 +1132,7 @@ class Exploration(Hands):
                             )
                             dialogue_exit_latched = has_bubble_now
                         else:
-                            hit = self._detector.detect(frame, include_waiting=True)
+                            hit = talk.detector.detect(frame, include_waiting=True)
                             if hit is None:
                                 has_bubble_now = (
                                     bool(has_bubble_fn(frame))
@@ -1312,8 +1162,8 @@ class Exploration(Hands):
                                 dialogue_exit_latched = False
                                 harvest_coord.reset_dialogue_sig()
                         elif not self.stopped and adapter.window_alive():
-                            dialogue_active_now = True
-                            last_dialogue_seen_at = now_d
+                            talk.open = True
+                            talk.seen_at = now_d
                             dialogue_miss_since = None
                             is_fg = adapter.foreground()
                             if hit.kind == "waiting":
@@ -1508,7 +1358,7 @@ class Exploration(Hands):
                 if "auto_sprint" in due:
                     sprint_acted = False
                     now_s = wall_time.monotonic()
-                    in_dialogue_guard = dialogue_active_now or (now_s - last_dialogue_seen_at) < 0.55
+                    in_dialogue_guard = talk.lately(now_s)
                     # Shift toggles running off too. A transient loss of the glow while
                     # moving must not send a second toggle. Only count fresh walking frames.
                     walking = (
@@ -1527,11 +1377,9 @@ class Exploration(Hands):
                     if walking:
                         last_walk_at = now_s
                         walking_frames += 1
-                    if walking_frames >= 3 and frame is not None:
+                    if walking_frames >= 3:
                         walking_frames = 0
-                        if not dialogue_on and self._detector.ready and self._detector.detect(frame, include_waiting=True) is not None:
-                            last_dialogue_seen_at = now_s
-                        elif has_unmodified_key_down(sprint_movement_keys) and adapter.foreground() and not self.stopped:
+                        if not talk.hides(seen) and has_unmodified_key_down(sprint_movement_keys) and adapter.foreground() and not self.stopped:
                             sprint_acted = bool(self.controller.post_click_key(VK_LSHIFT).wait().succeeded)
                             if sprint_acted:
                                 sprints += 1
@@ -1541,36 +1389,38 @@ class Exploration(Hands):
 
                 # Priority: check zero-stamina auto-eat on its own 0.80s cadence OR lazily
                 # right before a stamina tool fires (avoiding 10 Hz redundant checks).
-                frame_cache.begin_eat_check(bool(stamina and stamina.resident.blocked(wall_time.monotonic())))
+                strength.blocked = bool(stamina and stamina.resident.blocked(wall_time.monotonic()))
+                eat_checked = False
 
-                def _check_auto_eat(*, force_schedule_mark: bool = False) -> bool:
-                    nonlocal eats
-                    if stamina is None or frame_cache.eat_checked:
-                        return frame_cache.eat_blocks_stamina_tools
-                    frame_cache.mark_eat_checked()
+                def _check_auto_eat(seen: Picture, *, force_schedule_mark: bool = False) -> bool:
+                    nonlocal eats, eat_checked
+                    if stamina is None or eat_checked:
+                        return assist.strength.blocked
+                    eat_checked = True
                     now = wall_time.monotonic()
-                    if frame is None or not adapter.foreground() or self.stopped:
+                    if not adapter.foreground() or self.stopped:
                         if force_schedule_mark:
                             schedule.checked("auto_eat", now, acted=False)
-                        return frame_cache.eat_blocks_stamina_tools
+                        return assist.strength.blocked
                     tick = stamina.tick_resident(
-                        frame, now,
+                        seen.frame, now,
                         is_hud_clear=lambda img: (
-                            not dialogue_active_now and now - last_dialogue_seen_at >= 0.60
-                            and self._is_auto_eat_hud_clear(img, tab_visible=_get_tab_visible())
+                            not talk.lately(now, within=0.60)
+                            and self._is_auto_eat_hud_clear(img, tab_visible=seen.tab_visible)
                         ),
                         close_bag=lambda: self.escape(True),
-                        dialogue_visible=dialogue_active_now,
+                        dialogue_visible=talk.open,
                     )
                     eats += tick.eaten
-                    frame_cache.set_eat_blocked(tick.blocked)
+                    strength.blocked = tick.blocked
                     schedule.cooldowns["auto_eat"] = tick.cooldown
                     if force_schedule_mark or tick.acted:
                         schedule.checked("auto_eat", wall_time.monotonic(), acted=tick.acted)
                     return tick.blocked
 
+                strength.eats_first = _check_auto_eat
                 if "auto_eat" in due and self._food_vision is not None:
-                    _check_auto_eat(force_schedule_mark=True)
+                    _check_auto_eat(seen, force_schedule_mark=True)
 
                 if "fishing" in due and self.fishing_vision is not None:
                     fishing_acted = False
@@ -1578,15 +1428,14 @@ class Exploration(Hands):
                         not adapter.capture_requires_foreground and adapter.capturable()
                     )
                     if (
-                        not dialogue_active_now
-                        and not frame_cache.eat_blocks_stamina_tools
-                        and frame is not None
+                        not talk.open
+                        and not strength.blocked
                         and can_reel_now
                         and not self.stopped
                     ):
-                        bite = self.fishing_vision.detect_assist_bite(frame, tab_visible=_get_tab_visible())
+                        bite = self.fishing_vision.detect_assist_bite(frame, tab_visible=seen.tab_visible)
                         # 鱼咬钩瞬间鱼竿正抛在水中，强行按 Z 既吃不到食物又会错过提竿时机；
-                        # 已通过上方 `not eat_blocks_stamina_tools` 避免与正在进行的进食动画冲突。
+                        # 已通过上方 `not strength.blocked` 避免与正在进行的进食动画冲突。
                         if bite is not None:
                             fishing_acted = True
                             reels += 1
@@ -1615,11 +1464,11 @@ class Exploration(Hands):
                                     if (
                                         result.outcome == "new_catch"
                                         and settled_dialogue is not None
-                                        and self._detector.ready
+                                        and talk.detector.ready
                                     ):
                                         settled_dialogue, _ = wait_for_catch_dialogue_settle(
                                             self,
-                                            self._detector.detect,
+                                            talk.detector.detect,
                                             settled_dialogue,
                                         )
                                     catch_info = recognize_catch_info(
@@ -1691,10 +1540,9 @@ class Exploration(Hands):
                             harvest_last_passive_sig = None
                             harvest_coord.reset_dialogue_sig()
                             # Reeling blocked for up to 45s (plus catch dialogue settle);
-                            # invalidate the stale pre-fishing frame, reset the auto_jump
-                            # missing-prompt streak, and advance overdue deadlines before
-                            # capturing a fresh frame on the next tick.
-                            _reset_jump_prompt_missing_streak()
+                            # invalidate the stale pre-fishing frame, and advance overdue
+                            # deadlines before capturing a fresh frame on the next tick.
+                            assist._say(Gap.REEL)
                             if dialogue_on:
                                 schedule.intervals["dialogue"] = self._dialogue_poll_interval(
                                     foreground=adapter.foreground(),
@@ -1713,9 +1561,9 @@ class Exploration(Hands):
                     if frame is not None and not self.stopped:
                         now_h = wall_time.monotonic()
                         harvest_acted = harvest_coord.observe_toast(self, frame, now_h)
-                        if not dialogue_on and self._detector.ready and _get_tab_visible() is not True:
+                        if not dialogue_on and talk.detector.ready and seen.tab_visible is not True:
                             try:
-                                d_hit = self._detector.detect(frame, include_waiting=False)
+                                d_hit = talk.detector.detect(frame, include_waiting=False)
                                 if d_hit is not None and d_hit.kind == "teardrop":
                                     d_sig = self._bubble_text_sig(
                                         frame,
@@ -1742,145 +1590,7 @@ class Exploration(Hands):
                                 pass
                     schedule.checked("harvest_stats", wall_time.monotonic(), acted=harvest_acted)
 
-                if "pickup" in due:
-                    pickup_acted = False
-                    # Guard: 3D interact (`F`) requires foreground, never during or right after a dialogue bubble.
-                    now_p = wall_time.monotonic()
-                    in_dialogue_guard = dialogue_active_now or (now_p - last_dialogue_seen_at) < 0.55
-                    if not in_dialogue_guard and frame is not None and adapter.foreground() and not self.stopped:
-                        # If dialogue_on is disabled, still double-check no dialogue bubble is open.
-                        if not dialogue_on and self._detector.ready and self._detector.detect(frame, include_waiting=True) is not None:
-                            last_dialogue_seen_at = now_p
-                        else:
-                            p_hit = self._pickup.detect(frame, runtime=self)
-                            if p_hit is not None and adapter.foreground() and not self.stopped:
-                                pickup_acted = self._trigger_pickup(adapter, True, mode=pickup_mode)
-                                if pickup_acted:
-                                    pickups += 1
-                                    if pickups == 1 or pickups % 20 == 0:
-                                        self.log(
-                                            f"自动拾取已触发 {pickups} 次（{p_hit.label} / {p_hit.kind}）。",
-                                            detail=True,
-                                        )
-                    schedule.checked("pickup", wall_time.monotonic(), acted=pickup_acted)
-
-                if "auto_jump" in due and has_jump_prompt is not None:
-                    jump_acted = False
-                    now_j = wall_time.monotonic()
-                    in_dialogue_guard = dialogue_active_now or (now_j - last_dialogue_seen_at) < 0.55
-                    if frame is None or not adapter.foreground() or self.stopped or in_dialogue_guard:
-                        # No evaluation this tick (unfocused/stopped/dialogue-guarded): clear
-                        # the missing-prompt streak but keep the latch, so resuming can't
-                        # combine misses from before and after the interruption.
-                        _reset_jump_prompt_missing_streak()
-                    else:
-                        prompt_now = has_jump_prompt(
-                            frame,
-                            vertical_scale=self.capture_vertical_scale,
-                            horizontal_scale=self.capture_horizontal_scale,
-                        )
-                        if not prompt_now:
-                            if jump_prompt_consumed:
-                                # Require 2 consecutive misses (not 1) so a single detector
-                                # flicker near the threshold can't silently re-arm the latch
-                                # mid-obstacle. Only counted while a latch is actually armed,
-                                # so this can't grow unbounded while no prompt is on screen.
-                                jump_prompt_missing_streak += 1
-                                if jump_prompt_missing_streak >= AUTO_JUMP_PROMPT_MISSING_STREAK_REQUIRED:
-                                    jump_prompt_consumed = False
-                                    jump_prompt_missing_streak = 0
-                            else:
-                                jump_prompt_missing_streak = 0
-                        else:
-                            jump_prompt_missing_streak = 0
-                            if not jump_prompt_consumed:
-                                dialogue_detected = (
-                                    not dialogue_on
-                                    and self._detector.ready
-                                    and self._detector.detect(frame, include_waiting=True) is not None
-                                )
-                                if dialogue_detected:
-                                    last_dialogue_seen_at = wall_time.monotonic()
-                                elif jump_binding.kind == "mouse":
-                                    jump_acted = adapter.click_mouse(jump_binding.code, seconds=0.04)
-                                else:
-                                    jump_acted = bool(
-                                        self.controller.post_click_key(jump_binding.code).wait().succeeded
-                                    )
-                                if jump_acted:
-                                    # By design: one press per persistently visible prompt episode.
-                                    # We deliberately don't retry on a timeout (that reintroduces
-                                    # the chat-mashes-space regression) — only 2 consecutive prompt
-                                    # misses re-arm the latch.
-                                    jump_prompt_consumed = True
-                                    jumps += 1
-                                    if jumps == 1 or jumps % 20 == 0:
-                                        self.log(
-                                            f"自动跳跃已触发 {jumps} 次（检测到右侧黄色跳跃提示）。",
-                                            detail=True,
-                                        )
-                    schedule.checked("auto_jump", wall_time.monotonic(), acted=jump_acted)
-
-                # Share one half-res yellow candidate scan across both auto_catch and auto_bug.
-                def _get_yellow_candidates() -> list[tuple[int, int, int, int]]:
-                    return frame_cache.get_yellow_candidates(
-                        lambda: (
-                            extract_yellow_candidates(frame)
-                            if extract_yellow_candidates is not None and frame is not None
-                            else []
-                        )
-                    )
-
-                catch_acted = False
-                if "auto_catch" in due and self._tongs_vision is not None:
-                    now_c = wall_time.monotonic()
-                    in_dialogue_guard = dialogue_active_now or (now_c - last_dialogue_seen_at) < 0.55
-                    if (
-                        not in_dialogue_guard
-                        and not frame_cache.eat_blocks_stamina_tools
-                        and frame is not None
-                        and adapter.foreground()
-                        and not self.stopped
-                    ):
-                        cands = _get_yellow_candidates()
-                        c_hit = self._tongs_vision.detect(frame, candidates=cands) if cands else None
-                        if c_hit is not None and not _check_auto_eat() and adapter.foreground() and not self.stopped:
-                            catch_acted = adapter.click_mouse(0, seconds=0.05)
-                            if catch_acted:
-                                harvest_coord.activity("shore")
-                                catches += 1
-                                if catches == 1 or catches % 15 == 0:
-                                    self.log(
-                                        f"自动赶海已触发 {catches} 次（提示={c_hit.icon_score:.2f}）。",
-                                        detail=True,
-                                    )
-                    schedule.checked("auto_catch", wall_time.monotonic(), acted=catch_acted)
-
-                if "auto_bug" in due and self._bug_vision is not None:
-                    bug_acted = False
-                    now_b = wall_time.monotonic()
-                    in_dialogue_guard = dialogue_active_now or (now_b - last_dialogue_seen_at) < 0.55
-                    if (
-                        not catch_acted
-                        and not in_dialogue_guard
-                        and not frame_cache.eat_blocks_stamina_tools
-                        and frame is not None
-                        and adapter.foreground()
-                        and not self.stopped
-                    ):
-                        cands = _get_yellow_candidates()
-                        b_hit = self._bug_vision.detect(frame, candidates=cands) if cands else None
-                        if b_hit is not None and not _check_auto_eat() and adapter.foreground() and not self.stopped:
-                            bug_acted = adapter.click_mouse(0, seconds=0.05)
-                            if bug_acted:
-                                harvest_coord.activity("insect")
-                                bugs += 1
-                                if bugs == 1 or bugs % 15 == 0:
-                                    self.log(
-                                        f"自动捕虫已触发 {bugs} 次（提示={b_hit.icon_score:.2f}）。",
-                                        detail=True,
-                                    )
-                    schedule.checked("auto_bug", wall_time.monotonic(), acted=bug_acted)
+                assist._show(seen, [help for help in assist.helps if help.name in due])
 
                 if "cooking" in due and cook_ctrl is not None:
                     cook_acted = False
@@ -1892,9 +1602,9 @@ class Exploration(Hands):
                         decision = cook_ctrl.step(
                             frame,
                             wall_time.monotonic(),
-                            tab_visible=(_get_tab_visible() is True),
+                            tab_visible=(seen.tab_visible is True),
                             foreground=is_fg,
-                            dialogue_active=dialogue_active_now,
+                            dialogue_active=talk.open,
                         )
                         if decision.action == "esc" and not self.stopped and adapter.window_alive():
                             if decision.kind == "skip":
@@ -1933,8 +1643,8 @@ class Exploration(Hands):
                         decision = craft_ctrl.step(
                             frame,
                             wall_time.monotonic(),
-                            tab_visible=(_get_tab_visible() is True),
-                            dialogue_active=dialogue_active_now,
+                            tab_visible=(seen.tab_visible is True),
+                            dialogue_active=talk.open,
                         )
                         if decision.action != "none" and not self.stopped and adapter.window_alive():
                             if decision.action == "esc":
@@ -1974,14 +1684,14 @@ class Exploration(Hands):
                 shared_badges: list[tuple[int, int]] | None = None
                 if (
                     ui_claim_due
-                    and not dialogue_active_now
+                    and not talk.open
                     and frame is not None
                     and adapter.foreground()
                     and not self.stopped
-                    and _get_tab_visible() is not True
+                    and seen.tab_visible is not True
                 ):
                     shared_badges = self._collection_vision.scan_gift_badges(frame)
-                elif ui_claim_due and _get_tab_visible() is True:
+                elif ui_claim_due and seen.tab_visible is True:
                     # Back in 3D world -> reset per-visit reject/stall latches cleanly.
                     fp_reject_sig = None
                     fp_stalled_sig = None
@@ -2072,9 +1782,7 @@ class Exploration(Hands):
                         for name in due:
                             if name != "footprints":
                                 schedule.checked(name, now_fp, acted=False)
-                        # The footprints claim run (scrolling/swiping) blocked for a while;
-                        # clear the auto_jump missing-prompt streak like the rhythm path.
-                        _reset_jump_prompt_missing_streak()
+                        assist._say(Gap.CLAIM)
                         continue
 
                 if "encyclopedia" in due and self._collection_vision is not None and claim_helpers is not None:
@@ -2226,12 +1934,8 @@ class Exploration(Hands):
                 assist_counts = {
                     "advances": advances,
                     "choice_blocks": choice_blocks,
-                    "pickups": pickups,
                     "reels": reels,
                     "eats": eats,
-                    "jumps": jumps,
-                    "catches": catches,
-                    "bugs": bugs,
                     "shore_catches": harvest_coord.shore_catches,
                     "insect_catches": harvest_coord.insect_catches,
                     "cooking_clicks": cooking_clicks,
@@ -2242,7 +1946,10 @@ class Exploration(Hands):
                     "rhythm_failures": rhythm_failures,
                     "footprints_claims": footprints_claims,
                     "encyclopedia_claims": encyclopedia_claims,
+                    **{name: 0 for kind in KINDS for name in kind.counts},
                 }
+                for help in assist.helps:
+                    assist_counts.update(help.counted())
                 if rhythm_bar_n > 0:
                     assist_counts["rhythm_avg_bar_sec"] = round(rhythm_bar_sum / rhythm_bar_n, 3)
                 record_task_metrics(**assist_counts)

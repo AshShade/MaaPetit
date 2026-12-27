@@ -53,7 +53,7 @@ When somebody wants one thing of a module and gets a whole string of others with
 
 In `records/` only the files whose names end in `Store` or `Record`, and those that begin with `use`, read and save. All the others calculate: whoever asks hands them what they need, and they do not look up which account it is now, or what is in the backpack now. So a question has the same answer on every page, and a test of it needs no stand-in for the host.
 
-Not every page has moved here yet: the statistics, the settings and some others are still in `components/`, and move in one by one. What is new does not wait for that: it goes by this table.
+Not every page has moved here yet: the statistics and a few small ones are still in `components/`, and move in one by one. What is new does not wait for that: it goes by this table.
 
 The agent, in `agent/`:
 

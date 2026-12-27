@@ -40,27 +40,25 @@ import { isTauri } from '@/utils/paths';
 import { playInterfaceEntry } from '@/utils/interfaceMotion';
 import { SelectionIndicator } from '@/components/ui/SelectionIndicator';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import {
-  AppearanceSection,
-  OverlaySection,
-  GameEngineSection,
-  TaskRuntimeSection,
-  HotkeysPageSection,
-  RemoteAccessSection,
-  AiAssistantSection,
-  PrivacySection,
-  LogsStorageSection,
-  BackupSection,
-  BenchmarkSection,
-  NetworkSection,
-  GeneralSection,
-  NotificationSection,
-  UpdateSection,
-  DebugSection,
-  FeedbackSection,
-  AboutSection,
-  CustomAccentModal,
-} from './index';
+import { AboutSection } from './AboutSection';
+import { AiAssistantSection } from './AiAssistantSection';
+import { AppearanceSection } from './basic/AppearanceSection';
+import { CustomAccentModal } from './basic/CustomAccentModal';
+import { GeneralSection } from './basic/GeneralSection';
+import { OverlaySection } from './basic/OverlaySection';
+import { FeedbackSection } from './FeedbackSection';
+import { GameEngineSection } from './game/GameEngineSection';
+import { HotkeysPageSection } from './game/HotkeysPageSection';
+import { TaskRuntimeSection } from './game/TaskRuntimeSection';
+import { NotificationSection } from './NotificationSection';
+import { RemoteAccessSection } from './remote/RemoteAccessSection';
+import { BackupSection } from './system/BackupSection';
+import { BenchmarkSection } from './system/BenchmarkSection';
+import { DebugSection } from './system/DebugSection';
+import { LogsStorageSection } from './system/LogsStorageSection';
+import { NetworkSection } from './system/NetworkSection';
+import { PrivacySection } from './system/PrivacySection';
+import { UpdateSection } from './UpdateSection';
 
 const SETTINGS_NAV_ICONS: Record<SettingsNavIcon, LucideIcon> = {
   palette: Palette,

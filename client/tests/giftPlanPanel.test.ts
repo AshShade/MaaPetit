@@ -105,7 +105,7 @@ vi.mock('@/utils/hostClient', async (original) => {
 import { NeighborWorkbenchModal } from '@/features/neighbors/NeighborWorkbenchModal';
 import { loadBackpack, useBackpack } from '@/records/inventory/backpackStore';
 import { purchasesLeft, usePurchases } from '@/records/purchases/purchasesStore';
-import { petitServerDayKey } from '@/stores/accountStateStore';
+import { petitServerDayKey } from '@/catalog/gameClock';
 import { useAppStore } from '@/stores/appStore';
 import { useAutoCookPlanStore } from '@/records/cookingPlan/cookingAutoCookPlanStore';
 import { useCraftQueueStore } from '@/records/craftQueue/craftQueueStore';

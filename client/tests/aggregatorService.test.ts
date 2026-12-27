@@ -2,7 +2,7 @@ import { scheduleResetReload } from '../src/components/aggregator/resetScheduler
 import { getAggregatorErrorKey, getItemStarCode } from '../src/components/aggregator/aggregatorUtils';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { preparePublicationStore } from '../src/services/publicationStore';
-import { aggregatorWindowJitter, aggregatorFetch, aggregatorCacheStatus, aggregatorClearCache, aggregatorMutate, aggregatorWindowKey, aggregatorWindowStartMs, nextVegetableResetMs, createAggregatorDevClient, mergeVegetablePlayers, normalizeAggregatorRequest, normalizeAggregatorMutation, parseCropsData, sanitizeAggregatorData, filterAggregatorWindowItems, normalizeStarCode, isValidStarCode, isValidGameUid, isValidCropPrice, CROP_PRICE_RANGES, getAggregatorClientToken, getAggregatorIdentity, setAggregatorIdentity, getAggregatorOwnerTokens, setAggregatorOwnerToken, clearAggregatorOwnerTokens, splitShopItemNames } from '../src/services/aggregatorService';
+import { aggregatorWindowJitter, aggregatorFetch, aggregatorCacheStatus, aggregatorClearCache, aggregatorMutate, aggregatorWindowKey, aggregatorWindowStartMs, createAggregatorDevClient, mergeVegetablePlayers, normalizeAggregatorRequest, normalizeAggregatorMutation, parseCropsData, sanitizeAggregatorData, filterAggregatorWindowItems, normalizeStarCode, isValidStarCode, isValidGameUid, isValidCropPrice, CROP_PRICE_RANGES, getAggregatorClientToken, getAggregatorIdentity, setAggregatorIdentity, getAggregatorOwnerTokens, setAggregatorOwnerToken, clearAggregatorOwnerTokens, splitShopItemNames } from '../src/services/aggregatorService';
 import type { AggregatorEndpoint, AggregatorMutateRequest } from '../src/market/contract';
 
 const bridge = vi.hoisted(() => ({ invoke: vi.fn(), apiGet: vi.fn(), apiPost: vi.fn(), isTauri: vi.fn(() => false) }));
@@ -67,8 +67,6 @@ describe('v2 reset and read safety', () => {
     expect(filterAggregatorWindowItems('wanted_items', data, now)).toBe(data);
     for (const endpoint of ['wanted_items', 'featured_flowers', 'consignment_items'] as const) expect(aggregatorWindowKey(endpoint, now)).toBe('');
     expect(aggregatorWindowStartMs('vegetable_prices', now)).toBe(now);
-    expect(nextVegetableResetMs(now)).toBe(Date.parse('2026-12-08T20:00:00+08:00'));
-    expect(nextVegetableResetMs(Date.parse('2026-12-08T20:00:00+08:00'))).toBe(Date.parse('2026-12-09T12:00:00+08:00'));
   });
   it('exports text with 30s TTL and reads offers privately without cache or ETag', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('fixture export text')).mockImplementation(async () => fresh({ data: { offers: [{ id: 1, owner_token: 'never', ownerToken: 'never' }] } }));

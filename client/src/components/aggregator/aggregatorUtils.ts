@@ -2,19 +2,18 @@ import { fillShopCatalogTags } from '@/catalog/shopCatalog';
 import {
   CROP_PRICE_RANGES,
   aggregatorWindowKey,
-  aggregatorWindowStartMs,
   filterAggregatorWindowItems,
   isValidCropPrice,
   isValidGameUid,
   isValidStarCode,
   mergeVegetablePlayers,
-  nextVegetableResetMs,
   normalizeStarCode,
   pickItemStarCode,
   vegetablePrices,
   splitShopItemNames,
   type CropPrice,
 } from '@/services/aggregatorService';
+import { nextCropPrices, nextGameDay } from '@/catalog/gameClock';
 import { uiLanguage } from '@/i18n';
 import type { AggregatorSource } from '@/types/config';
 import type {
@@ -182,15 +181,10 @@ export function feedFailureDetail(error: string, translate: (key: string) => str
   return translate(getAggregatorErrorKey(error));
 }
 
-/** Next UTC+8 06:00 reset absolute Unix ms. */
-export function nextShopResetMs(now = Date.now()): number {
-  return aggregatorWindowStartMs('shop_items', now) + 86_400_000;
-}
-
 /** Next reset Unix ms for channels that have a hard reset boundary. */
 export function nextChannelResetMs(channel: AggregatorChannel, now = Date.now()): number | null {
-  if (channel === 'shop') return nextShopResetMs(now);
-  if (channel === 'vegetable_price') return nextVegetableResetMs(now);
+  if (channel === 'shop') return nextGameDay(now);
+  if (channel === 'vegetable_price') return nextCropPrices(now);
   return null;
 }
 

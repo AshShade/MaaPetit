@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { aggregatorWindowStartMs } from '@/services/aggregatorService';
+import { nextGameDay } from '@/catalog/gameClock';
 import { useStarVisitAvailability } from '@/hooks/useStarVisitAvailability';
 import { useStarVisitStore } from '@/services/starVisitService';
 import { shopDay } from '@/services/shopOffersService';
@@ -20,8 +20,6 @@ import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { RecordLine } from '@/components/items/RecordLine';
 import { notifyToast } from '@/utils/notifyToast';
 import { nameList } from '@/utils/uiText';
-
-const DAY_MS = 86_400_000;
 
 export function WishShops() {
   const { t, i18n } = useTranslation();
@@ -90,7 +88,7 @@ function useNextDay(day: string): void {
   const [, wake] = useState(0);
   useEffect(() => {
     if (!day) return undefined;
-    const timer = window.setTimeout(() => wake((count) => count + 1), aggregatorWindowStartMs('shop_items') + DAY_MS - Date.now() + 1000);
+    const timer = window.setTimeout(() => wake((count) => count + 1), nextGameDay() - Date.now() + 1000);
     return () => window.clearTimeout(timer);
   }, [day]);
 }

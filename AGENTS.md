@@ -68,6 +68,7 @@ grep -n "^| 一个页面 |" docs/zh-cn/develop/layered-framework.md
 | 一次任务算做完、失败还是停止，日志里怎么说 | `src/maapetit/agent/layers/l4/task_report.py` 的 `run_task` |
 | 「库存可做」算错了 | `client/src/records/recipeStatus/`，页面只显示它的答案 |
 | 今天给哪位友邻送什么 | `client/src/records/giftPlan/` |
+| 今天什么时候日切，菜价几点换 | `client/src/catalog/gameClock.ts` |
 
 ## 3. 新文件放哪
 

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/stores/appStore';
-import { GAME_SERVERS, marketSource, parseGameServer } from '@/types/config';
-import { SERVER_UTC_HOURS } from '@/stores/accountStateStore';
+import { GAME_SERVERS, parseGameServer, SERVER_UTC_HOURS } from '@/catalog/gameClock';
+import { marketSource } from '@/types/config';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 

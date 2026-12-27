@@ -119,6 +119,9 @@ const OWNERS: {
     word: /(?:\bgifts(?:\.(?:love|like|dislike)\b|(?:\?\.)?\[)|\bObject\.(?:values|entries)\((?:\w+\.)?gifts\))[^;\n]*\.(?:some|find|findIndex|includes|filter)\(/ },
   { decides: 'whether a number is certain (`certainCount`)', word: /\b(?:known\s*[!=]==\s*(?:\w+\.)?possible|possible\s*[!=]==\s*(?:\w+\.)?known)\b/, files: ['records/inventory/inventory.ts'] },
   { certain: true, decides: 'how a task starts, stops and ends', word: /\/workbenchTask'/, files: ['runs/workbenchRun.ts'] },
+  // Whoever adds the hours of a server himself, or asks whether it is six yet: on the computer it is another day for some hours of every night
+  { decides: 'what the clock of a game server shows, and when a day of the game begins', files: ['catalog/gameClock.ts'],
+    word: /\bSERVER_UTC_HOURS\[[^\]]*\]\s*[-+*]|[hH]ours?(?:\(\))?\s*[<>]=?\s*6\b|\bset(?:UTC)?Hours\(\s*6\b|\+\s*8\s*\*\s*(?:3_?600|60\s*\*\s*60)/ },
   // Whoever has both and none of the runs that read the report by themselves: the next one would copy it, with what was left out
   { decides: 'how a page follows the report of a task, and comes back to it after a reload', files: ['runs/index.ts'],
     word: /^(?=[\s\S]*\bcreateWorkbenchRun\b)(?=[\s\S]*\breportReader\b)/, asks: /\bcreate(?:Report|Checklist)Run\b/ },
@@ -575,6 +578,10 @@ describe('client layers', () => {
       .toContain('records/cooking/pantryStore.ts: both ask the host for the backpack record');
     // Only a word: it may be another account, and then the line is right
     expect(refusing('records/mine/mine.ts', 'export const mine = ({ accounts, accountKey }) => accounts.find((account) => account.is_active)?.key === accountKey;')).toEqual([]);
+    // What was given today is asked at 05:00 as well, when the date is another one already
+    expect(adding('features/neighbors/today.ts', 'export const today = (now: Date) => (now.getHours() < 6 ? dayBefore(now) : now).toDateString();')[0]).toContain('is decided in catalog/gameClock.ts');
+    expect(adding('records/purchases/today.ts', 'export const today = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);')).toHaveLength(1);
+    expect(adding('features/neighbors/today.ts', "import { petitServerDayKey } from '@/catalog/gameClock';\nexport const today = (server) => petitServerDayKey(Date.now(), server);\nexport const seen = (at) => `${at.getHours()}:00`;")).toEqual([]);
     // As others write them, and nothing is decided there
     for (const [file, honest] of [
       ['features/redeem/codes.ts', "interface View { accounts: { uid: string; is_active: boolean }[] }"],

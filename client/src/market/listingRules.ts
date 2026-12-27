@@ -1,20 +1,17 @@
 import type { AggregatorEndpoint } from './contract';
-
-import { SERVER_UTC_HOURS, serverForSource, type AggregatorSource } from '@/types/config';
-
-const offsetMs = (source?: AggregatorSource) => SERVER_UTC_HOURS[serverForSource(source)] * 3_600_000;
+import { cropPricesSince, gameDayStart, toServerDate } from '@/catalog/gameClock';
+import { serverForSource, type AggregatorSource } from '@/types/config';
 
 export function aggregatorWindowKey(endpoint: AggregatorEndpoint, now = Date.now(), source?: AggregatorSource): string {
   const start = aggregatorWindowStartMs(endpoint, now, source);
   if (!start) return '';
-  const local = new Date(start + offsetMs(source)).toISOString();
+  const local = toServerDate(start, serverForSource(source)).toISOString();
   return endpoint === 'shop_items' ? local.slice(0, 10) : `${local.slice(0, 10)}#${local.slice(11, 13)}`;
 }
 export function aggregatorWindowStartMs(endpoint: AggregatorEndpoint, now = Date.now(), source?: AggregatorSource): number {
-  const offset = offsetMs(source);
-  const local = now + offset, day = Math.floor(local / 86_400_000) * 86_400_000, hour = new Date(local).getUTCHours();
-  if (endpoint === 'shop_items') return day + 6 * 3_600_000 - (hour < 6 ? 86_400_000 : 0) - offset;
-  if (['vegetable_prices', 'vegetable_preset', 'vegetable_export'].includes(endpoint)) return day + (hour >= 20 ? 20 : hour >= 12 ? 12 : -4) * 3_600_000 - offset;
+  const server = serverForSource(source);
+  if (endpoint === 'shop_items') return gameDayStart(now, server);
+  if (['vegetable_prices', 'vegetable_preset', 'vegetable_export'].includes(endpoint)) return cropPricesSince(now, server);
   return 0;
 }
 

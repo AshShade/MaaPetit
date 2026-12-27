@@ -241,6 +241,7 @@
 | 存过的东西，以后每一版都读得出来 | `tests/fixtures/saved/`：各版本真正写出来的文件，发版时由 `scripts/saved_files.py` 添上这一版的，只增不改。旧写法在读的时候换成新的：主机端记录的 `from_earlier`，客户端图鉴的 `renamed` | `tests/test_saved_files.py`、主机端 `maapetit-account/tests/saved_files.rs`、客户端 `savedFiles.test.ts` 每次都把它们读一遍，少一样会报 |
 | 一样东西在记录里按什么认 | 按游戏里的编号。没有编号的，按我们起的短名：友邻、星屿、花（`daisy:white`，编号在 `resource/data/flower_ids.json`）；标签写 `#绿色`。名字会改，也会重。菜在已经发布的料理记录、方案和收集标记里按名字，不改；游戏给菜改了名，就在 `resource/data/cuisine_renamed.json` 加一行「以前的名字 → 现在的」，三边读的时候都换成现在的，谁也不认识的名字原样留着 | 友邻记录：类型检查（`GiftKey`），主机端也不收名字。我们起的短名改了，或者菜改了名没加那一行：客户端 `savedFiles.test.ts`。新的记录，评审人问 |
 | 留在这台设备上的东西：旧的、坏的怎么读，没存下怎么办，别的窗口和任务改了怎么跟上，两个页面一起改怎么都留着 | 客户端 `records/device/deviceRecord.ts`。花朵和农作物页面自己的东西还由以前的 `hooks/useSaveWorkbenchProgress.ts` 存，新的不用它 | 客户端 `layers.test.ts` 的 `OWNERS`；`twoPages.test.ts`：两个页面各改一处，有一处没留下会报 |
+| 游戏里今天是哪一天，从什么时候开始，下一天什么时候开始，各区服的钟现在几点，菜价什么时候换 | 客户端 `catalog/gameClock.ts`。一天从区服时间 06:00 开始，所以每天夜里有几个小时，电脑上的日期和游戏里的不是同一天。按天记的东西用 `petitServerDayKey` 作键。智能体自己的在 `daily/clock.py`，主机端的在 `crates/maapetit-game-time` | 客户端 `layers.test.ts` 的 `OWNERS`，和 `gameClock.test.ts`。只改了一种语言，评审人看 |
 
 ### 任务，和三边互相说的话
 

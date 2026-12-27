@@ -8,7 +8,7 @@ import { Check, RefreshCw } from 'lucide-react';
 import { useHandbookMarks, useMarks } from '@/records/marks/store';
 import { markGiven, undoGiven } from '@/flows/giftGiven';
 import { usePurchasesLeft } from '@/records/purchases/store';
-import { petitServerDayKey } from '@/stores/accountStateStore';
+import { petitServerDayKey } from '@/catalog/gameClock';
 import { useAppStore } from '@/stores/appStore';
 import { useCookingRecordStore } from '@/records/cooking/store';
 import { loadBackpack, useBackpack } from '@/records/inventory/store';

@@ -116,11 +116,6 @@ export function normalizeAggregatorRequest(r: AggregatorFetchRequest) {
   return { endpoint: e, path, query: sorted, key: `${sourcePrefix}${e}:${JSON.stringify(sorted)}`, page, limit, habitat, ttl, search: text(r.search, 64).toLocaleLowerCase() };
 }
 
-/** Absolute Unix ms of the next 12:00/20:00 reset, not a duration. */
-export function nextVegetableResetMs(now = Date.now()): number {
-  const start = aggregatorWindowStartMs('vegetable_prices', now);
-  return start + (aggregatorWindowKey('vegetable_prices', now).endsWith('#12') ? 8 : 16) * 3_600_000;
-}
 /** UI owner may use this when scheduling a detected window rollover. No timer starts here. */
 export const aggregatorWindowJitter = () => 3000 + Math.floor(Math.random() * 9001);
 

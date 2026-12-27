@@ -1,5 +1,5 @@
 import data from '@/data/handbook/starsea.json';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from './itemNames';
 import { matchesHandbookQuery, type HandbookNames } from './gameNames';
 import { creatureById } from './handbookCreatures';
 

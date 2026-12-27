@@ -10,7 +10,7 @@ import {
   persistShoppingDispatch,
   retryShoppingSettlement,
 } from '@/aggregator/aggregatorItemSubscriptions';
-import { expandLocalizedMarketSearch, marketItemName, resolvePrimaryChineseSearch } from '@/components/aggregator/aggregatorLocale';
+import { expandLocalizedMarketSearch, marketItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
 import { isGametaSource } from '@/components/aggregator/aggregatorUtils';
 
 const shopping: MarketPolicy<ReturnType<typeof loadAggregatorItemSubscriptions>> = {

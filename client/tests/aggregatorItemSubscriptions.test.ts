@@ -17,7 +17,7 @@ import {
   saveAggregatorItemSubscriptions,
   toDateTimeLocalValue,
 } from '@/aggregator/aggregatorItemSubscriptions';
-import { marketItemName, resolvePrimaryChineseSearch } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
 
 const subscriptionsKey = 'maapetit.aggregator.itemSubscriptions';
 let values: Map<string, string>;

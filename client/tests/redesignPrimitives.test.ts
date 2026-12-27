@@ -8,9 +8,9 @@ import {
   STRUCTURED_ITEM_ALIASES,
   WIKI_ICON_BASE,
   WIKI_ICON_PATH,
-} from '../src/components/aggregator/aggregatorIcons';
+} from '../src/components/items/itemIcons';
 import wikiIconPaths from '../src/data/aggregatorWikiIcons.json';
-import { ItemIcon } from '../src/components/ui/ItemIcon';
+import { ItemIcon } from '../src/components/items/ItemIcon';
 import { DialogFrame } from '../src/components/ui/DialogFrame';
 import { Segmented } from '../src/components/ui/Segmented';
 import { KeycapButton } from '../src/components/ui/KeycapButton';

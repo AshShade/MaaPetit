@@ -1,5 +1,5 @@
 import iconPaths from '@/data/aggregatorWikiIcons.json';
-import { buildAggregatorIconUrl, WIKI_ICON_BASE, WIKI_ICON_PATH, type AggregatorItemIcon } from '@/components/aggregator/aggregatorIcons';
+import { buildAggregatorIconUrl, WIKI_ICON_BASE, WIKI_ICON_PATH, type AggregatorItemIcon } from './itemIcons';
 import * as backendApi from '@/utils/backendApi';
 
 const paths: Readonly<Record<string, string>> = iconPaths;

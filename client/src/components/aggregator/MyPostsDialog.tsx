@@ -6,9 +6,9 @@ import { aggregatorMutate } from '@/services/aggregatorService';
 import type { AggregatorChannel } from '@/market/contract';
 import { AggregatorDialog, buttonClass, primaryClass } from './AggregatorDialog';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from './aggregatorIcons';
+import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
 import { AGGREGATOR_CHANNELS, formatItemTimestamp, getAggregatorErrorKey } from './aggregatorUtils';
-import { marketItemName } from './aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import { buildDelistRequest, forgetMyPost, getMyPostIconInput, loadMyPosts, MY_POST_DELIST_ACTIONS, type MyPost } from './aggregatorMyPosts';
 
 const rowButton = `${buttonClass} mp-btn-sm`;

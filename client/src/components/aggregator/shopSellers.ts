@@ -2,7 +2,7 @@ import type { AggregatorItem, ShopSellerPage } from '@/market/contract';
 import type { AggregatorSource } from '@/types/config';
 import { aggregatorFetch } from '@/services/aggregatorService';
 import { isActiveShoppingListing } from '@/aggregator/aggregatorItemSubscriptions';
-import { expandLocalizedMarketSearch, marketItemName, resolvePrimaryChineseSearch } from './aggregatorLocale';
+import { expandLocalizedMarketSearch, marketItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
 import { getItemStarCode, isGametaSource } from './aggregatorUtils';
 import { fetchAggregatedPages, LOCAL_SEARCH_MAX_PAGES, responseBelongsToWindow } from '@/market/listingPages';
 

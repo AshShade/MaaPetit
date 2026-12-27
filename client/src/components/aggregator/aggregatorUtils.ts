@@ -1,4 +1,4 @@
-import { fillShopCatalogTags } from './shopCatalogFallback';
+import { fillShopCatalogTags } from '@/catalog/shopCatalog';
 import {
   CROP_PRICE_RANGES,
   aggregatorWindowKey,
@@ -31,9 +31,9 @@ import {
   filterAggregatorShopItems,
   hasActiveShopFilters,
   type AggregatorShopFilters,
-} from './aggregatorShopFilters';
+} from '@/catalog/shopTags';
 import { isUncollected, type ShopCollection } from './shopCollection';
-import { marketItemName, matchesLocalizedText } from './aggregatorLocale';
+import { marketItemName, matchesLocalizedText } from '@/catalog/itemNames';
 
 /** Price listings store their crop names separately from other aggregator items. */
 export function getVegetableReportTarget(

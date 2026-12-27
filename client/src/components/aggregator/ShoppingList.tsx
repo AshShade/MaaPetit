@@ -1,4 +1,4 @@
-import { marketItemName } from './aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import { catalogTagLabel } from '@/i18n/catalogLabels';
 import { useRef, useState } from 'react';
 import { Bell, BellRing, BellOff, Minus, Plus, Trash2, X } from 'lucide-react';
@@ -13,7 +13,7 @@ import { FloatingScroll } from '../ui/FloatingScroll';
 import { ShoppingReminderPicker } from './ShoppingReminderPicker';
 import { Button } from '../ui/Button';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from './aggregatorIcons';
+import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
 
 export function QuantityControl({ item, onChange, allowRemoval = false }: {
   allowRemoval?: boolean;

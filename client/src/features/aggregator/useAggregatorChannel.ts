@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { selectedSort } from '@/components/ui/SortControl';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import {
   buildAggregatorPageView,
   CHANNEL_OWNER_ENDPOINT,

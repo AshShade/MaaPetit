@@ -29,17 +29,17 @@ import { AggregatorDialog, Field, inputClass, buttonClass, primaryClass } from '
 import { IdentityDialog, IdentityFields, IdentitySwitcher, PublishDialog } from './aggregator/AggregatorForms';
 import { MyPostsDialog } from './aggregator/MyPostsDialog';
 import { responseBelongsToWindow } from './aggregator/useAggregatorFeed';
-import { resolveAggregatorItemIcons } from './aggregator/aggregatorIcons';
+import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
 import { AggregatorItemVisual } from './aggregator/AggregatorItemVisual';
 import type { TabRailItem } from './ui/TabRail';
-import { marketItemName } from './aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import { AggregatorShopFilterBar } from './aggregator/AggregatorShopFilterBar';
 import {
   extractShopItemMetadata,
   formatShopClassificationBadge,
   SHOP_COLOR_SWATCHES,
-} from './aggregator/aggregatorShopFilters';
-import { StarCode, StarVisitButton } from './aggregator/StarVisitButton';
+} from '@/catalog/shopTags';
+import { StarCode, StarVisitButton } from '@/components/items/StarCode';
 import { normalizeShoppingName } from '@/aggregator/shoppingList';
 import { QuantityControl, ShoppingList } from './aggregator/ShoppingList';
 import { aggregatorLikeKey } from './aggregator/aggregatorLikes';

@@ -1,9 +1,9 @@
 import { thumbnailProps } from '@/components/ui/thumbnail';
 import { useState } from 'react';
 import { Package } from 'lucide-react';
-import type { AggregatorItemIcon } from './aggregatorIcons';
-import { tryIconFallback } from './aggregatorIcons';
-import { marketItemName } from './aggregatorLocale';
+import type { AggregatorItemIcon } from '@/components/items/itemIcons';
+import { tryIconFallback } from '@/components/items/itemIcons';
+import { marketItemName } from '@/catalog/itemNames';
 
 type ItemVisualVariant = 'card' | 'list' | 'inline' | 'compact';
 

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { vegetablePrices } from '@/services/aggregatorService';
 import type { AggregatorItem } from '@/market/contract';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from './aggregatorIcons';
-import { marketItemName } from './aggregatorLocale';
+import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { marketItemName } from '@/catalog/itemNames';
 import { marketCardGrid, type AggregatorListing, type AggregatorViewMode } from './aggregatorUtils';
 
 export function CropPriceListings({ listings, view, seller, note, season, writable, actions }: {

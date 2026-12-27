@@ -11,7 +11,7 @@ import {
   marketItemName,
   resolvePrimaryChineseSearch,
   searchLocalizedMarketCatalog,
-} from './aggregatorLocale';
+} from '@/catalog/itemNames';
 import { isGametaSource } from './aggregatorUtils';
 
 /** Single-line item name input with debounced catalog autocomplete scoped to the active source. */

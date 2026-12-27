@@ -1,4 +1,4 @@
-import { marketItemName } from './aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Ellipsis } from 'lucide-react';

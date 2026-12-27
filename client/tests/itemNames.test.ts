@@ -8,7 +8,7 @@ import {
   resolveLocalizedMarketSearch,
   resolvePrimaryChineseSearch,
   searchLocalizedMarketCatalog,
-} from '@/components/aggregator/aggregatorLocale';
+} from '@/catalog/itemNames';
 import { DEFAULT_VEGETABLE_CROPS, FEATURED_FLOWER_TYPES, getChannelSiteUrl, isGametaSource } from '@/components/aggregator/aggregatorUtils';
 
 describe('community market localisation', () => {

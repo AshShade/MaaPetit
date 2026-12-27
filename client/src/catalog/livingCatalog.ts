@@ -6,7 +6,7 @@
  * clothingCatalog.ts：分开是为了各页只加载自己的资料，以后各自的功能也加在自己那边。
  */
 import { livingLabel } from '@/i18n/catalogLabels';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from './itemNames';
 import { localizedPackName } from './gameNames';
 import { getMaterialById } from './materialPrices';
 

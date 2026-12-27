@@ -5,7 +5,7 @@ import type { AggregatorListData } from '@/market/contract';
 import i18n from '@/i18n';
 
 import { loggers } from '@/utils/logger';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import {
   buildAggregatorVegetablePriceAlertText,
   dispatchAggregatorVegetablePriceSubscriptions,

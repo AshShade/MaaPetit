@@ -1,5 +1,5 @@
 import type { AggregatorItem } from '@/market/contract';
-import { extractShopItemMetadata } from './aggregatorShopFilters';
+import { extractShopItemMetadata } from './shopTags';
 import catalog from '@/data/aggregator/shopCatalog.json';
 
 // CN listings vary in whitespace and Latin case (e.g. 翻袖 T 恤).

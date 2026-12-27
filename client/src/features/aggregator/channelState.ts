@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { SortField } from '@/components/ui/SortControl';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import { marketFor } from '@/components/aggregator/useMarketFeed';
 import type { LocalItemOrder } from '@/components/aggregator/aggregatorUtils';
 import type {

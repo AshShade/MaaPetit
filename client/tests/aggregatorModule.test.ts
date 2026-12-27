@@ -42,7 +42,7 @@ vi.mock('@/services/aggregatorService', async (importOriginal) => {
 import i18n from '@/i18n';
 import type { MarketTarget } from '@/features/aggregator/channelState';
 import AggregatorPage from '@/components/AggregatorPage';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import { fallbackChannelForSource, resolveInitialExactShopTarget } from '@/features/aggregator/channelState';
 import { buildPublishRequests, validatePublishPayload } from '@/components/aggregator/publishRequests';
 import { useAppStore } from '@/stores/appStore';

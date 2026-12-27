@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { uiLanguage } from '@/i18n';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 
 export interface ChestMark {
   /** null 是不知道，不能点 */

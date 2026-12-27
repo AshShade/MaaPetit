@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AggregatorPage from '../src/components/AggregatorPage';
-import { StarVisitButton } from '../src/components/aggregator/StarVisitButton';
+import { StarVisitButton } from '../src/components/items/StarCode';
 import { aggregatorWindowKey } from '../src/services/aggregatorService';
 import { useAppStore } from '../src/stores/appStore';
 import { useStarVisitStore } from '../src/services/starVisitService';

@@ -6,7 +6,7 @@ import type { AggregatorFetchResponse, AggregatorItem, AggregatorListData } from
 import { clothingCatalog } from '@/catalog/clothingCatalog';
 import { furnitureCatalog } from '@/catalog/furnitureCatalog';
 import { AggregatorShopFilterBar } from '../src/components/aggregator/AggregatorShopFilterBar';
-import { collectAggregatorShopFacets, EMPTY_SHOP_FILTERS } from '../src/components/aggregator/aggregatorShopFilters';
+import { collectAggregatorShopFacets, EMPTY_SHOP_FILTERS } from '../src/catalog/shopTags';
 import { buildAggregatorPageView } from '../src/components/aggregator/aggregatorUtils';
 import { isUncollected, shopCollection } from '../src/components/aggregator/shopCollection';
 

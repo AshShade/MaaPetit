@@ -11,7 +11,7 @@ import {
   type AggregatorShopFacets,
   type AggregatorShopFilters,
   type ShopFilterGroupKey,
-} from './aggregatorShopFilters';
+} from '@/catalog/shopTags';
 
 interface AggregatorShopFilterBarProps {
   filters: AggregatorShopFilters;

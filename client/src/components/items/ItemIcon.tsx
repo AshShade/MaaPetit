@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import {
   tryIconFallback,
   resolveExactItemIcon,
-} from '@/components/aggregator/aggregatorIcons';
+} from './itemIcons';
 
 export interface ItemIconProps {
   /** Canonical Wiki item name or explicit category alias (never uses fuzzy substring matching). */

@@ -10,8 +10,8 @@ import {
   toggleShopFilterValue,
   type AggregatorShopFilters,
   type ShopFilterGroupKey,
-} from '@/components/aggregator/aggregatorShopFilters';
-import { shopCatalogItems } from '@/components/aggregator/shopCatalogFallback';
+} from '@/catalog/shopTags';
+import { shopCatalogItems } from '@/catalog/shopCatalog';
 import { useShopCollection } from '@/components/aggregator/shopCollection';
 import { responseBelongsToWindow } from '@/components/aggregator/useAggregatorFeed';
 import type { AggregatorChannel, AggregatorFetchResponse, AggregatorItem, AggregatorListData } from '@/market/contract';

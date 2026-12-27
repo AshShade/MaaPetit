@@ -5,7 +5,7 @@ import type { LivingEntries } from '@/catalog/livingLookup';
 import { RecipePeekCard } from '@/components/items/RecipePeekCard';
 import { GiftItemPeek } from '@/components/items/GiftItemPeek';
 import { LivingPeekCard } from '@/components/items/LivingPeekCard';
-import { marketItemName } from '@/components/aggregator/aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
 import { giftTarget } from '@/catalog/giftTarget';
 

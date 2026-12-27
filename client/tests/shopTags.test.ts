@@ -19,7 +19,7 @@ import {
   removeShopFilterChip,
   toggleShopFilterValue,
   type AggregatorShopFilters,
-} from '../src/components/aggregator/aggregatorShopFilters';
+} from '../src/catalog/shopTags';
 import { buildAggregatorPageView } from '../src/components/aggregator/aggregatorUtils';
 import { AggregatorShopFilterBar } from '../src/components/aggregator/AggregatorShopFilterBar';
 

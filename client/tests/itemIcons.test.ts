@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import paths from '../src/data/aggregatorWikiIcons.json';
-import { buildAggregatorIconUrl, resolveAggregatorItemIcons, WIKI_ICON_BASE, WIKI_ICON_PATH } from '../src/components/aggregator/aggregatorIcons';
+import { buildAggregatorIconUrl, resolveAggregatorItemIcons, WIKI_ICON_BASE, WIKI_ICON_PATH } from '../src/components/items/itemIcons';
 import { AggregatorItemVisual, getItemVisualLayout } from '../src/components/aggregator/AggregatorItemVisual';
 
 const state = vi.hoisted(() => ({ failed: new Set<string>(), update: vi.fn() }));

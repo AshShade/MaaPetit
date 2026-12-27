@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AggregatorPage, { WantedMatchesDialog } from '../src/components/AggregatorPage';
 vi.mock('@/components/ui/Modal', () => ({ ModalPortal: ({ children }: { children: unknown }) => children, useModalFocusTrap: vi.fn() }));
-import { marketItemName } from '../src/components/aggregator/aggregatorLocale';
+import { marketItemName } from '../src/catalog/itemNames';
 import { aggregatorWindowKey } from '../src/services/aggregatorService';
 import { getItemDisplayPrice, getVegetableReportTarget } from '../src/components/aggregator/aggregatorUtils';
 import { mergeVegetablePlayers } from '../src/services/aggregatorService';

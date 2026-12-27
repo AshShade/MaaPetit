@@ -14,7 +14,7 @@ import { useWishlistStore } from '@/records/wishlist/store';
 import { marketSource } from '@/types/config';
 import { livingItemName } from '@/catalog/livingCatalog';
 import type { ShopStop } from '@/records/wishlist';
-import { StarCode } from '@/components/aggregator/StarVisitButton';
+import { StarCode } from '@/components/items/StarCode';
 import { NumberInput } from '@/components/FormControls';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { RecordLine } from '@/components/items/RecordLine';

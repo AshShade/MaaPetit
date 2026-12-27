@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BellOff, BellRing } from 'lucide-react';
 import { toast } from 'sonner';
 import { DEFAULT_VEGETABLE_CROPS } from './aggregatorUtils';
-import { marketItemName } from './aggregatorLocale';
+import { marketItemName } from '@/catalog/itemNames';
 import {
   addAggregatorVegetablePriceSubscription,
   removeAggregatorVegetablePriceSubscription,
@@ -14,7 +14,7 @@ import {
 } from '@/aggregator/aggregatorVegetablePriceSubscriptions';
 import { SwitchTrack } from '../ui/SwitchTrack';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from './aggregatorIcons';
+import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
 
 export function AggregatorVegetablePriceSubscriptionsPanel({
   subscriptions,

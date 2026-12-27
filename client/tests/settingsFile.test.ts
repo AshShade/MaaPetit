@@ -16,7 +16,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushConfig, useAppStore } from '@/stores/appStore';
-import type { MxuConfig, WindowPinSettings } from '@/types/config';
+import { loadWebUIAppearance, loadWebUILayout } from '@/stores/appearanceStorage';
+import { changedSetting, SAVED_AS_IS, SAVED_OTHERWISE, settingsOfThisBrowser } from '@/stores/settings';
+import type { AppSettings, MxuConfig, WindowPinSettings } from '@/types/config';
 
 const client = vi.hoisted(() => ({ desktop: false, saveConfig: vi.fn() }));
 vi.mock('@/utils/paths', async (original) => ({ ...(await original<object>()), isTauri: () => client.desktop }));
@@ -186,23 +188,101 @@ describe('the settings that are saved now', () => {
     expect(client.saveConfig).not.toHaveBeenCalled();
   });
 
-  it('are saved again as soon as one changes', async () => {
+  it('are saved again as soon as one changes, or a part of one', async () => {
     const [none, all] = [read({ file: {} }).has, read({ file: CHANGED }).has];
+    const isObject = (value: unknown): value is Settings => typeof value === 'object' && value !== null && !Array.isArray(value);
+    const changes = namesInTheStore().flatMap((name): Settings[] => {
+      const [before, after] = [none[name], all[name]];
+      if (!isObject(before) || !isObject(after)) return [{ [name]: same(after, before) ? !before : after }];
+      return Object.keys(after).filter((part) => !same(after[part], before[part])).map((part) => ({ [name]: { ...before, [part]: after[part] } }));
+    });
     const unsaved = [];
-    for (const name of namesInTheStore()) {
+    for (const change of changes) {
       read({ file: {} });
       await vi.advanceTimersByTimeAsync(1000);
       client.saveConfig.mockClear();
-      useAppStore.setState({ [name]: same(all[name], none[name]) ? !none[name] : all[name] });
+      useAppStore.setState(change);
       await vi.advanceTimersByTimeAsync(1000);
-      if (!client.saveConfig.mock.calls.length) unsaved.push(name);
+      if (!client.saveConfig.mock.calls.length) unsaved.push(change);
     }
-    // Nothing in the program changes this one. It is there for whoever edits the file
-    expect(unsaved).toEqual(['preActionConnectDelaySec']);
+    expect(unsaved).toEqual([]);
   });
 });
 
-describe.each(readdirSync(SAVED).filter((release) => readdirSync(`${SAVED}/${release}`).includes('settings.json')))('what %s wrote of the settings', (release) => {
+/** The host names the settings that it gives a browser and takes back from it (`web.rs`). One that is not named is lost there without a word, so here is why it is not */
+const NOT_IN_A_BROWSER: Record<string, (keyof AppSettings)[]> = {
+  'every browser has its own': ['windowSize', 'windowPosition', 'sidePanelExpanded', 'connectionPanelExpanded', 'rightPanelWidth', 'rightPanelCollapsed', 'addTaskPanelHeight', 'winterSnowEnabled'],
+  'a browser has no window to pin or to put into the tray, and shows nothing over the game': ['windowPinOpacity', 'windowPinClickThrough', 'minimizeToTray', 'fishingOverlay', 'debugOverlay', 'minimap'],
+  'only the desktop runs the resident assist, and tidies up': ['explorationEnabled', 'lastLogCleanupAt', 'lastCacheCleanupAt'],
+  'a browser does not decide who else comes in this way, nor what the host does for developers': ['webServerEnabled', 'webServerPort', 'allowLanHttp', 'devMode'],
+  'there may be a password in it, so it has an address of its own and is never shown': ['proxy'],
+  'the host makes `gameServer` of it': ['aggregatorSource'],
+  // There the page has a switch for each of them as well. The host does not hear of it, and what was chosen is gone when the page is loaded again
+  'to be settled: a browser may change it, or it does not show the switch': ['interfaceMotionEnabled', 'multiAccountStats', 'helpImproveSoftware', 'helpImproveUsageTelemetry', 'helpImproveCoastalSamples'],
+};
+
+describe('the settings in a browser', () => {
+  const host = readFileSync(new URL('../src-tauri/crates/maapetit-config/src/web.rs', import.meta.url), 'utf8');
+  const listed = (name: string) => [...(new RegExp(`^const ${name}: [^=]*= &\\[([^\\]]*)\\];`, 'm').exec(host)?.[1] ?? '').matchAll(/"(\w+)"/g)].map(([, key]) => key);
+  /** Those that it does more with than hand them on, such as leaving out what is secret */
+  const byItself = [...host.matchAll(/\bview\["settings"\]\["(\w+)"\]\s*=/g)].map(([, key]) => key);
+  const all = new Map<string, object>([...Object.entries(SAVED_AS_IS), ...Object.values(SAVED_OTHERWISE).flatMap((setting) => setting.keys.map((key): [string, object] => [key, setting]))]);
+
+  it('come from the host, or it says here why one does not', () => {
+    const given = [...listed('SETTINGS'), ...listed('DISPLAY'), ...byItself];
+    const not: string[] = Object.values(NOT_IN_A_BROWSER).flat();
+    expect([...all.keys()].filter((key) => !given.includes(key) && !not.includes(key)), 'put it into SETTINGS in web.rs of maapetit-config, or say in NOT_IN_A_BROWSER why not').toEqual([]);
+    expect(not.filter((key) => given.includes(key)), 'the host gives it now: take it out of NOT_IN_A_BROWSER').toEqual([]);
+    expect(given.filter((key) => !all.has(key)), 'web.rs names it, and there is no such setting').toEqual([]);
+  });
+
+  it('go back to the host, but for what every browser has of its own', () => {
+    expect(listed('DISPLAY').filter((key) => !('own' in (all.get(key) ?? {}))), 'what is changed there is lost: DISPLAY is only shown, SETTINGS is taken back as well').toEqual([]);
+  });
+});
+
+describe('a setting that somebody changes', () => {
+  const { changeSetting } = useAppStore.getState();
+
+  it('goes through its check, as one that is read does', () => {
+    read({ file: {} });
+    changeSetting('tcpCompatMode', true);
+    expect(useAppStore.getState().tcpCompatMode).toBe(true);
+    expect(changedSetting('hdrBrightness', 300, false)).toEqual({ hdrBrightness: 150 });
+  });
+
+  it('is changed by the setter that does the rest as well, where there is one', () => {
+    // Saved, and the host hears nothing of it: the window goes on closing as before, and faults are reported for whoever has just switched that off
+    const leavesOut = () => {
+      // @ts-expect-error it is `setMinimizeToTray` that tells the host
+      changeSetting('minimizeToTray', true);
+      // @ts-expect-error `setHelpImproveSoftware`
+      changeSetting('helpImproveSoftware', false);
+      // @ts-expect-error the assist does not start by this. Its setter has another word behind the name
+      changeSetting('explorationEnabled', true);
+      // @ts-expect-error and this one's is called otherwise: `setBackgroundEffects`
+      changeSetting('backgroundOpacity', 80);
+    };
+    expect(leavesOut).toBeTypeOf('function');
+  });
+
+  it('stays in the browser when each browser has its own, and the host keeps what it had', () => {
+    const file = { backgroundOpacity: 10, showOptionPreview: true, confirmBeforeDelete: false };
+    read({ file, browser: {} });
+    useAppStore.setState(changedSetting('backgroundOpacity', 80, true));
+    changeSetting('showOptionPreview', false);
+    changeSetting('confirmBeforeDelete', true);
+    expect(flushConfig()!.settings).toMatchObject({ ...file, confirmBeforeDelete: true });
+    const [appearance, layout] = [loadWebUIAppearance(), loadWebUILayout()];
+    expect([appearance, layout]).toMatchObject([{ backgroundOpacity: 80 }, { showOptionPreview: false }]);
+    // It is there again as soon as the page is opened, before the host has said anything
+    expect(settingsOfThisBrowser({ appearance, layout })).toMatchObject({ backgroundOpacity: 80, showOptionPreview: false });
+    expect(settingsOfThisBrowser({ appearance: null, layout })).not.toHaveProperty('backgroundOpacity');
+  });
+});
+
+const releases = (readdirSync(SAVED) as string[]).filter((release) => readdirSync(`${SAVED}/${release}`).includes('settings.json'));
+describe.each(releases)('what %s wrote of the settings', (release) => {
   const file = JSON.parse(readFileSync(`${SAVED}/${release}/settings.json`, 'utf8')) as Settings;
   it.each(Object.keys(file))('%s is known', (key) => {
     const { writes } = read({ file });

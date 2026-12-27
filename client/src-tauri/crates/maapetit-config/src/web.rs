@@ -23,6 +23,7 @@ fn select(source: &Value, fields: &[&str]) -> Value {
             .collect(),
     )
 }
+/// Every browser has its own of these, and begins with the host's: they are shown, and not taken back.
 const DISPLAY: &[&str] = &[
     "language",
     "theme",
@@ -31,6 +32,7 @@ const DISPLAY: &[&str] = &[
     "backgroundBlur",
     "showOptionPreview",
 ];
+/// A browser sees these and may change them. Why another one is not here: `client/tests/settingsFile.test.ts`.
 const SETTINGS: &[&str] = &[
     "setupVersion",
     "onboardingCompleted",

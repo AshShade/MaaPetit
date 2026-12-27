@@ -12,7 +12,7 @@ import { StarseaMap } from '../src/features/starsea/StarseaMap';
 import { starMaps } from '../src/catalog/handbookStarsea';
 import { applyTheme } from '../src/themes';
 import { InstallConfirmModal } from '../src/components/InstallConfirmModal';
-import { PhotoAlbumHeader } from '@/components/photoAlbum/PhotoAlbumHeader';
+import { PhotoAlbumHeader } from '@/features/photo-album/PhotoAlbumHeader';
 import { useAppStore } from '../src/stores/appStore';
 import { setLanguage } from '@/i18n';
 

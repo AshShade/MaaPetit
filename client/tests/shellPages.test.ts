@@ -61,10 +61,10 @@ vi.mock('@/features/furniture-clothing/ClothingWorkbenchModal', () => ({ Clothin
 vi.mock('@/features/starsea/StarseaWorkbenchModal', () => ({ StarseaWorkbenchModal: standIn('starsea') }));
 vi.mock('@/features/aggregator/AggregatorPage', () => ({ AggregatorRoute: standIn('aggregator') }));
 vi.mock('@/features/assist/ResidentAssistModal', () => ({ ResidentAssistModal: standIn('assist') }));
-vi.mock('@/components/MiniGamesPage', () => ({ MiniGamesPage: standIn('minigames') }));
-vi.mock('@/components/PhotoAlbumPage', () => ({ PhotoAlbumPage: standIn('album', false) }));
-vi.mock('@/components/TileArtPage', () => ({ default: standIn('tileArt') }));
-vi.mock('@/components/TaskStatsPage', () => ({ TaskStatsPage: standIn('statistics') }));
+vi.mock('@/features/mini-games/MiniGamesPage', () => ({ MiniGamesPage: standIn('minigames') }));
+vi.mock('@/features/photo-album/PhotoAlbumPage', () => ({ PhotoAlbumPage: standIn('album', false) }));
+vi.mock('@/features/tile-art/TileArtPage', () => ({ default: standIn('tileArt') }));
+vi.mock('@/features/statistics/TaskStatsPage', () => ({ TaskStatsPage: standIn('statistics') }));
 vi.mock('@/features/settings/SettingsPage', () => ({ SettingsPage: standIn('settings') }));
 
 // What stands around the pages

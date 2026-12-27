@@ -12,7 +12,7 @@ import {
   loadBuguCatalog,
   parseBuguCatalog,
   parseBuguSheet,
-} from '@/utils/music/buguLibrary';
+} from '@/features/mini-games/music/core/buguLibrary';
 
 const rawSong = {
   id: '  twinkle  ',
@@ -233,8 +233,8 @@ describe('Bugu catalog loading', () => {
 
 describe('Bugu sheet C4 anchor lock (no-A-key regression)', () => {
   it('preserves exact S/D/F/J keys without transposition when anchored at C4 (60)', async () => {
-    const { buildTilePlan } = await import('@/utils/music/tileMapping');
-    const { buildInstrumentPlayback } = await import('@/utils/music/instrumentPlayback');
+    const { buildTilePlan } = await import('@/features/mini-games/music/core/tileMapping');
+    const { buildInstrumentPlayback } = await import('@/features/mini-games/music/core/instrumentPlayback');
     const sheet = parseBuguSheet('S D F J', 120);
     // Locking anchorMidi = 60 (C4) keeps S/D/F/J un-transposed even when A (Do) never appears.
     const plan = buildTilePlan(sheet.notes, { anchorMidi: 60 });

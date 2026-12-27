@@ -162,7 +162,8 @@ const pageOf = (file: string) => file.split('/')[1];
 const wordsOf = (file: string) =>
   (path.posix.basename(file).replace(/\.tsx?$/, '').match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? []).map((word) => word.toLowerCase());
 
-const importNames = (source: string) => [...source.matchAll(/\b(?:from|import\s*\(?)\s*['"]([^'"]+)['"]/g)].map(([, name]) => name);
+/** A worker is named by the address of its file */
+const importNames = (source: string) => [...source.matchAll(/\b(?:(?:from|import\s*\(?)\s*['"]([^'"]+)['"]|new URL\(\s*['"](\.[^'"]+)\.ts['"],\s*import\.meta\.url\))/g)].map(([, name, worker]) => name ?? worker);
 
 /** The modules under `src` that a file imports, without their extension */
 function importsOf(file: string, source: string): string[] {

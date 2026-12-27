@@ -1,1 +1,1 @@
-export { StoryAuctionPanel } from './StoryAuctionPanel';
+export { StoryAuctionPanel } from '@/features/mini-games/storyAuction/StoryAuctionPanel';

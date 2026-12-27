@@ -121,21 +121,21 @@ const MENU = {
     icon: GAME_ICONS.minigames,
     group: 'communityAndTools',
     worksIn: 'everywhere',
-    component: lazy(() => import('@/components/MiniGamesPage').then((m) => ({ default: m.MiniGamesPage }))),
+    component: lazy(() => import('@/features/mini-games/MiniGamesPage').then((m) => ({ default: m.MiniGamesPage }))),
   },
   album: {
     title: 'redesign.nav.album',
     icon: GAME_ICONS.album,
     group: 'communityAndTools',
     worksIn: 'desktop',
-    component: lazy(() => import('@/components/PhotoAlbumPage').then((m) => ({ default: m.PhotoAlbumPage }))),
+    component: lazy(() => import('@/features/photo-album/PhotoAlbumPage').then((m) => ({ default: m.PhotoAlbumPage }))),
   },
   tileArt: {
     title: 'tileArt.title',
     icon: GAME_ICONS.tileArt,
     group: 'communityAndTools',
     worksIn: 'everywhere',
-    component: lazy(() => import('@/components/TileArtPage')),
+    component: lazy(() => import('@/features/tile-art/TileArtPage')),
   },
   statistics: {
     title: 'redesign.nav.statistics',
@@ -143,7 +143,7 @@ const MENU = {
     group: 'communityAndTools',
     worksIn: 'everywhere',
     startsAnew: true,
-    component: lazy(() => import('@/components/TaskStatsPage').then((m) => ({ default: m.TaskStatsPage }))),
+    component: lazy(() => import('@/features/statistics/TaskStatsPage').then((m) => ({ default: m.TaskStatsPage }))),
   },
 } satisfies Record<string, MenuPage>;
 

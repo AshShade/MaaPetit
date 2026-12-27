@@ -55,9 +55,9 @@ describe('unified page header contract', () => {
     expect(read('../src/components/ui/StatusBadge.tsx')).toContain('export function ProgressSummary');
     const rootPages = [
       '../src/features/tasks/TasksPage.tsx',
-      '../src/components/TaskStatsPage.tsx',
+      '../src/features/statistics/TaskStatsPage.tsx',
       '../src/features/aggregator/AggregatorPage.tsx',
-      '../src/components/photoAlbum/PhotoAlbumHeader.tsx',
+      '../src/features/photo-album/PhotoAlbumHeader.tsx',
       '../src/features/assist/ResidentAssistModal.tsx',
       '../src/components/items/AlbumControls.tsx',
     ];
@@ -70,7 +70,7 @@ describe('unified page header contract', () => {
     const rootPages = [
       '../src/features/tasks/TasksPage.tsx',
       '../src/features/settings/SettingsPage.tsx',
-      '../src/components/TaskStatsPage.tsx',
+      '../src/features/statistics/TaskStatsPage.tsx',
       '../src/features/aggregator/AggregatorPage.tsx',
       '../src/features/crops/CropWorkbenchModal.tsx',
       '../src/features/flowers/FlowerWorkbenchModal.tsx',
@@ -79,7 +79,7 @@ describe('unified page header contract', () => {
       '../src/features/creatures/CreatureWorkbenchModal.tsx',
       '../src/features/starsea/StarseaWorkbenchModal.tsx',
       '../src/features/assist/ResidentAssistModal.tsx',
-      '../src/components/photoAlbum/PhotoAlbumHeader.tsx',
+      '../src/features/photo-album/PhotoAlbumHeader.tsx',
     ];
     for (const path of rootPages) {
       const source = read(path);
@@ -110,7 +110,7 @@ describe('unified page header contract', () => {
     expect(pageHeaderSource).toContain('overflowMode="menu"');
     for (const path of [
       '../src/features/settings/SettingsPage.tsx',
-      '../src/components/TaskStatsPage.tsx',
+      '../src/features/statistics/TaskStatsPage.tsx',
       '../src/features/aggregator/AggregatorPage.tsx',
       '../src/features/crops/CropWorkbenchModal.tsx',
       '../src/features/flowers/FlowerWorkbenchModal.tsx',
@@ -120,7 +120,7 @@ describe('unified page header contract', () => {
     ]) {
       expect(read(path), path).toContain('<PageHeaderTabs');
     }
-    const stats = read('../src/components/TaskStatsPage.tsx');
+    const stats = read('../src/features/statistics/TaskStatsPage.tsx');
     expect(stats).toContain('testId="stats-report-tab-rail"');
     expect(stats).toContain("overflowLabel={t('stats.page.reportKinds.label')}");
     expect(stats).toContain('flex min-w-0 flex-nowrap items-center gap-2');

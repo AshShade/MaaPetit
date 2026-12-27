@@ -18,10 +18,10 @@ import {
   formatDialogueHotkey,
   toggleBazaarDance,
   toggleBazaarRhythmAudio,
-} from '@/components/starlightBazaar';
+} from '@/features/mini-games/starlightBazaar';
 import { StoryAuctionPanel } from '@/modules/storyAuction';
-import { MusicResultSection } from '@/components/music/MusicResultSection';
-import type { TilePlan } from '@/utils/music/types';
+import { MusicResultSection } from '@/features/mini-games/music/MusicResultSection';
+import type { TilePlan } from '@/features/mini-games/music/core/types';
 
 vi.mock('@tauri-apps/plugin-global-shortcut', () => ({
   register: vi.fn(),

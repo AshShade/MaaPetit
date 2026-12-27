@@ -25,12 +25,12 @@ import { report } from './report';
  * Every task goes through `runs`, so it knows nobody's record. What a task has read is put into one by its flow, or by the host
  * (`maapetit-account/src/scan_reports.rs`). In the end `runs` says for whom it was, and the open pages read their records again by themselves.
  *
- * Where a new file goes is asked in `docs/zh-cn/develop/layered-framework.md`. Of a wrong answer this test sees three things. Two
+ * Where a new file goes is asked in `docs/zh-cn/develop/layered-framework.md`. Of a wrong answer this test sees four things. Three
  * are in a folder that sorts by kind: a file whose name says that it is about these pages and that has to do with their files,
- * and one that uses the layers and is used by them alone. A helper that knows nothing of the game is right there, whoever uses
- * it, and so is a service that asks the network. The third is an answer in `catalog` that takes what a player has, has done or
- * wants. What a page works out for itself from a record, and whether something in `records` is the same for everybody, a reviewer
- * has to see.
+ * one that uses the layers and is used by them alone, and a component right in `components/` that only pages show. A helper that knows
+ * nothing of the game is right there, whoever uses it, and so is a service that asks the network. The fourth is an answer in `catalog`
+ * that takes what a player has, has done or wants. What a page works out for itself from a record, and whether something in `records`
+ * is the same for everybody, a reviewer has to see.
  *
  * The other folders of the client go one way with them (`ONE_WAY`): what works from what it is handed (`utils`, `types`, `notifications` and
  * the like), and beside it `catalog`, `records` and `tasks` <- `stores` (the settings and the state of the program) <- `services` <- what shows something.
@@ -139,6 +139,12 @@ const OPEN_PAGES = [PAGES, 'App.tsx'];
 /** What a flow, what shows a thing and a page leave to `records` and `services`: to keep something on this device, be it by a record of their own, and to ask the host */
 const KEEPS_OR_ASKS = /\b(?:localStorage|sessionStorage|indexedDB|createDeviceRecord|createWorkingCopy(?:InTurn)?|saved?Text)\b|\b(?:fetch|invoke|api(?:Get|Put|Post|Delete))[<(]|\/hostClient'/;
 
+/**
+ * The pages that stood elsewhere for long, and came into `features/` as they were. What they keep and ask the host for by themselves is only reported: whoever changes
+ * it next puts it where it belongs. A new page is not in this list, and is held to the rule from its first day.
+ */
+const CAME_LATER = /^features\/(?:tasks)\//;
+
 /** In no page yet, and why */
 const HELD_BACK = { 'features/cooking/DishShopPanel.tsx': 'the maintainers have not opened the dish shop to players yet (#1542)' };
 
@@ -206,7 +212,8 @@ function misplaced(sources: Sources): string[] {
     const [first, second] = wordsOf(file);
     const named = WORDS.has(first === 'use' ? second : first);
     return OLD_FOLDER.test(file) || (named && (usesLayers(file) || !!users.get(file)?.some(inLayers)))
-      || (usesLayers(file) && !!users.get(file)?.every(inLayers));
+      || (usesLayers(file) && !!users.get(file)?.every(inLayers))
+      || (file.startsWith('components/') && !!users.get(file)?.every((user) => user.startsWith('features/')));
   };
   return [...sources.keys()].filter((file) => OTHER_FOLDER.test(file) && ours(file) && !asksNetwork(sources, file)).map((file) => `${file}: ${WHERE}`);
 }
@@ -284,13 +291,14 @@ function secondAnswers(sources: Sources): { certain: string[]; likely: string[] 
   const askers = [...questions].map((question) => [question, asked.filter(([, theirs]) => theirs.includes(question)).map(([file]) => file)] as const);
   const names = [...sources.get(PAGES)!.matchAll(/\b(?:title|shortTitle): '([^']+)'/g)].map(([, name]) => name);
   const lists = all.filter(([file, source]) => file !== PAGES && (inLayers(file) || file.startsWith('components/shell/')) && names.filter((name) => keysIn(source).has(name)).length > 2);
+  const surely = [
+    ...themselves.map(([file]) => `${file}: what is kept on this device goes to records/, and what the host is asked for to records/ or services/`),
+    ...again(true),
+    ...askers.filter(([, files]) => files.length > 1).map(([question, files]) => `${files.join(' and ')}: both ask the host for ${question}. One of them does, and is asked by the others`),
+  ];
   return {
-    certain: [
-      ...themselves.map(([file]) => `${file}: what is kept on this device goes to records/, and what the host is asked for to records/ or services/`),
-      ...again(true),
-      ...askers.filter(([, files]) => files.length > 1).map(([question, files]) => `${files.join(' and ')}: both ask the host for ${question}. One of them does, and is asked by the others`),
-    ],
-    likely: [...again(false), ...lists.map(([file]) => `${file}: which pages there are and what they are called is in ${PAGES}`)],
+    certain: surely.filter((problem) => !CAME_LATER.test(problem)),
+    likely: [...surely.filter((problem) => CAME_LATER.test(problem)), ...again(false), ...lists.map(([file]) => `${file}: which pages there are and what they are called is in ${PAGES}`)],
   };
 }
 
@@ -429,9 +437,11 @@ function heavyAtTheStart(sources: Sources): string[] {
     const target = fileOf(sources, module);
     return target && LARGE.includes(target) ? [`${file} uses ${target}: the workspace loads that before any page is opened, and it is large. Load it when there is something to show or to say (\`await import()\`)`] : [];
   }));
-  return large.concat(workspace.filter((file) => !inLayers(file)).flatMap((file) => [...new Set(importsOf(file, atOnce(sources.get(file)!)))].flatMap((module) => {
+  // A page that is there from the start is looked at like the workspace around it
+  const below = (file: string) => inLayers(file) && !file.startsWith('features/');
+  return large.concat(workspace.filter((file) => !below(file)).flatMap((file) => [...new Set(importsOf(file, atOnce(sources.get(file)!)))].flatMap((module) => {
     const target = fileOf(sources, module);
-    const loaded = target && inLayers(target) ? [...loadedBy(sources, [target], besides, atOnce).keys()].map(recordOf) : [];
+    const loaded = target && below(target) ? [...loadedBy(sources, [target], besides, atOnce).keys()].map(recordOf) : [];
     const answers = [...new Set(loaded)].filter((name) => name !== undefined && !facts.has(name));
     return answers.length > 1 ? [`${file} uses ${target}: the workspace loads that before any page is opened, and with it records/${answers.join(', records/')}. Put what is needed `
       + 'there into a small module below, as records/cookingOption is below records/cookingPlan, or load it when it is needed (`import()`)'] : [];
@@ -559,6 +569,9 @@ describe('client layers', () => {
     expect(adding('services/dishPrices.ts', "import type { DishStack } from '@/records/dishShop/dishShopReport';", 'features/cooking/DishShopPanel.tsx')).toHaveLength(1);
     expect(adding('features/cooking/CookingTimer.tsx')).toEqual([]);
     expect(adding('components/FishingTimer.tsx')).toEqual([]);
+    // Beside forty others nobody finds it again when he changes that page. What the shell shows is nobody's page
+    expect(adding('components/QueueSummary.tsx', "import { useAppStore } from '@/stores/appStore';", 'features/tasks/TaskList.tsx')[0]).toContain('features/<page>/');
+    expect(adding('components/ui/QueueSummary.tsx', '', 'features/tasks/TaskList.tsx')).toEqual([]);
     // Of the photo album and the gift codes, not of the handbooks: the name says one of their words, and nothing else does
     expect(adding('components/AlbumLightbox.tsx', "import { photoDate } from '@/utils/photoAlbum';", 'components/PhotoAlbumPage.tsx')).toEqual([]);
     expect(adding('utils/albumExport.ts', '', 'services/photoAlbumService.ts')).toEqual([]);
@@ -658,6 +671,9 @@ describe('client layers', () => {
     ]) expect(adding(file, honest), honest).toEqual([]);
     expect(adding('records/mine/mine.ts', "import { isActive } from '@/records/account';\nexport const mine = ({ accountKey, accounts }) => isActive(accountKey, accounts);")).toEqual([]);
     expect(adding('features/cooking/lastTab.ts', "export const tab = () => localStorage.getItem('tab');")[0]).toContain('goes to records/');
+    // The same is advice in a page that came later
+    const twoPages = secondAnswers(new Map([...tidy, ...['cooking', 'tasks'].map((page) => [`features/${page}/history.ts`, "import { query } from '@/utils/hostClient';"] as const)]));
+    expect([twoPages.certain, twoPages.likely].map((problems) => problems.map((problem) => problem.split(':')[0]))).toEqual([['features/cooking/history.ts'], ['features/tasks/history.ts']]);
     expect(adding('features/cooking/note.ts', '// not localStorage')).toEqual([]);
     // Under a key of its own a flow finds its last run again also where that one has not started, and the next flow does it once more in its own way
     expect(refusing('flows/giveGifts.ts', "import { saveText } from '@/records/device';\nexport const begin = (session) => saveText('maapetit-gifts-session-v1', session);")[0]).toContain('goes to records/');

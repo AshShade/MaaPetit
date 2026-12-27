@@ -81,7 +81,7 @@ vi.mock('@/services/aggregatorService', async importOriginal => {
   };
 });
 
-import type { AggregatorChannel } from '../src/market/contract';
+import type { AggregatorChannel } from '@/catalog/listing';
 import { PublishDialog, IdentityFields } from '../src/components/aggregator/AggregatorForms';
 import { CatalogItemNameInput } from '../src/components/aggregator/CatalogItemNameInput';
 import { SelectDropdown } from '../src/components/ui/SelectDropdown';

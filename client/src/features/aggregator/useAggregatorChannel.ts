@@ -17,11 +17,8 @@ import {
 } from '@/components/aggregator/aggregatorUtils';
 import { responseBelongsToWindow } from '@/components/aggregator/useAggregatorFeed';
 import { marketFor, useMarketFeed } from '@/components/aggregator/useMarketFeed';
-import type { AggregatorChannel, AggregatorItem } from '@/market/contract';
-import { aggregatorWindowStartMs } from '@/market/listingRules';
-import { getAggregatorOwnerTokens, vegetablePrices } from '@/services/aggregatorService';
+import { getAggregatorOwnerTokens } from '@/services/aggregatorService';
 import { useAppStore } from '@/stores/appStore';
-import { marketSource, serverForSource, type AggregatorSource } from '@/types/config';
 import {
   buildLocalOrderFields,
   buildVegetablePriceFields,
@@ -34,6 +31,8 @@ import {
 } from './channelState';
 import { useAggregatorActions } from './useAggregatorActions';
 import { useAggregatorShopFilters, useShopSnapshotAndFacets } from './useAggregatorShopFilters';
+import { type AggregatorChannel, type AggregatorItem, aggregatorWindowStartMs, vegetablePrices } from '@/catalog/listing';
+import { sourceForServer, serverForSource, type AggregatorSource } from '@/catalog/aggregatorSource';
 
 const EMPTY_OWNERS: Record<string, string> = {};
 
@@ -50,7 +49,7 @@ export function useAggregatorChannel({
 }) {
   const { search: initialSearch, channel: initialChannel } = target && 'search' in target ? target : { search: '', channel: 'shop' as const };
   const initialPanel = target && 'panel' in target ? target.panel : undefined;
-  const source = useAppStore((state) => marketSource(state.gameServer));
+  const source = useAppStore((state) => sourceForServer(state.gameServer));
   const market = marketFor(source);
   const initialQuery = initialSearch ? gameItemName(initialSearch, language) : '';
   const [trackedSource, setTrackedSource] = useState(source);

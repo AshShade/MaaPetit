@@ -1,5 +1,4 @@
-import type { AggregatorChannel, AggregatorIdentity, AggregatorMutateRequest } from '@/market/contract';
-import { normalizeStarCode } from '@/services/aggregatorService';
+import type { AggregatorIdentity, AggregatorMutateRequest } from '@/market/contract';
 import {
   buildVegetableContent,
   buildVegetableTitle,
@@ -11,6 +10,8 @@ import {
   type ValidationIssue,
   type VegetableRowInput,
 } from './aggregatorUtils';
+import type { AggregatorChannel } from '@/catalog/listing';
+import { normalizeStarCode } from '@/catalog/starCode';
 
 export interface PublishFormPayload {
   identity: AggregatorIdentity;

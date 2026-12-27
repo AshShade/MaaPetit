@@ -9,9 +9,10 @@ import {
   saveAggregatorLikes,
   setAggregatorLikeState,
 } from '@/components/aggregator/aggregatorLikes';
-import { getAggregatorErrorKey, getItemLikes, getMyWantedOfferIds } from '@/components/aggregator/aggregatorUtils';
-import type { AggregatorChannel, AggregatorItem, AggregatorMutateRequest } from '@/market/contract';
+import { getAggregatorErrorKey, getMyWantedOfferIds } from '@/components/aggregator/aggregatorUtils';
+import type { AggregatorMutateRequest } from '@/market/contract';
 import { aggregatorMutate, getAggregatorClientToken } from '@/services/aggregatorService';
+import { getItemLikes, type AggregatorChannel, type AggregatorItem } from '@/catalog/listing';
 
 export function useAggregatorActions({
   channel,

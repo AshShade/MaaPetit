@@ -1,9 +1,15 @@
 import { scheduleResetReload } from '../src/components/aggregator/resetScheduler';
-import { getAggregatorErrorKey, getItemStarCode } from '../src/components/aggregator/aggregatorUtils';
+import { getAggregatorErrorKey } from '../src/components/aggregator/aggregatorUtils';
 import { describe, expect, it, vi, afterEach } from 'vitest';
+import type { AggregatorEndpoint } from '../src/catalog/listing';
 import { preparePublicationStore } from '../src/services/publicationStore';
-import { aggregatorWindowJitter, aggregatorFetch, aggregatorCacheStatus, aggregatorClearCache, aggregatorMutate, aggregatorWindowKey, aggregatorWindowStartMs, createAggregatorDevClient, mergeVegetablePlayers, normalizeAggregatorRequest, normalizeAggregatorMutation, parseCropsData, sanitizeAggregatorData, filterAggregatorWindowItems, normalizeStarCode, isValidStarCode, isValidGameUid, isValidCropPrice, CROP_PRICE_RANGES, getAggregatorClientToken, getAggregatorIdentity, setAggregatorIdentity, getAggregatorOwnerTokens, setAggregatorOwnerToken, clearAggregatorOwnerTokens, splitShopItemNames } from '../src/services/aggregatorService';
-import type { AggregatorEndpoint, AggregatorMutateRequest } from '../src/market/contract';
+import {
+  aggregatorWindowJitter, aggregatorFetch, aggregatorCacheStatus, aggregatorClearCache, aggregatorMutate,
+  createAggregatorDevClient, mergeVegetablePlayers, normalizeAggregatorRequest, normalizeAggregatorMutation,
+  sanitizeAggregatorData, isValidGameUid, getAggregatorClientToken, getAggregatorIdentity, setAggregatorIdentity,
+  getAggregatorOwnerTokens, setAggregatorOwnerToken, clearAggregatorOwnerTokens, splitShopItemNames,
+} from '../src/services/aggregatorService';
+import type { AggregatorMutateRequest } from '../src/market/contract';
 
 const bridge = vi.hoisted(() => ({ invoke: vi.fn(), apiGet: vi.fn(), apiPost: vi.fn(), isTauri: vi.fn(() => false) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: bridge.invoke }));
@@ -59,14 +65,6 @@ describe('v2 reset and read safety', () => {
     const client = createAggregatorDevClient(vi.fn(() => new Promise<Response>(r => { resolve = r; })), () => now);
     const call = client.fetch({ endpoint: 'vegetable_prices' }); now += 1000; client.status(); resolve(fresh());
     await expect(call).rejects.toThrow('reset'); expect(client.status().memoryEntries).toBe(0);
-  });
-  it('filters old timestamps, preserves exact boundary and keeps rolling channels', () => {
-    const now = Date.parse('2026-12-08T12:00:00+08:00');
-    const data = { items: [{ id: 1, published_at: '2026-12-08T11:59:59+08:00' }, { id: 2, published_at: '2026-12-08T12:00:00+08:00' }, { id: 3, created_at: '2026-12-08 11:59:59' }, { id: 4, created_at: '2026-12-08 12:00:00' }, { id: 5, published_at: 'bad', created_at: '2026-12-08T04:00:00Z' }, { id: 6, created_at: 'bad' }], pagination: { total: 6, limit: 30 } };
-    expect(filterAggregatorWindowItems('vegetable_prices', data, now)).toMatchObject({ items: [{ id: 2 }, { id: 4 }, { id: 5 }, { id: 6 }], pagination: { total: 4 } });
-    expect(filterAggregatorWindowItems('wanted_items', data, now)).toBe(data);
-    for (const endpoint of ['wanted_items', 'featured_flowers', 'consignment_items'] as const) expect(aggregatorWindowKey(endpoint, now)).toBe('');
-    expect(aggregatorWindowStartMs('vegetable_prices', now)).toBe(now);
   });
   it('exports text with 30s TTL and reads offers privately without cache or ETag', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('fixture export text')).mockImplementation(async () => fresh({ data: { offers: [{ id: 1, owner_token: 'never', ownerToken: 'never' }] } }));
@@ -160,11 +158,8 @@ describe('v2 controlled mutation proxy', () => {
 });
 
 describe('local identity and ownership helpers', () => {
-  it('normalizes star code, UID, names and crop range boundaries', () => {
-    expect(normalizeStarCode(' ab12-cd34 xx ')).toBe('AB12CD34'); expect(isValidStarCode('12345678')).toBe(false); expect(isValidStarCode('AB12CD34')).toBe(true);
+  it('normalizes UID and names', () => {
     expect(isValidGameUid('123456789')).toBe(true); expect(isValidGameUid('')).toBe(true); expect(isValidGameUid('123')).toBe(false);
-    for (const [crop, [min, max]] of Object.entries(CROP_PRICE_RANGES)) { expect(isValidCropPrice(crop, min)).toBe(true); expect(isValidCropPrice(crop, max)).toBe(true); expect(isValidCropPrice(crop, min - 1)).toBe(false); expect(isValidCropPrice(crop, max + 1)).toBe(false); }
-    expect(isValidCropPrice('unknown', 0)).toBe(true); expect(isValidCropPrice('unknown', 49)).toBe(false); expect(isValidCropPrice('__proto__', 12)).toBe(true);
     expect(splitShopItemNames('one,two\none，three')).toEqual(['one', 'two', 'three']);
   });
   it('remembers identity/clientToken and scopes owners by window', () => {
@@ -195,14 +190,6 @@ describe('aggregator normalization', () => {
     expect(result.data.items[0]).toEqual({ id: 1, nested: [{ name: 'safe' }] });
     expect(result.data.pagination.total).toBe(1);
     expect(body.data.items[0].owner_token).toBe('secret');
-  });
-  it('matches all UTC+8 boundaries including the previous evening', () => {
-    const e = 'vegetable_prices';
-    expect(aggregatorWindowKey(e, Date.parse('2026-12-08T05:59:59+08:00'))).toBe('2026-12-07#20');
-    expect(aggregatorWindowKey(e, Date.parse('2026-12-08T06:00:00+08:00'))).toBe('2026-12-07#20');
-    expect(aggregatorWindowKey(e, Date.parse('2026-12-08T12:00:00+08:00'))).toBe('2026-12-08#12');
-    expect(aggregatorWindowKey(e, Date.parse('2026-12-08T20:00:00+08:00'))).toBe('2026-12-08#20');
-    expect(aggregatorWindowKey('shop_items', Date.parse('2026-12-08T05:59:59+08:00'))).toBe('2026-12-07');
   });
 });
 
@@ -301,25 +288,13 @@ describe('standalone dev cache host', () => {
 });
 
 describe('crop data helpers and production transport', () => {
-  it('recovers only valid generated CN titles when structured prices are absent', () => {
-    const groups = mergeVegetablePlayers([
-      { id: 1, crops_data: '', related_name: '', related_value: 0, title: '草莓 28碎钱' },
-      { id: 2, title: '草莓 28碎钱', crops_data: '土豆:40' },
-      { id: 3, title: '草莓 99碎钱' },
-      { id: 4, title: '收草莓 28碎钱' },
-    ]);
-    expect(groups.map(group => group.crops)).toEqual([[{ crop: '草莓', price: 28 }], [{ crop: '土豆', price: 40 }], [], []]);
-  });
-  it('parses crops_data formats and merges by stable player identity', () => {
-    expect(parseCropsData('辣椒:19, 小麦：12')).toEqual([{ crop: '辣椒', price: 19 }, { crop: '小麦', price: 12 }]);
-    expect(parseCropsData('{"辣椒":19}')).toEqual([{ crop: '辣椒', price: 19 }]);
+  it('merges by stable player identity', () => {
     const result = mergeVegetablePlayers([{ id: 1, author_uid: '1', crops_data: '辣椒:19' }, { id: 2, author_uid: '1', crops_data: '小麦:12' }, { id: 3, author_name: 'same' }, { id: 4, author_name: 'same' }]);
     expect(result).toHaveLength(3); expect(result[0].crops).toHaveLength(2);
   });
   it('falls back to camelCase starCode when star_code is blank', () => {
     const item = { id: 7, star_code: '  ', starCode: ' ab12cd34 ', author_name: 'fixture', crops_data: '小麦:12' };
     const [player] = mergeVegetablePlayers([item]);
-    expect(getItemStarCode(item)).toBe('ab12cd34');
     expect(player.starCode).toBe('ab12cd34');
     expect(player.key).toBe('star:ab12cd34');
   });

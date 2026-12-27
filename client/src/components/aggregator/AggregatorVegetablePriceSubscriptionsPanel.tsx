@@ -1,6 +1,6 @@
 import { HelpTip } from '../ui/HelpTip';
 import { useId, useState } from 'react';
-import { CROP_PRICE_RANGES } from '@/market/listingRules';
+import { CROP_PRICE_RANGES } from '@/catalog/listing';
 import { SelectDropdown } from '../ui/SelectDropdown';
 import { useTranslation } from 'react-i18next';
 import { BellOff, BellRing } from 'lucide-react';

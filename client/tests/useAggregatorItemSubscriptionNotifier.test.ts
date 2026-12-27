@@ -38,7 +38,6 @@ vi.mock('@/services/aggregatorService', async (importOriginal) => {
   return {
     ...actual,
     aggregatorFetch: notifier.fetch,
-    aggregatorWindowKey: () => 'shop_items',
   };
 });
 vi.mock('@/utils/logger', () => ({ loggers: { app: { warn: vi.fn() } } }));
@@ -136,7 +135,7 @@ describe('aggregator item subscription notifier', () => {
     });
     notifier.fetch.mockResolvedValue({
       stale: false,
-      windowKey: 'shop_items',
+      windowKey: '2026-12-14',
       data: { items: [{ id: 1, item_name: '小麦', star_code: 'AA11BB22' }] },
     });
     notifier.begin.mockResolvedValue({ requestId: 'request', submit: notifier.dispatch, cancel: vi.fn() });
@@ -180,7 +179,7 @@ describe('aggregator item subscription notifier', () => {
       addEventListener: (name: string, listener: () => void) => notifier.documentListeners.set(name, listener),
       removeEventListener: vi.fn(),
     });
-    notifier.fetch.mockResolvedValue({ stale: false, windowKey: 'shop_items', data: { items: [] } });
+    notifier.fetch.mockResolvedValue({ stale: false, windowKey: '2026-12-14', data: { items: [] } });
     notifier.begin.mockResolvedValue({ requestId: 'request', submit: notifier.dispatch, cancel: vi.fn() });
     notifier.dispatch.mockResolvedValue({ outcome: outcome === false ? 'notAccepted' : outcome });
 
@@ -231,7 +230,7 @@ describe('aggregator item subscription notifier', () => {
     });
     notifier.fetch.mockResolvedValue({
       stale: false,
-      windowKey: 'shop_items',
+      windowKey: '2026-12-14',
       data: { items: [{ id: 'glenn-1', item_name: '行人信号灯', star_code: 'ASIA-XCRREENR', status: 'active' }] },
     });
     notifier.begin.mockResolvedValue({ requestId: 'req-gm', submit: notifier.dispatch, cancel: vi.fn() });

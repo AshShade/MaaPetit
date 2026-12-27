@@ -3,13 +3,10 @@ import type { SortField } from '@/components/ui/SortControl';
 import { gameItemName } from '@/catalog/itemNames';
 import { marketFor } from '@/components/aggregator/useMarketFeed';
 import type { LocalItemOrder } from '@/components/aggregator/aggregatorUtils';
-import type {
-  AggregatorChannel,
-  AggregatorItem,
-  AggregatorMutateRequest,
-} from '@/market/contract';
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorMutateRequest } from '@/market/contract';
 import type { ShoppingItem } from '@/aggregator/shoppingList';
+import type { AggregatorChannel, AggregatorItem } from '@/catalog/listing';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
 
 export type AggregatorPanel = 'channel' | 'shoppingList' | 'priceSubscriptions';
 
@@ -31,10 +28,6 @@ export type AggregatorOverlay =
 export interface ExactShopTarget {
   display: string;
   canonical: string;
-}
-
-export function activeListingStatus(item: AggregatorItem): boolean {
-  return !['closed', 'fulfilled', 'sold_out', 'sold', 'completed'].includes(String(item.status ?? 'active'));
 }
 
 export function fallbackChannelForSource(source: AggregatorSource, current: AggregatorChannel): AggregatorChannel {

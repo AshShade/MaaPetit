@@ -44,7 +44,7 @@ vi.mock('../src/services/aggregatorService', async importOriginal => {
   return { ...actual, aggregatorFetch: network.fetch, aggregatorClearCache: network.clear, clearAggregatorOwnerTokens: network.owners, aggregatorWindowJitter: () => 3000 };
 });
 import { LOCAL_SEARCH_PAGE_LIMIT, fetchAggregatedPages, useAggregatorFeed } from '../src/components/aggregator/useAggregatorFeed';
-import { aggregatorWindowKey } from '../src/services/aggregatorService';
+import { aggregatorWindowKey } from '@/catalog/listing';
 afterEach(() => { harness.clear(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe('F-01 real feed reset acceptance', () => {

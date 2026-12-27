@@ -1,4 +1,4 @@
-import type { AggregatorItem } from '@/market/contract';
+import type { AggregatorItem } from '@/catalog/listing';
 import { extractShopItemMetadata } from './shopTags';
 import catalog from '@/data/aggregator/shopCatalog.json';
 

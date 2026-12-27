@@ -2,8 +2,14 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Camera, Flower2, HandHeart, Minus, Package, Sprout, Store, Plus, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { aggregatorMutate, captureShopItemFromGame, createAggregatorIdentityProfileId, formatAggregatorIdentityLabel, getAggregatorIdentity, getAggregatorIdentityStore, getShopOcrHotkey, releaseShopOcrSession, saveAggregatorIdentityStore, setShopOcrHotkey, getAggregatorClientToken, normalizeStarCode, setAggregatorOwnerToken, splitShopItemNames } from '@/services/aggregatorService';
-import type { AggregatorChannel, AggregatorIdentity, AggregatorIdentityProfile, AggregatorItem, AggregatorMutateRequest } from '@/market/contract';
+import {
+  aggregatorMutate, captureShopItemFromGame, createAggregatorIdentityProfileId, formatAggregatorIdentityLabel,
+  getAggregatorIdentity, getAggregatorIdentityStore, getShopOcrHotkey, releaseShopOcrSession, saveAggregatorIdentityStore,
+  setShopOcrHotkey, getAggregatorClientToken, setAggregatorOwnerToken, splitShopItemNames,
+} from '@/services/aggregatorService';
+import { normalizeStarCode } from '@/catalog/starCode';
+import type { AggregatorIdentity, AggregatorIdentityProfile, AggregatorMutateRequest } from '@/market/contract';
+import { getCropPriceRange, type AggregatorChannel, type AggregatorItem } from '@/catalog/listing';
 import { AggregatorDialog, Field, inputClass, buttonClass, primaryClass } from './AggregatorDialog';
 import { CatalogItemNameInput } from './CatalogItemNameInput';
 import { Button } from '../ui/Button';
@@ -12,7 +18,7 @@ import { SwitchTrack } from '../ui/SwitchTrack';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
 import { listingIcons } from './listingIcons';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, DEFAULT_VEGETABLE_CROPS, validateIdentityInput, extractOwnerEntriesFromMutationResponse, extractWantedMatches, getCropPriceRange, type VegetableRowInput } from './aggregatorUtils';
+import { CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, DEFAULT_VEGETABLE_CROPS, validateIdentityInput, extractOwnerEntriesFromMutationResponse, extractWantedMatches, type VegetableRowInput } from './aggregatorUtils';
 import { buildPublishRequests, validatePublishPayload } from './publishRequests';
 import { gameItemName } from '@/catalog/itemNames';
 import { buildPublishDraftIfDirty, clearPublishDraft, hasUnsavedPublishDraft, loadPublishDraft, resolvePublishDraftIdentity, retainUnsentVegetableRows, savePublishDraft, type PublishDraft } from './aggregatorDraft';

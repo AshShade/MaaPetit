@@ -69,6 +69,7 @@ grep -n "^| 一个页面 |" docs/zh-cn/develop/layered-framework.md
 | 「库存可做」算错了 | `client/src/records/recipeStatus/`，页面只显示它的答案 |
 | 今天给哪位友邻送什么 | `client/src/records/giftPlan/` |
 | 今天什么时候日切，菜价几点换 | `client/src/catalog/gameClock.ts` |
+| 聚合站的一条信息还算不算数 | `client/src/catalog/listing.ts` |
 
 ## 3. 新文件放哪
 

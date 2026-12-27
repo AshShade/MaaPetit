@@ -3,7 +3,8 @@ import i18n from '@/i18n';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { AggregatorFetchResponse, AggregatorItem, AggregatorListData } from '../src/market/contract';
+import type { AggregatorFetchResponse, AggregatorListData } from '../src/market/contract';
+import type { AggregatorItem } from '@/catalog/listing';
 import {
   clearShopFilterGroup,
   collectAggregatorShopFacets,

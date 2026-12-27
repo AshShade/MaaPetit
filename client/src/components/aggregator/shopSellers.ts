@@ -1,9 +1,9 @@
-import type { AggregatorItem, ShopSellerPage } from '@/market/contract';
-import type { AggregatorSource } from '@/types/config';
+import type { ShopSellerPage } from '@/market/contract';
+import { getItemStarCode, type AggregatorItem } from '@/catalog/listing';
+import { isGametaSource, type AggregatorSource } from '@/catalog/aggregatorSource';
 import { aggregatorFetch } from '@/services/aggregatorService';
 import { isActiveShoppingListing } from '@/aggregator/aggregatorItemSubscriptions';
 import { expandLocalizedSearch, gameItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
-import { getItemStarCode, isGametaSource } from './aggregatorUtils';
 import { fetchAggregatedPages, LOCAL_SEARCH_MAX_PAGES, responseBelongsToWindow } from '@/market/listingPages';
 
 export function appendSellers(previous: AggregatorItem[], rows: AggregatorItem[], name: string) {

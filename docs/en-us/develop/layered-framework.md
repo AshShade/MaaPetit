@@ -265,6 +265,14 @@ Whatever is added later that takes something of the player's away, unmarks or re
 | What a thing is called in the language of the UI, and which things somebody means who types a name in his language | Client: `catalog/itemNames.ts`, by the Chinese name, which is the name in all the data. `gameItemName` turns the names inside of a longer text as well. What only a handbook says, such as the texts of the neighbors, is in `catalog/gameNames.ts` | The client's `itemNames.test.ts`. A second table of names only the reviewer can see |
 | Which picture a thing has | Client: `components/items/itemIcons.ts`, by its name. A thing of a handbook goes by a few names more: `handbookIcons.ts` beside it | The client's `itemIcons.test.ts`. A second list of pictures only the reviewer can see |
 
+### The aggregator (聚合站)
+
+| Thing | Place | Guarded by |
+| --- | --- | --- |
+| Whether a listing still stands, whose it is, what it costs, since when it is there, and how long such listings count | Client: `catalog/listing.ts`. The page, the reminders and the wishlist all ask there. The site writes one thing in several ways: its state in capitals or with a hyphen, a time without a zone, which is one of China | `OWNERS` in the client's `layers.test.ts`, and `listing.test.ts` |
+| What a star code looks like: as somebody types it into a form, as a notification shows it, as the game takes it | Client: `catalog/starCode.ts`, a function for each. The last one says the same as the agent's `agent/star_visit.py` | The client's `starCode.test.ts`. When only one language changes, only the reviewer can see it |
+| Which site the listings for a server come from | Client: `catalog/aggregatorSource.ts`. It follows from the game server, so nobody chooses it and it is not saved | The type check: `AggregatorSource` |
+
 ## Ready-made
 
 What every feature needs is there once. Look here before you write it yourself.

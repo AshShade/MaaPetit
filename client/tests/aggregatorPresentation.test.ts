@@ -1,4 +1,4 @@
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
 import { catalogTagLabel } from '@/i18n/catalogLabels';
 import i18n from '@/i18n';
 import { createElement } from 'react';
@@ -7,10 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AggregatorPage, { WantedMatchesDialog } from '../src/components/AggregatorPage';
 vi.mock('@/components/ui/Modal', () => ({ ModalPortal: ({ children }: { children: unknown }) => children, useModalFocusTrap: vi.fn() }));
 import { gameItemName } from '../src/catalog/itemNames';
-import { aggregatorWindowKey } from '../src/services/aggregatorService';
-import { getItemDisplayPrice, getVegetableReportTarget } from '../src/components/aggregator/aggregatorUtils';
+import { aggregatorWindowKey, getItemDisplayPrice, type AggregatorItem } from '@/catalog/listing';
+import { getVegetableReportTarget } from '../src/components/aggregator/aggregatorUtils';
 import { mergeVegetablePlayers } from '../src/services/aggregatorService';
-import type { AggregatorItem } from '../src/market/contract';
 
 const htmlText = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const fixture = vi.hoisted(() => ({ channel: 'shop', view: 'card', source: 'cn' as AggregatorSource, reset: false, response: null as unknown, owners: {} as Record<string, string>, now: Date.parse('2026-12-08T12:00:00+08:00') }));
@@ -69,11 +68,6 @@ describe('F-02 catalog price and metadata', () => {
     expect(html).toContain('540'); expect(html).toContain(i18n.t('aggregator.currency')); expect(html).toContain(catalogTagLabel('家具', i18n.language)); expect(html).not.toContain('null');
     fixture.response = response('shop_items', [{ id: 'no-price', item_name: 'fixture', price: null, catalog_price: null, notes: null }]);
     expect(renderToStaticMarkup(createElement(AggregatorPage))).not.toContain(i18n.t('aggregator.price'));
-  });
-  it('preserves explicit zero, prefers item price and rejects absent/invalid prices', () => {
-    expect(getItemDisplayPrice({ id: 1, price: 0, catalog_price: 540 })).toBe(0);
-    expect(getItemDisplayPrice({ id: 1, price: '100', catalog_price: 540 })).toBe(100);
-    for (const item of [{ id: 1 }, { id: 1, price: null }, { id: 1, price: '' }, { id: 1, price: ' ' }, { id: 1, price: 'NaN' }]) expect(getItemDisplayPrice(item)).toBeNull();
   });
   it('renders the shop multi-condition filter bar and item attribute chips only on the shop channel', () => {
     fixture.channel = 'shop';

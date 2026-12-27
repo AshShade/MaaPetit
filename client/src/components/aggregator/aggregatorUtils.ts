@@ -1,26 +1,16 @@
 import { fillShopCatalogTags } from '@/catalog/shopCatalog';
-import {
-  CROP_PRICE_RANGES,
-  aggregatorWindowKey,
-  filterAggregatorWindowItems,
-  isValidCropPrice,
-  isValidGameUid,
-  isValidStarCode,
-  mergeVegetablePlayers,
-  normalizeStarCode,
-  pickItemStarCode,
-  vegetablePrices,
-  splitShopItemNames,
-  type CropPrice,
-} from '@/services/aggregatorService';
+import { isValidGameUid, mergeVegetablePlayers, splitShopItemNames } from '@/services/aggregatorService';
+import { isGametaSource, type AggregatorSource } from '@/catalog/aggregatorSource';
 import { nextCropPrices, nextGameDay } from '@/catalog/gameClock';
+import {
+  aggregatorWindowKey, CROP_PRICE_RANGES, filterAggregatorWindowItems, getCropPriceRange, getItemAuthorName, getItemAuthorUid,
+  getItemDisplayPrice, getItemLikes, getItemStarCode, isValidCropPrice, listedAt, siteTime, vegetablePrices,
+  type AggregatorChannel, type AggregatorEndpoint, type AggregatorItem, type CropPrice,
+} from '@/catalog/listing';
+import { isValidStarCode, normalizeStarCode } from '@/catalog/starCode';
 import { uiLanguage } from '@/i18n';
-import type { AggregatorSource } from '@/types/config';
 import type {
-  AggregatorChannel,
-  AggregatorEndpoint,
   AggregatorFetchResponse,
-  AggregatorItem,
   AggregatorListData,
   AggregatorMutateResponse,
 } from '@/market/contract';
@@ -46,14 +36,6 @@ export function getVegetableReportTarget(
   const related = String(item.related_name ?? '').trim();
   return related ? formatName(related) : fallback;
 }
-
-export const AGGREGATOR_CHANNELS: readonly AggregatorChannel[] = [
-  'shop',
-  'vegetable_price',
-  'featured_flower',
-  'consignment',
-  'wanted',
-] as const;
 
 export const CHANNEL_ENDPOINT_MAP: Readonly<Record<AggregatorChannel, AggregatorEndpoint>> = {
   shop: 'shop_items',
@@ -85,10 +67,6 @@ export const CHANNEL_SITE_URLS: Readonly<Record<AggregatorChannel, string>> = {
   consignment: 'https://xbgd.sanha2333.cn/trade/consignment',
   wanted: 'https://xbgd.sanha2333.cn/trade/wanted',
 };
-
-export function isGametaSource(source: AggregatorSource | undefined): boolean {
-  return Boolean(source && source !== 'cn');
-}
 
 export function getChannelSiteUrl(
   channel: AggregatorChannel,
@@ -263,21 +241,6 @@ export function extractWantedMatches(data: unknown): AggregatorItem[] {
   return raw.filter((entry): entry is AggregatorItem => Boolean(entry && typeof entry === 'object'));
 }
 
-export function getItemLikes(item: AggregatorItem): number {
-  const raw = Number(item.likes ?? item.like_count ?? 0);
-  return Number.isFinite(raw) && raw >= 0 ? Math.trunc(raw) : 0;
-}
-
-export function getItemOfferCount(item: AggregatorItem): number {
-  const raw = Number(item.offer_count ?? item.offers_count ?? 0);
-  return Number.isFinite(raw) && raw >= 0 ? Math.trunc(raw) : 0;
-}
-export function getItemDisplayPrice(item: AggregatorItem): number | null {
-  const value = item.price ?? item.catalog_price;
-  if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !value.trim())) return null;
-  const price = Number(value);
-  return Number.isFinite(price) && price >= 0 ? price : null;
-}
 export type LocalItemOrder = 'nameDesc' | 'likesAsc' | 'planetsAsc' | 'planetsDesc' | 'priceAsc' | 'priceDesc' | 'recent' | 'oldest' | 'name' | 'likes';
 /** Sort the loaded page only; the proxy contract does not expose global sorting. */
 export function sortClientItems(items: AggregatorItem[], order: LocalItemOrder): AggregatorItem[] {
@@ -300,23 +263,9 @@ export function sortClientItems(items: AggregatorItem[], order: LocalItemOrder):
       const delta = String(a.item_name ?? a.flower ?? a.title ?? '').localeCompare(String(b.item_name ?? b.flower ?? b.title ?? ''), uiLanguage());
       return order === 'name' ? delta : -delta;
     }
-    const time = (item: AggregatorItem) => { const value = Date.parse(String(item.published_at ?? item.created_at ?? '')); return Number.isFinite(value) ? value : 0; };
+    const time = (item: AggregatorItem) => listedAt(item) ?? 0;
     return order === 'oldest' ? time(a) - time(b) : time(b) - time(a);
   });
-}
-
-export function getItemStarCode(item: AggregatorItem): string {
-  return pickItemStarCode(item);
-}
-
-export function getItemAuthorUid(item: AggregatorItem): string {
-  const raw = item.author_uid ?? item.game_uid ?? item.uid;
-  return typeof raw === 'string' ? raw.trim() : typeof raw === 'number' && Number.isSafeInteger(raw) ? String(raw) : '';
-}
-
-export function getItemAuthorName(item: AggregatorItem): string {
-  const raw = item.author_name ?? item.authorName;
-  return typeof raw === 'string' ? raw.trim() : '';
 }
 
 export function getWantedMatchChannel(item: AggregatorItem): 'shop' | 'consignment' | null {
@@ -570,11 +519,8 @@ export function buildAggregatorPageView(
 
 /** Format timestamp to concise local MM-DD HH:mm or HH:mm if today. */
 export function formatItemTimestamp(iso?: unknown, now = Date.now()): string {
-  if (typeof iso !== 'string' || !iso) return '';
-  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso);
-  const normalized = iso.replace(' ', 'T') + (hasZone ? '' : '+08:00');
-  const ms = Date.parse(normalized);
-  if (!Number.isFinite(ms)) return '';
+  const ms = siteTime(iso);
+  if (ms === null) return '';
   const date = new Date(ms);
   const current = new Date(now);
   const hh = String(date.getHours()).padStart(2, '0');
@@ -587,12 +533,6 @@ export function formatItemTimestamp(iso?: unknown, now = Date.now()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${month}-${day} ${hh}:${mm}`;
-}
-
-export function getCropPriceRange(crop: string): readonly [number, number] {
-  return Object.prototype.hasOwnProperty.call(CROP_PRICE_RANGES, crop)
-    ? CROP_PRICE_RANGES[crop]
-    : [0, 48];
 }
 
 export function buildVegetableTitle(cropName: string, price: number): string {

@@ -1,6 +1,7 @@
 import { uiLanguage } from '@/i18n';
-import type { AggregatorFetchRequest, AggregatorItem } from '@/market/contract';
-import { aggregatorWindowKey, CROP_PRICE_RANGES, isValidCropPrice, normalizeAlertStarCode, parseCropsData, pickItemStarCode } from '@/market/listingRules';
+import type { AggregatorFetchRequest } from '@/market/contract';
+import { aggregatorWindowKey, CROP_PRICE_RANGES, getItemStarCode, isStillOpen, isValidCropPrice, parseCropsData, type AggregatorItem } from '@/catalog/listing';
+import { normalizeAlertStarCode } from '@/catalog/starCode';
 import { subscriptionSettlement, type SubscriptionResult } from './subscriptionSettlement';
 
 export interface AggregatorVegetablePriceSubscription {
@@ -168,7 +169,7 @@ export function removeAggregatorVegetablePriceSubscription(
 }
 
 function itemStarCode(item: AggregatorItem): string {
-  return normalizeAlertStarCode(pickItemStarCode(item));
+  return normalizeAlertStarCode(getItemStarCode(item));
 }
 
 interface PriceObservation { crop: string; price: number; starCode: string }
@@ -176,8 +177,7 @@ interface PriceObservation { crop: string; price: number; starCode: string }
 function getPriceObservations(items: readonly AggregatorItem[]): PriceObservation[] {
   const result: PriceObservation[] = [];
   for (const item of items) {
-    const status = String(item.status ?? 'active').trim().toLocaleLowerCase().replace(/[\s-]+/g, '_');
-    if (['closed', 'fulfilled', 'sold_out', 'sold', 'completed'].includes(status)) continue;
+    if (!isStillOpen(item)) continue;
     const parsed = parseCropsData(item.crops_data);
     if (!parsed.length && typeof item.related_name === 'string' && Number.isFinite(Number(item.related_value))) {
       parsed.push({ crop: item.related_name, price: Number(item.related_value) });

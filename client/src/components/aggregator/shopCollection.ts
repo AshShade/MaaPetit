@@ -4,7 +4,7 @@
  * 图鉴里没有的物品（种子、杂货、路面等）判断不了，不算没收集。
  */
 import { useEffect, useMemo, useState } from 'react';
-import type { AggregatorItem } from '@/market/contract';
+import type { AggregatorItem } from '@/catalog/listing';
 import { useMarks } from '@/records/marks/store';
 import type { LivingCatalog, LivingCatalogId } from '@/catalog/livingCatalog';
 

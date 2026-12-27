@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { RefreshCw } from 'lucide-react';
 import { aggregatorMutate } from '@/services/aggregatorService';
-import type { AggregatorChannel } from '@/market/contract';
+import { AGGREGATOR_CHANNELS, type AggregatorChannel } from '@/catalog/listing';
 import { AggregatorDialog, buttonClass, primaryClass } from './AggregatorDialog';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
 import { listingIcons } from './listingIcons';
-import { AGGREGATOR_CHANNELS, formatItemTimestamp, getAggregatorErrorKey } from './aggregatorUtils';
+import { formatItemTimestamp, getAggregatorErrorKey } from './aggregatorUtils';
 import { gameItemName } from '@/catalog/itemNames';
 import { buildDelistRequest, forgetMyPost, getMyPostIconInput, loadMyPosts, MY_POST_DELIST_ACTIONS, type MyPost } from './aggregatorMyPosts';
 

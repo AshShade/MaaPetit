@@ -2,12 +2,12 @@ import { Copy, Loader2, Navigation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   getStarVisitUnavailableHintKey,
-  normalizeVisitStarCode,
   startOneClickStarVisit,
   stopStarVisit,
   type StarVisitAvailability,
   type StarVisitState,
 } from '@/services/starVisitService';
+import { normalizeVisitStarCode } from '@/catalog/starCode';
 
 const codeActionClass = 'inline-flex items-center justify-center gap-1 h-7 px-2 text-xs font-semibold hover:bg-[var(--mp-accent-soft)] transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed';
 

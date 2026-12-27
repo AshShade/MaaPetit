@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AGGREGATOR_CHANNELS, CHANNEL_ENDPOINT_MAP, CHANNEL_SITE_URLS, buildAggregatorPageView, formatPagePrices, detectWindowRollover, nextChannelResetMs, resetDuration, filterClientItems, sortClientItems, validateIdentityInput, validateShopPublishInput, validateVegetableRows, validateFlowerRows, validateConsignmentInput, validateWantedInput, extractOwnerEntriesFromMutationResponse, extractWantedMatches, getWantedMatchChannel, getItemLikes, getItemOfferCount, getItemAuthorUid, getMyWantedOfferIds, setMyWantedOfferId, loadSavedViewMode, saveViewMode } from '../src/components/aggregator/aggregatorUtils';
+import {
+  CHANNEL_ENDPOINT_MAP, CHANNEL_SITE_URLS, buildAggregatorPageView, formatPagePrices, detectWindowRollover, nextChannelResetMs,
+  resetDuration, filterClientItems, sortClientItems, validateIdentityInput, validateShopPublishInput, validateVegetableRows,
+  validateFlowerRows, validateConsignmentInput, validateWantedInput, extractOwnerEntriesFromMutationResponse,
+  extractWantedMatches, getWantedMatchChannel, getMyWantedOfferIds, setMyWantedOfferId, loadSavedViewMode, saveViewMode,
+} from '../src/components/aggregator/aggregatorUtils';
+import { AGGREGATOR_CHANNELS, aggregatorWindowKey } from '@/catalog/listing';
 import { responseBelongsToWindow } from '../src/components/aggregator/useAggregatorFeed';
-import { aggregatorWindowKey } from '../src/services/aggregatorService';
 import en from '../src/i18n/locales/en-US';
 import cn from '../src/i18n/locales/zh-CN';
 import tw from '../src/i18n/locales/zh-TW';
@@ -308,14 +313,11 @@ describe('response ownership, helper and view persistence', () => {
     expect(getWantedMatchChannel({ id: 1, sourceType: 'gelian_shop' })).toBe('shop');
     expect(getWantedMatchChannel({ id: 1, source_type: 'consignment' })).toBe('consignment');
     expect(getWantedMatchChannel({ id: 1 })).toBeNull();
-    expect(getItemLikes({ id: 1, likes: -1 })).toBe(0); expect(getItemOfferCount({ id: 1, offer_count: 2 })).toBe(2);
   });
   it('persists only valid local helper IDs and view selection', () => {
     const values = new Map<string, string>(); vi.stubGlobal('localStorage', { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => values.set(k, v) });
     expect(getMyWantedOfferIds()).toEqual([]); setMyWantedOfferId('safe-id', true); setMyWantedOfferId('../bad', true); expect(getMyWantedOfferIds()).toEqual(['safe-id']); setMyWantedOfferId('safe-id', false); expect(getMyWantedOfferIds()).toEqual([]);
     saveViewMode('list'); expect(loadSavedViewMode()).toBe('list');
-    expect(getItemAuthorUid({ id: 1, author_uid: '123456789' })).toBe('123456789');
-    expect(getItemAuthorUid({ id: 1, game_uid: 123456789 })).toBe('123456789');
   });
 });
 it('distinguishes acceptance from a retryable credential failure', () => {

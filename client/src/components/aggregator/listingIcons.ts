@@ -3,7 +3,7 @@
  * number or a wish around them. Nothing is asked of the wiki for it, and a word for a whole kind gets no picture.
  */
 import { pictureOf, PICTURED_NAMES, tidyName, type ItemPicture } from '@/components/items/itemIcons';
-import type { AggregatorChannel } from '@/market/contract';
+import type { AggregatorChannel } from '@/catalog/listing';
 
 export type ListingIconInput = string | {
   item_name?: string;

@@ -1,7 +1,8 @@
 import { useMarketPolling, type MarketPolicy } from './useMarketPolling';
 import type { AggregatorListData } from '@/market/contract';
 import i18n from '@/i18n';
-import { aggregatorFetch, aggregatorWindowKey } from '@/services/aggregatorService';
+import { aggregatorFetch } from '@/services/aggregatorService';
+import { aggregatorWindowKey } from '@/catalog/listing';
 
 import {
   buildAggregatorReminderItemText,
@@ -11,7 +12,7 @@ import {
   retryShoppingSettlement,
 } from '@/aggregator/aggregatorItemSubscriptions';
 import { expandLocalizedSearch, gameItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
-import { isGametaSource } from '@/components/aggregator/aggregatorUtils';
+import { isGametaSource } from '@/catalog/aggregatorSource';
 
 const shopping: MarketPolicy<ReturnType<typeof loadAggregatorItemSubscriptions>> = {
   kind: 'shopping',

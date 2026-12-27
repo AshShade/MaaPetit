@@ -122,6 +122,8 @@ const OWNERS: {
   // Whoever adds the hours of a server himself, or asks whether it is six yet: on the computer it is another day for some hours of every night
   { decides: 'what the clock of a game server shows, and when a day of the game begins', files: ['catalog/gameClock.ts'],
     word: /\bSERVER_UTC_HOURS\[[^\]]*\]\s*[-+*]|[hH]ours?(?:\(\))?\s*[<>]=?\s*6\b|\bset(?:UTC)?Hours\(\s*6\b|\+\s*8\s*\*\s*(?:3_?600|60\s*\*\s*60)/ },
+  // Whoever has the words for one that is over, or gives a time of the site its zone: the reminder told of a shop that the page showed as closed
+  { decides: 'whether a listing of 聚合站 still stands, and since when it is there', files: ['catalog/listing.ts'], word: /['"`]sold_out['"`]|['"`]\+08:?00['"`]/ },
   // Whoever has both and none of the runs that read the report by themselves: the next one would copy it, with what was left out
   { decides: 'how a page follows the report of a task, and comes back to it after a reload', files: ['runs/index.ts'],
     word: /^(?=[\s\S]*\bcreateWorkbenchRun\b)(?=[\s\S]*\breportReader\b)/, asks: /\bcreate(?:Report|Checklist)Run\b/ },
@@ -582,6 +584,10 @@ describe('client layers', () => {
     expect(adding('features/neighbors/today.ts', 'export const today = (now: Date) => (now.getHours() < 6 ? dayBefore(now) : now).toDateString();')[0]).toContain('is decided in catalog/gameClock.ts');
     expect(adding('records/purchases/today.ts', 'export const today = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);')).toHaveLength(1);
     expect(adding('features/neighbors/today.ts', "import { petitServerDayKey } from '@/catalog/gameClock';\nexport const today = (server) => petitServerDayKey(Date.now(), server);\nexport const seen = (at) => `${at.getHours()}:00`;")).toEqual([]);
+    // One page has a listing for sale that the other calls sold
+    expect(adding('records/wishlist/openShops.ts', "export const open = (items) => items.filter(({ status }) => !['closed', 'sold_out'].includes(status));")[0]).toContain('is decided in catalog/listing.ts');
+    expect(adding('features/furniture-clothing/ShopAge.tsx', "export const age = (item) => Date.now() - Date.parse(item.created_at + '+08:00');")).toHaveLength(1);
+    expect(adding('records/wishlist/openShops.ts', "import { isStillOpen } from '@/catalog/listing';\nexport const open = (items) => items.filter(isStillOpen);\nexport const end = { action: 'mark_consignment_sold_out' };")).toEqual([]);
     // As others write them, and nothing is decided there
     for (const [file, honest] of [
       ['features/redeem/codes.ts', "interface View { accounts: { uid: string; is_active: boolean }[] }"],

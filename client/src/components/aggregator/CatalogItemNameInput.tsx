@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { searchShopItemCatalog } from '@/services/aggregatorService';
 import type { ShopItemCatalogEntry } from '@/market/contract';
-import type { AggregatorSource } from '@/types/config';
+import { isGametaSource, type AggregatorSource } from '@/catalog/aggregatorSource';
 import { useDropdownPosition } from '../ui/SelectDropdown';
 import { inputClass } from './AggregatorDialog';
 import {
@@ -12,7 +12,6 @@ import {
   resolvePrimaryChineseSearch,
   searchItemNames,
 } from '@/catalog/itemNames';
-import { isGametaSource } from './aggregatorUtils';
 
 /** Single-line item name input with debounced catalog autocomplete scoped to the active source. */
 export function CatalogItemNameInput({

@@ -265,6 +265,14 @@
 | 一样东西按界面语言叫什么；玩家用自己的语言打了一个名字，说的是哪些东西 | 客户端 `catalog/itemNames.ts`，按中文名查，资料里都用中文名。`gameItemName` 也会换掉一段话里的名字。只有图鉴才有的，例如友邻的介绍，在 `catalog/gameNames.ts` | 客户端 `itemNames.test.ts`。又写了一张名字表，评审人看 |
 | 一样东西的图标是哪张 | 客户端 `components/items/itemIcons.ts`，按名字查。图鉴里的东西多认几种叫法，在旁边的 `handbookIcons.ts` | 客户端 `itemIcons.test.ts`。又写了一张图标表，评审人看 |
 
+### 聚合站
+
+| 事 | 位置 | 谁看着 |
+| --- | --- | --- |
+| 一条信息还算不算数，是谁的，多少钱，什么时候发的，这一类管多久 | 客户端 `catalog/listing.ts`。页面、提醒和愿望单都来问它。同一件事聚合站有几种写法：状态有大写的、带连字符的，时间不写时区，那是中国的时间 | 客户端 `layers.test.ts` 的 `OWNERS`，和 `listing.test.ts` |
+| 星空码长什么样：填表时怎么认，通知里怎么写，游戏里怎么输 | 客户端 `catalog/starCode.ts`，一样一个函数。最后一个和智能体的 `agent/star_visit.py` 说的一样 | 客户端 `starCode.test.ts`。只改了一种语言，评审人看 |
+| 一个区服的信息从哪个网站来 | 客户端 `catalog/aggregatorSource.ts`。跟着游戏区服走，没有人选，也不存 | 类型检查：`AggregatorSource` |
+
 ## 现成的
 
 每个功能都要用的小东西，各有一份现成的。先在这里找，不自己写。

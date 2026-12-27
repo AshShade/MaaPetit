@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aggregatorWindowKey } from '../src/services/aggregatorService';
+import { aggregatorWindowKey } from '@/catalog/listing';
 import {
   addAggregatorVegetablePriceSubscription,
   buildAggregatorVegetablePriceAlertText,

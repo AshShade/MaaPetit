@@ -46,7 +46,7 @@ import { gameItemName } from '@/catalog/itemNames';
 import { fallbackChannelForSource, resolveInitialExactShopTarget } from '@/features/aggregator/channelState';
 import { buildPublishRequests, validatePublishPayload } from '@/components/aggregator/publishRequests';
 import { useAppStore } from '@/stores/appStore';
-import { aggregatorWindowKey } from '@/services/aggregatorService';
+import { aggregatorWindowKey } from '@/catalog/listing';
 
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;

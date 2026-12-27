@@ -3,7 +3,7 @@
  * chosen. A thing that somebody sells without them gets those of its name from `shopCatalog`.
  */
 import { uiLanguage } from '@/i18n';
-import type { AggregatorItem } from '@/market/contract';
+import type { AggregatorItem } from '@/catalog/listing';
 
 export type ShopFilterGroupKey =
   | 'categories'

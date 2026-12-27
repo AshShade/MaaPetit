@@ -2,13 +2,13 @@ import { gameItemName } from '@/catalog/itemNames';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Ellipsis } from 'lucide-react';
-import { normalizeVisitStarCode } from '@/services/starVisitService';
+import { normalizeVisitStarCode } from '@/catalog/starCode';
 import shopPlanet from '@/assets/shop-planet.svg';
-import type { AggregatorItem } from '@/market/contract';
-import type { AggregatorSource } from '@/types/config';
+import { getItemLikes, getItemStarCode, type AggregatorItem } from '@/catalog/listing';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
 import { Button } from '../ui/Button';
 import { AnchoredPopover } from '../ui/AnchoredPopover';
-import { getAggregatorErrorKey, getItemStarCode, getItemLikes } from './aggregatorUtils';
+import { getAggregatorErrorKey } from './aggregatorUtils';
 import { appendSellers, fetchSellers, previewSellers, type Sellers } from './shopSellers';
 
 export type CodeRenderer = (code: string) => ReactNode;

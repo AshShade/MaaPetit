@@ -1,11 +1,11 @@
 import { evidence } from './deliveryEvidence';
-import { CROP_PRICE_RANGES } from '@/market/listingRules';
+import { aggregatorWindowKey, CROP_PRICE_RANGES } from '@/catalog/listing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { captureMarketBatch } from '@/components/app/subscriptionNotifications/marketBatch';
 import { useAggregatorItemSubscriptionNotifier } from '@/components/app/subscriptionNotifications/useAggregatorItemSubscriptionNotifier';
 import { useAggregatorVegetablePriceSubscriptionNotifier } from '@/components/app/subscriptionNotifications/useAggregatorVegetablePriceSubscriptionNotifier';
-import { marketSource, type GameServer } from '@/types/config';
-import { aggregatorWindowKey } from '@/market/listingRules';
+import type { GameServer } from '@/types/config';
+import { sourceForServer } from '@/catalog/aggregatorSource';
 
 const store = vi.hoisted(() => {
   const listeners = new Set<(state: { gameServer: string }) => void>();
@@ -125,7 +125,7 @@ function market(endpoint: 'shop_items' | 'vegetable_prices') {
     cross: () => vi.setSystemTime(boundary + 1000),
     run: shopping ? useAggregatorItemSubscriptionNotifier : useAggregatorVegetablePriceSubscriptionNotifier,
     response: (price = 18) => ({
-      endpoint, stale: false, windowKey: aggregatorWindowKey(endpoint, Date.now(), marketSource(store.getState().gameServer as GameServer)),
+      endpoint, stale: false, windowKey: aggregatorWindowKey(endpoint, Date.now(), sourceForServer(store.getState().gameServer as GameServer)),
       data: { items: [{ id: 1, item_name: '小麦', crops_data: '小麦:' + price, star_code: 'AA11BB22' }] },
     }),
   };

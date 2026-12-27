@@ -1,19 +1,20 @@
+import { AGGREGATOR_SOURCES, type AggregatorSource } from '@/catalog/aggregatorSource';
 import {
-  aggregatorWindowKey, aggregatorWindowStartMs, CROP_PRICE_RANGES, isValidCropPrice, isValidStarCode,
-  normalizeStarCode, parseCropsData, pickItemStarCode, type CropPrice,
-} from '@/market/listingRules';
-export {
-  aggregatorWindowKey, aggregatorWindowStartMs, CROP_PRICE_RANGES, isValidCropPrice,
-  isValidStarCode, normalizeStarCode, parseCropsData, pickItemStarCode, type CropPrice,
-} from '@/market/listingRules';
+  aggregatorWindowKey, filterAggregatorWindowItems, getItemStarCode, isValidCropPrice, vegetablePrices, type AggregatorEndpoint,
+  type AggregatorItem, type CropPrice,
+} from '@/catalog/listing';
+import { isValidStarCode, normalizeStarCode } from '@/catalog/starCode';
 import { getAggregatorClientToken } from './publicationStore';
 import { invoke } from '@tauri-apps/api/core';
 import { apiGet, apiPost } from '@/utils/backendApi';
 import { isTauri } from '@/utils/paths';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
 import { maskUid } from '@/utils/uid';
-import { AGGREGATOR_SOURCES, type AggregatorSource } from '@/types/config';
-import type { AggregatorCacheStatus, AggregatorEndpoint, AggregatorFetchRequest, AggregatorFetchResponse, AggregatorItem, AggregatorIdentity, AggregatorIdentityProfile, AggregatorIdentityStore, AggregatorMutateRequest, AggregatorMutateResponse, AggregatorOwnerTokens, ShopItemCatalogData, ShopItemCatalogEntry } from '@/market/contract';
+import type {
+  AggregatorCacheStatus, AggregatorFetchRequest, AggregatorFetchResponse, AggregatorIdentity, AggregatorIdentityProfile,
+  AggregatorIdentityStore, AggregatorMutateRequest, AggregatorMutateResponse, AggregatorOwnerTokens, ShopItemCatalogData,
+  ShopItemCatalogEntry,
+} from '@/market/contract';
 
 const paths: Record<AggregatorEndpoint, string> = {
   shop_items: '/shop/shop/items', shop_hot: '/shop/shop/items/hot',
@@ -146,29 +147,6 @@ function normalizeBody(endpoint: AggregatorEndpoint, raw: unknown, now = Date.no
     result.items ??= result.tickets; delete result.tickets; return filterAggregatorWindowItems(endpoint, result, now);
   }
   return filterAggregatorWindowItems(endpoint, data, now);
-}
-function parseItemTime(value: unknown): number | null {
-  if (typeof value !== 'string' || !value) return null;
-  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
-  const normalized = value.replace(' ', 'T') + (hasZone ? '' : '+08:00');
-  const timestamp = Date.parse(normalized); return Number.isFinite(timestamp) ? timestamp : null;
-}
-/** Also exported for UI-side filtering before rendering responses received near reset. */
-export function filterAggregatorWindowItems(endpoint: AggregatorEndpoint, data: unknown, now = Date.now(), source?: AggregatorSource): unknown {
-  if (!['vegetable_prices', 'shop_items'].includes(endpoint) || !data || typeof data !== 'object') return data;
-  const record = data as Record<string, unknown>;
-  if (!Array.isArray(record.items)) return data;
-  const start = aggregatorWindowStartMs(endpoint, now, source);
-  const items = record.items.filter(item => {
-    const timestamp = parseItemTime(item?.published_at) ?? parseItemTime(item?.created_at);
-    return timestamp === null || timestamp >= start;
-  });
-  const removed = record.items.length - items.length;
-  if (!removed) return data;
-  const pagination = { ...record.pagination as Record<string, number> };
-  pagination.total = Math.max(0, Number(pagination.total ?? record.items.length) - removed);
-  if (pagination.limit > 0) pagination.totalPages = Math.ceil(pagination.total / pagination.limit);
-  return { ...record, items, pagination };
 }
 function present(r: AggregatorFetchResponse, n: ReturnType<typeof normalizeAggregatorRequest>): AggregatorFetchResponse {
   const data = r.data as Record<string, unknown>;
@@ -680,23 +658,11 @@ export function setAggregatorIdentity(identity: AggregatorIdentity): AggregatorI
   writeLocal('identity', normalized); return normalized;
 }
 
-export function vegetablePrices(item: AggregatorItem): CropPrice[] {
-  const prices = parseCropsData(item.crops_data);
-  if (prices.length) return prices;
-  const price = Number(item.related_value);
-  if (item.related_name && Number.isFinite(price) && price > 0) return [{ crop: item.related_name, price }];
-
-  // Some CN tickets retain only the generated title. Never infer a price from free-form notes.
-  const match = /^(\S+)\s+(\d+)碎钱$/.exec(typeof item.title === 'string' ? item.title.trim() : '');
-  if (!match || !Object.prototype.hasOwnProperty.call(CROP_PRICE_RANGES, match[1]) || !isValidCropPrice(match[1], Number(match[2]))) return [];
-  return [{ crop: match[1], price: Number(match[2]) }];
-}
-
 export interface MergedVegetablePlayer { key: string; authorName: string; authorUid: string; starCode: string; crops: CropPrice[]; items: AggregatorItem[] }
 export function mergeVegetablePlayers(items: AggregatorItem[]): MergedVegetablePlayer[] {
   const groups = new Map<string, MergedVegetablePlayer>();
   for (const item of items) {
-    const starCode = pickItemStarCode(item);
+    const starCode = getItemStarCode(item);
     const key = item.author_uid ? `uid:${item.author_uid}` : starCode ? `star:${starCode}` : `item:${item.id}`;
     const group = groups.get(key) ?? { key, authorName: item.author_name ?? '', authorUid: item.author_uid ?? '', starCode, crops: [], items: [] };
     group.crops.push(...vegetablePrices(item));

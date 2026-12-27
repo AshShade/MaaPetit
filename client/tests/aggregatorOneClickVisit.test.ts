@@ -5,10 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AggregatorPage from '../src/components/AggregatorPage';
 import { StarVisitButton } from '../src/components/items/StarCode';
-import { aggregatorWindowKey } from '../src/services/aggregatorService';
+import { aggregatorWindowKey, type AggregatorChannel, type AggregatorItem } from '@/catalog/listing';
 import { useAppStore } from '../src/stores/appStore';
 import { useStarVisitStore } from '../src/services/starVisitService';
-import type { AggregatorChannel, AggregatorItem } from '../src/market/contract';
 import type { ProjectInterface } from '../src/types/interface';
 
 const fixture = vi.hoisted(() => ({

@@ -4,8 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShoppingList } from '../src/components/aggregator/ShoppingList';
 import AggregatorPage from '../src/components/AggregatorPage';
-import { aggregatorWindowKey } from '../src/services/aggregatorService';
-import type { AggregatorChannel, AggregatorItem } from '../src/market/contract';
+import { aggregatorWindowKey, type AggregatorChannel, type AggregatorItem } from '@/catalog/listing';
 
 const fixture = vi.hoisted(() => ({
   channel: 'shop' as AggregatorChannel,

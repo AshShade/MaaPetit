@@ -1,5 +1,6 @@
-import type { AggregatorChannel, AggregatorIdentity } from '@/market/contract';
-import { normalizeStarCode } from '@/services/aggregatorService';
+import type { AggregatorIdentity } from '@/market/contract';
+import type { AggregatorChannel } from '@/catalog/listing';
+import { normalizeStarCode } from '@/catalog/starCode';
 import { DEFAULT_VEGETABLE_CROPS, FEATURED_FLOWER_TYPES, type VegetableRowInput } from './aggregatorUtils';
 
 export const PUBLISH_DRAFT_STORAGE_KEY = 'maapetit.aggregator.publishDrafts.v1';

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Bell, BellRing, BellOff, Minus, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { normalizeShoppingName, type ShoppingItem } from '@/aggregator/shoppingList';
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
 import { SellerButton, type CodeRenderer } from './SellerCodes';
 import { toast } from 'sonner';
 import { uiLanguage } from '@/i18n';

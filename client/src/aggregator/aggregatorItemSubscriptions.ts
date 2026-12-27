@@ -1,5 +1,5 @@
-import type { AggregatorItem } from '@/market/contract';
-import { normalizeAlertStarCode, pickItemStarCode } from '@/market/listingRules';
+import { getItemStarCode, isStillOpen, type AggregatorItem } from '@/catalog/listing';
+import { normalizeAlertStarCode } from '@/catalog/starCode';
 import { subscriptionSettlement, type SubscriptionResult } from './subscriptionSettlement';
 
 export interface AggregatorItemSubscription {
@@ -214,7 +214,7 @@ export function listingMatchesSubscription(
 }
 
 function starCode(item: AggregatorItem): string {
-  return normalizeAlertStarCode(pickItemStarCode(item));
+  return normalizeAlertStarCode(getItemStarCode(item));
 }
 
 export interface AggregatorReminderTextLabels {
@@ -233,9 +233,7 @@ const defaultReminderTextLabels: AggregatorReminderTextLabels = {
 };
 
 export function isActiveShoppingListing(itemName: string, item: AggregatorItem, options?: ListingMatchOptions): boolean {
-  const status = String(item.status ?? 'active').trim().toLocaleLowerCase().replace(/[\s-]+/g, '_');
-  return !['closed', 'fulfilled', 'sold_out', 'sold', 'completed'].includes(status)
-    && listingMatchesSubscription(itemName, String(item.item_name ?? ''), options);
+  return isStillOpen(item) && listingMatchesSubscription(itemName, String(item.item_name ?? ''), options);
 }
 
 export function buildAggregatorReminderItemText(

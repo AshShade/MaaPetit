@@ -1,8 +1,7 @@
 import { VirtualMarketRows } from './VirtualMarketRows';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { vegetablePrices } from '@/services/aggregatorService';
-import type { AggregatorItem } from '@/market/contract';
+import { vegetablePrices, type AggregatorItem } from '@/catalog/listing';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
 import { listingIcons } from './listingIcons';
 import { gameItemName } from '@/catalog/itemNames';

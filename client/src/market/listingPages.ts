@@ -1,5 +1,6 @@
-import { aggregatorFetch, aggregatorWindowKey } from '@/services/aggregatorService';
-import type { AggregatorFetchRequest, AggregatorFetchResponse, AggregatorListData, AggregatorItem } from './contract';
+import { aggregatorFetch } from '@/services/aggregatorService';
+import { aggregatorWindowKey, type AggregatorItem } from '@/catalog/listing';
+import type { AggregatorFetchRequest, AggregatorFetchResponse, AggregatorListData } from './contract';
 
 export const LOCAL_SEARCH_PAGE_LIMIT = 50;
 export const LOCAL_SEARCH_MAX_PAGES = 20;

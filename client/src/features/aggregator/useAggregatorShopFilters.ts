@@ -14,8 +14,9 @@ import {
 import { shopCatalogItems } from '@/catalog/shopCatalog';
 import { useShopCollection } from '@/components/aggregator/shopCollection';
 import { responseBelongsToWindow } from '@/components/aggregator/useAggregatorFeed';
-import type { AggregatorChannel, AggregatorFetchResponse, AggregatorItem, AggregatorListData } from '@/market/contract';
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorFetchResponse, AggregatorListData } from '@/market/contract';
+import type { AggregatorChannel, AggregatorItem } from '@/catalog/listing';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
 
 interface ShopSnapshot {
   scopeKey: string;

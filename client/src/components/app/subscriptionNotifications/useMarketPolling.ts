@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useAppStore } from '@/stores/appStore';
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
 import type { SubscriptionResult } from '@/aggregator/subscriptionSettlement';
 import { beginSubscriptionNotification } from '@/services/subscriptionNotification';
 import { loggers } from '@/utils/logger';

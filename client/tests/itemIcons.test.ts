@@ -6,7 +6,7 @@ import { itemIconUrl, pictureOf, pictureUnder, PICTURED_NAMES, WIKI_ICON_BASE, W
 describe('Wiki index provenance and path safety', () => {
   it('uses only relative CDN paths, with no BOM, binary data or forbidden metadata', () => {
     const file = readFileSync(new URL('../src/data/aggregatorWikiIcons.json', import.meta.url));
-    expect(file.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(false);
+    expect([...file.subarray(0, 3)]).not.toEqual([0xef, 0xbb, 0xbf]);
     expect(Object.keys(paths).length).toBeGreaterThan(3500);
     for (const [name, path] of Object.entries(paths)) {
       expect(WIKI_ICON_PATH.test(path), name).toBe(true);

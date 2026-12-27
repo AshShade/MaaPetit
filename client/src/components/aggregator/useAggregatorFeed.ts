@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { aggregatorFetch, aggregatorClearCache, aggregatorWindowKey, aggregatorWindowJitter, clearAggregatorOwnerTokens, pickItemStarCode } from '@/services/aggregatorService';
-import type { AggregatorFetchRequest, AggregatorFetchResponse, AggregatorListData, AggregatorItem, VegetablePresetData } from '@/market/contract';
-import { isGametaSource } from './aggregatorUtils';
+import { aggregatorFetch, aggregatorClearCache, aggregatorWindowJitter, clearAggregatorOwnerTokens } from '@/services/aggregatorService';
+import { aggregatorWindowKey, getItemStarCode, type AggregatorItem } from '@/catalog/listing';
+import type { AggregatorFetchRequest, AggregatorFetchResponse, AggregatorListData, VegetablePresetData } from '@/market/contract';
+import { isGametaSource } from '@/catalog/aggregatorSource';
 import { scheduleResetReload } from './resetScheduler';
 
 import { LOCAL_SEARCH_MAX_PAGES, fetchAggregatedPages, responseBelongsToWindow } from '@/market/listingPages';
@@ -30,7 +31,7 @@ function nextBatch(batch: ListingBatch | null) {
 }
 
 function appendPage(previous: ListingBatch, batch: ListingBatch): ListingBatch {
-  const key = (item: AggregatorItem) => batch.data.grouped ? item.item_name : JSON.stringify([item.id, pickItemStarCode(item), item.item_name]);
+  const key = (item: AggregatorItem) => batch.data.grouped ? item.item_name : JSON.stringify([item.id, getItemStarCode(item), item.item_name]);
   const seen = new Set(previous.data.items.map(key));
   const items = [...previous.data.items];
   for (const item of batch.data.items) {

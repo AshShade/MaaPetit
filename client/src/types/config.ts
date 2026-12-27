@@ -2,7 +2,8 @@
 
 import type { ActionConfig, OptionValue } from './interface';
 import type { AccentColor, CustomAccent } from '@/themes/types';
-import { GAME_SERVERS, type GameServer } from '@/catalog/gameClock';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
+import type { GameServer } from '@/catalog/gameClock';
 
 export const DEFAULT_MAX_LOGS_PER_INSTANCE = 500;
 
@@ -110,19 +111,6 @@ export type UpdateChannel = 'stable' | 'beta';
 
 // The servers of the game and their clocks are in the catalog. They are passed on here to those who import them by this name.
 export { parseGameServer, toServerDate, type GameServer } from '@/catalog/gameClock';
-
-// Market providers are a consequence of the game server, never a second preference.
-export type AggregatorSource = 'cn' | `gameta_${Exclude<GameServer, 'cn'>}`;
-
-export function marketSource(server: GameServer = 'cn'): AggregatorSource {
-  return server === 'cn' ? 'cn' : `gameta_${server}`;
-}
-
-export const AGGREGATOR_SOURCES = GAME_SERVERS.map(marketSource);
-
-export function serverForSource(source: unknown): GameServer {
-  return GAME_SERVERS.find(server => marketSource(server) === source) ?? 'cn';
-}
 
 // 截图帧率类型
 export type ScreenshotFrameRate = 'unlimited' | '5' | '1' | '0.2' | '0.033';

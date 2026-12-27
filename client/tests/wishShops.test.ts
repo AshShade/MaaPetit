@@ -38,7 +38,7 @@ vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => 
 
 import i18n from '@/i18n';
 import { WishShops } from '@/features/furniture-clothing/WishShops';
-import { aggregatorWindowKey } from '@/services/aggregatorService';
+import { aggregatorWindowKey } from '@/catalog/listing';
 import { shopDay } from '@/services/shopOffersService';
 import { findShops, markBought, skipShop, useWishShops } from '@/flows/wishShops';
 import { purchasesLeft, setPurchasesLeft, usePurchases } from '@/records/purchases/purchasesStore';

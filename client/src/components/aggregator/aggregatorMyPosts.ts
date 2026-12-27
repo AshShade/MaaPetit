@@ -1,7 +1,8 @@
-import { aggregatorFetch, getAggregatorOwnerTokens, MY_POSTS_TOKENS_PER_GROUP, parseCropsData, setAggregatorOwnerToken } from '@/services/aggregatorService';
-import type { AggregatorAction, AggregatorChannel, AggregatorMutateRequest, AggregatorOwnerTokens, MyPostsData } from '@/market/contract';
+import { aggregatorFetch, getAggregatorOwnerTokens, MY_POSTS_TOKENS_PER_GROUP, setAggregatorOwnerToken } from '@/services/aggregatorService';
+import { AGGREGATOR_CHANNELS, isStillOpen, parseCropsData, siteTime, type AggregatorChannel } from '@/catalog/listing';
+import type { AggregatorAction, AggregatorMutateRequest, AggregatorOwnerTokens, MyPostsData } from '@/market/contract';
 import type { ListingIconInput } from './listingIcons';
-import { AGGREGATOR_CHANNELS, CHANNEL_OWNER_ENDPOINT } from './aggregatorUtils';
+import { CHANNEL_OWNER_ENDPOINT } from './aggregatorUtils';
 
 /** Owner tokens this device holds, per channel: post id → token. */
 export type OwnedTokens = Record<AggregatorChannel, Record<string, string>>;
@@ -50,7 +51,6 @@ const TYPE_CHANNELS: Readonly<Record<string, AggregatorChannel>> = {
   consignment: 'consignment',
   wanted: 'wanted',
 };
-const ENDED_STATUSES = new Set(['closed', 'fulfilled', 'sold_out', 'sold', 'completed', 'rejected', 'deleted', 'expired']);
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const has = (record: object, key: string) => Object.prototype.hasOwnProperty.call(record, key);
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
@@ -76,13 +76,6 @@ function resolveChannel(type: string, id: string, owned: OwnedTokens): Aggregato
   if (has(TYPE_CHANNELS, type)) return TYPE_CHANNELS[type];
   const matches = AGGREGATOR_CHANNELS.filter(channel => has(owned[channel] ?? {}, id));
   return matches.length === 1 ? matches[0] : null;
-}
-
-function timeValue(value: string): number {
-  if (!value) return 0;
-  const normalized = value.replace(' ', 'T');
-  const ms = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}+08:00`);
-  return Number.isFinite(ms) ? ms : 0;
 }
 
 function extractVegetableCrops(item: Record<string, unknown>, name: string): string[] {
@@ -127,7 +120,7 @@ export function parseMyPosts(data: unknown, owned: OwnedTokens): MyPost[] {
       ...(channel === 'vegetable_price' ? { crops: extractVegetableCrops(item, name) } : {}),
       count: Number.isSafeInteger(count) && count > 0 ? count : null,
       status,
-      ended: ENDED_STATUSES.has(status),
+      ended: !isStillOpen({ status }),
       pending: status === 'pending',
       createdAt: text(item.published_at) || text(item.publishedAt) || text(item.created_at) || text(item.createdAt),
       starCode: text(item.star_code) || text(item.starCode),
@@ -135,7 +128,7 @@ export function parseMyPosts(data: unknown, owned: OwnedTokens): MyPost[] {
     });
   }
   const order = (channel: AggregatorChannel) => AGGREGATOR_CHANNELS.indexOf(channel);
-  return posts.sort((a, b) => order(a.channel) - order(b.channel) || Number(a.ended) - Number(b.ended) || timeValue(b.createdAt) - timeValue(a.createdAt));
+  return posts.sort((a, b) => order(a.channel) - order(b.channel) || Number(a.ended) - Number(b.ended) || (siteTime(b.createdAt) ?? 0) - (siteTime(a.createdAt) ?? 0));
 }
 
 export function getMyPostIconInput(post: MyPost): ListingIconInput {

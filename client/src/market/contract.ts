@@ -1,7 +1,7 @@
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorSource } from '@/catalog/aggregatorSource';
+import type { AggregatorEndpoint, AggregatorItem } from '@/catalog/listing';
+
 /** Contract v2.0.0: keep camelCase DTO fields aligned with commands/aggregator.rs. */
-export type AggregatorEndpoint = 'shop_items' | 'shop_hot' | 'shop_item_catalog' | 'vegetable_preset' | 'vegetable_prices' | 'vegetable_export' | 'featured_flowers' | 'consignment_items' | 'wanted_items' | 'wanted_offers' | 'my_posts';
-export type AggregatorChannel = 'shop' | 'vegetable_price' | 'featured_flower' | 'consignment' | 'wanted';
 export type ShopProductFilters = Partial<Record<'cat' | 'sub' | 'type' | 'color' | 'material' | 'style' | 'quality', string>>;
 export interface AggregatorFetchRequest {
   endpoint: AggregatorEndpoint;
@@ -29,22 +29,6 @@ export interface AggregatorCacheStatus {
   totalCacheHits: number; totalNotModifiedHits: number;
 }
 export interface AggregatorPagination { page: number; limit: number; total: number; totalPages?: number; upstreamTotal?: number }
-/** Unknown upstream columns remain optional; UI should use guarded fallbacks. */
-export interface AggregatorItem {
-  id: string | number; star_code?: string; author_name?: string; author_uid?: string;
-  /** CN product rows carry listing IDs only inside the embedded seller preview. */
-  codes?: AggregatorItem[];
-  seller_count?: number;
-  item_name?: string; item_count?: number; price?: number | string | null; notes?: string | null;
-  catalog_price?: number | string | null; catalog_category?: string | null;
-  catalog_subcategory?: string | null; catalog_item_type?: string | null;
-  catalog_style?: string | null; catalog_color?: string | null; catalog_colors?: string | null;
-  catalog_material?: string | null; catalog_materials?: string | null;
-  catalog_set?: string | null; catalog_quality?: string | null;
-  description?: string; crops_data?: string; related_name?: string; related_value?: string | number;
-  flower?: string; created_at?: string; published_at?: string;
-  [key: string]: unknown;
-}
 export interface ShopSellerPage {
   item_name: string;
   codes: AggregatorItem[];

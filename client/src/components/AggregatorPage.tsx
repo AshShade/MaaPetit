@@ -1,7 +1,5 @@
 import { useTabEntry } from '@/components/ui/useTabEntry';
 import { catalogTagLabel } from '@/i18n/catalogLabels';
-import { AGGREGATOR_SOURCES } from '@/types/config';
-import { aggregatorWindowStartMs, pickItemStarCode } from '@/market/listingRules';
 import { SortControl } from './ui/SortControl';
 import { CropPriceListings, cropLayout } from './aggregator/CropPriceListings';
 import { VirtualMarketRows } from './aggregator/VirtualMarketRows';
@@ -22,9 +20,9 @@ import { maskUid } from '@/utils/uid';
 import { Clock, FunnelX, RefreshCw, Plus, ExternalLink, LayoutGrid, List, UserRound, Heart, ShoppingCart, Copy, HandHeart, Check, PackageX, Flag, ClipboardList, TrendingUp, House, Globe, Search } from 'lucide-react';
 import { useIsMobile, useMediaQuery } from '@/hooks/useIsMobile';
 import { useStarVisitAvailability } from '@/hooks/useStarVisitAvailability';
-import { aggregatorFetch, aggregatorMutate, getAggregatorClientToken, getAggregatorIdentity, getAggregatorIdentityStore, setAggregatorOwnerToken, type CropPrice } from '@/services/aggregatorService';
-import type { AggregatorChannel, AggregatorItem, WantedOffersData } from '@/market/contract';
-import { marketCardGrid, shopCardGrid, CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, formatPagePrices, resetDuration, formatItemTimestamp, getChannelSiteUrl, getItemAuthorName, getItemAuthorUid, getItemStarCode, getItemLikes, getItemOfferCount, getItemDisplayPrice, getWantedMatchChannel, openExternalUrl, setMyWantedOfferId, validateIdentityInput, type AggregatorViewMode, getAggregatorErrorKey, getVegetableReportTarget } from './aggregator/aggregatorUtils';
+import { aggregatorFetch, aggregatorMutate, getAggregatorClientToken, getAggregatorIdentity, getAggregatorIdentityStore, setAggregatorOwnerToken } from '@/services/aggregatorService';
+import type { WantedOffersData } from '@/market/contract';
+import { marketCardGrid, shopCardGrid, CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, formatPagePrices, resetDuration, formatItemTimestamp, getChannelSiteUrl, getWantedMatchChannel, openExternalUrl, setMyWantedOfferId, validateIdentityInput, type AggregatorViewMode, getAggregatorErrorKey, getVegetableReportTarget } from './aggregator/aggregatorUtils';
 import { AggregatorDialog, Field, inputClass, buttonClass, primaryClass } from './aggregator/AggregatorDialog';
 import { IdentityDialog, IdentityFields, IdentitySwitcher, PublishDialog } from './aggregator/AggregatorForms';
 import { MyPostsDialog } from './aggregator/MyPostsDialog';
@@ -45,7 +43,7 @@ import { QuantityControl, ShoppingList } from './aggregator/ShoppingList';
 import { aggregatorLikeKey } from './aggregator/aggregatorLikes';
 import { AggregatorVegetablePriceSubscriptionsPanel } from './aggregator/AggregatorVegetablePriceSubscriptionsPanel';
 import clsx from 'clsx';
-import { activeListingStatus, type MarketTarget } from '@/features/aggregator/channelState';
+import { type MarketTarget } from '@/features/aggregator/channelState';
 import { useAggregatorChannel } from '@/features/aggregator/useAggregatorChannel';
 import { useAggregatorSubscriptions } from '@/features/aggregator/useAggregatorSubscriptions';
 import { copyTextToClipboard } from '@/utils/clipboard';
@@ -54,8 +52,9 @@ import {
   type StarVisitAvailability,
   type StarVisitState,
 } from '@/services/starVisitService';
+import { AGGREGATOR_SOURCES } from '@/catalog/aggregatorSource';
+import { aggregatorWindowStartMs, type CropPrice, type AggregatorChannel, type AggregatorItem, getItemAuthorName, getItemAuthorUid, getItemStarCode, getItemLikes, getItemOfferCount, getItemDisplayPrice, isStillOpen } from '@/catalog/listing';
 
-const activeStatus = activeListingStatus;
 
 const tradeCardLayout = 'mp-card min-w-0 p-3 flex flex-col gap-2';
 const tradeItemLayout = 'flex items-center gap-2 min-w-0 @min-[480px]:@max-[680px]:col-span-full';
@@ -309,19 +308,19 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
         );
       }
     }
-    if (writable && channel === 'vegetable_price' && !ownerToken && activeStatus(item)) {
+    if (writable && channel === 'vegetable_price' && !ownerToken && isStillOpen(item)) {
       buttons.push(
         <Button key="report-risk" variant="quiet" size="sm" iconOnly icon={<Flag size={15} />}
           ariaLabel={t('aggregator.reportRiskAction')} tooltip={t('aggregator.reportRiskAction')}
           onClick={() => setOverlay({ type: 'report_risk', item })} />,
       );
     }
-    if (writable && ownerToken && activeStatus(item)) {
+    if (writable && ownerToken && isStillOpen(item)) {
       buttons.push(
         <button key="close" type="button" className={compactBtn} onClick={() => setOverlay({ type: 'confirm', item, action: { action: closeAction, id, data: { ownerToken } } })}>{channel === 'vegetable_price' || channel === 'consignment' ? t('common.delete') : t('aggregator.closePost')}</button>,
       );
     }
-    if (writable && channel === 'consignment' && activeStatus(item)) {
+    if (writable && channel === 'consignment' && isStillOpen(item)) {
       const ruleId = `consignment-sold-out-${id}`;
       buttons.push(
         <button
@@ -344,7 +343,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
         buttons.push(
           <button key="offers" type="button" className={`${compactBtn} mp-btn-selected`} onClick={() => setOverlay({ type: 'offers', item })}>{t('aggregator.viewHelpers')} ({getItemOfferCount(item)})</button>,
         );
-      } else if (activeStatus(item)) {
+      } else if (isStillOpen(item)) {
         if (actions.offerIds.includes(id)) {
           buttons.push(
             <span key="offered" className="inline-flex items-center gap-1 min-h-8 px-2 sm:px-2.5 rounded-md border border-success/35 bg-success/12 text-xs font-medium text-success whitespace-nowrap"><Check className="w-3.5 h-3.5" />{t('aggregator.offered')}</span>,
@@ -357,7 +356,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
         }
       }
     }
-    if (showCompletedInline && !activeStatus(item)) {
+    if (showCompletedInline && !isStillOpen(item)) {
       buttons.push(<span key="completed" className="text-xs text-text-muted">{t('aggregator.completed')}</span>);
     }
     if (!buttons.length) return null;
@@ -466,7 +465,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
     <button type="button" className="text-xs font-mono text-text-muted hover:text-accent transition-colors"
       data-mp-tooltip={t('aggregator.copyUid')} onClick={() => void copy(uid)}>UID {maskUid(uid)}</button>
   );
-  const identity = (item: AggregatorItem, timestamp?: string, canVisit = activeStatus(item), cardActions?: ReactNode) => {
+  const identity = (item: AggregatorItem, timestamp?: string, canVisit = isStillOpen(item), cardActions?: ReactNode) => {
     const code = getItemStarCode(item), uid = getItemAuthorUid(item);
     const author = getItemAuthorName(item);
     const showAuthor = author ? author !== code && author !== uid : !code && !uid;
@@ -773,7 +772,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
           : isCropChannel ? (
             <CropPriceListings season={filters.season} listings={listings} view={view} note={meaningfulNote}
               seller={({ item, records }) => identity(item, formatItemTimestamp(item.published_at ?? item.created_at, feed.now),
-                records.some(activeStatus))}
+                records.some(isStillOpen))}
               writable={market.canPost} actions={record => itemActions(record, false)}
             />
           )
@@ -812,21 +811,21 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
                       {(!flower || Number(item.item_count) > 1) && <span className="font-medium text-accent tabular-nums"><span className="sr-only">{t('aggregator.quantity')}</span>×{item.item_count ?? 1}</span>}
                       {price !== null && <span className="text-caption tabular-nums text-text-secondary"><strong className="text-accent">{price}</strong> {t('aggregator.currency')}</span>}
                       {records.some(record => feedGroup.owners[String(record.id)]) && <span className="mp-pill mp-pill-accent">{t('aggregator.mine')}</span>}
-                      {!activeStatus(item) && <span className="mp-pill mp-pill-neutral">{t('aggregator.completed')}</span>}
+                      {!isStillOpen(item) && <span className="mp-pill mp-pill-neutral">{t('aggregator.completed')}</span>}
                     </div>
                     {flower && card && <time className="block text-caption text-text-muted tabular-nums">{timestamp}</time>}
                     {note && <p data-mp-tooltip={note} className="line-clamp-2 break-words text-caption text-text-secondary">{note}</p>}
                   </div>
                 </div>
                 <div className={flower ? (card ? 'max-w-full ms-auto' : 'min-w-0 flex-[1_1_210px]') : card ? 'mt-auto min-w-0' : 'min-w-0'}>
-                  {identity(item, flower && card ? undefined : timestamp, records.some(activeStatus), card ? rowActions : undefined)}
+                  {identity(item, flower && card ? undefined : timestamp, records.some(isStillOpen), card ? rowActions : undefined)}
                 </div>
                 {!card && rowActions && <div className="min-w-0 justify-self-end [&>div]:justify-end">{rowActions}</div>}
               </article>;
             }} />
           : view === 'card' ? <div className={marketCardGrid}>{listings.map(({ key, item, records }) => {
             const isMine = records.some(record => feedGroup.owners[String(record.id)]);
-            const isSingleClosed = !activeStatus(item);
+            const isSingleClosed = !isStillOpen(item);
             const timestamp = formatItemTimestamp(item.published_at ?? item.created_at, feed.now);
             const actionsNode = itemActions(records[0], false);
             return <article key={key} data-aggregator-card={channel} className="mp-card @container mp-card-panel flex flex-col min-w-0 hover:border-border-strong transition-colors">
@@ -842,14 +841,14 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
                   </div>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 min-w-0">
-                  {identity(item, timestamp, records.some(activeStatus), actionsNode)}
+                  {identity(item, timestamp, records.some(isStillOpen), actionsNode)}
                 </div>
               </div>
             </article>;
           })}</div>
             : isCompactList ? <div data-aggregator-mobile-list="true" data-aggregator-compact-list="true" className="mp-card mp-card-panel w-full min-w-0 shrink-0 divide-y divide-border overflow-hidden">{listings.map(({ key, item, records }) => {
               const isMine = records.some(record => feedGroup.owners[String(record.id)]);
-              const isSingleClosed = !activeStatus(item);
+              const isSingleClosed = !isStillOpen(item);
               const timestamp = formatItemTimestamp(item.published_at ?? item.created_at, feed.now);
               const actionsNode = itemActions(records[0], false);
               return <div key={key} data-aggregator-list-row={channel} className="py-2 px-3 flex flex-col gap-1.5 min-w-0">
@@ -864,12 +863,12 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  {identity(item, timestamp, records.some(activeStatus))}
+                  {identity(item, timestamp, records.some(isStillOpen))}
                   {actionsNode}
                 </div>
               </div>;
             })}</div>
-              : <div className="mp-card mp-card-panel w-full min-w-0 shrink-0 overflow-x-auto"><table className="mp-table table-fixed w-full min-w-[720px]"><colgroup><col className="w-[26%]" /><col className="w-[22%]" /><col />{showActionColumn && <col className="w-[22%]" />}</colgroup><thead><tr><th className="!pl-4">{t('aggregator.itemName')}</th><th>{t('aggregator.publisher')}</th><th>{t('aggregator.details')}</th>{showActionColumn && <th className="r !pr-4">{t('aggregator.actions')}</th>}</tr></thead><tbody>{listings.map(({ key, item, records }, index) => <tr key={key} className="transition-colors"><td className="font-medium !pl-4 !py-1.5"><div className="flex items-start gap-3 min-w-0"><AggregatorItemVisual variant="list" icons={listingIcons(channel, item)} language={i18n.language} /><div className="min-w-0 break-words pt-0.5"><div className="text-heading font-bold leading-5 text-text-primary">{itemName(item)}</div><time className="block text-xs font-normal text-text-muted mt-1 tabular-nums">{formatItemTimestamp(item.published_at ?? item.created_at, feed.now)}</time></div></div></td><td className="!py-1.5">{identity(item, undefined, records.some(activeStatus))}</td><td className="space-y-1 !py-1.5">{details(item, 'list')}</td>{showActionColumn && <td className="!pr-4 !py-1.5"><div className="flex justify-end">{tableActions[index]}</div></td>}</tr>)}</tbody></table></div>}
+              : <div className="mp-card mp-card-panel w-full min-w-0 shrink-0 overflow-x-auto"><table className="mp-table table-fixed w-full min-w-[720px]"><colgroup><col className="w-[26%]" /><col className="w-[22%]" /><col />{showActionColumn && <col className="w-[22%]" />}</colgroup><thead><tr><th className="!pl-4">{t('aggregator.itemName')}</th><th>{t('aggregator.publisher')}</th><th>{t('aggregator.details')}</th>{showActionColumn && <th className="r !pr-4">{t('aggregator.actions')}</th>}</tr></thead><tbody>{listings.map(({ key, item, records }, index) => <tr key={key} className="transition-colors"><td className="font-medium !pl-4 !py-1.5"><div className="flex items-start gap-3 min-w-0"><AggregatorItemVisual variant="list" icons={listingIcons(channel, item)} language={i18n.language} /><div className="min-w-0 break-words pt-0.5"><div className="text-heading font-bold leading-5 text-text-primary">{itemName(item)}</div><time className="block text-xs font-normal text-text-muted mt-1 tabular-nums">{formatItemTimestamp(item.published_at ?? item.created_at, feed.now)}</time></div></div></td><td className="!py-1.5">{identity(item, undefined, records.some(isStillOpen))}</td><td className="space-y-1 !py-1.5">{details(item, 'list')}</td>{showActionColumn && <td className="!pr-4 !py-1.5"><div className="flex justify-end">{tableActions[index]}</div></td>}</tr>)}</tbody></table></div>}
       {feed.hasNextPage && feed.loading && (
         <div role="status" className="shrink-0 text-center text-caption text-text-muted">{t('common.loading')}</div>
       )}
@@ -1000,7 +999,7 @@ export function WantedMatchesDialog({
               {meta && <p className="text-xs text-text-secondary truncate">{meta}</p>}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              {code ? renderCode(code, { targetLabel: author || name, active: activeStatus(item) }) : (
+              {code ? renderCode(code, { targetLabel: author || name, active: isStillOpen(item) }) : (
                 <>
                   {uid && renderUid(uid)}
                   <button type="button" className={`${buttonClass} mp-btn-sm`} onClick={() => onOpenInChannel(item)}>
@@ -1035,7 +1034,7 @@ function OffersDialog({ item, ownerToken, starVisit, starVisitAvailability, onCl
   return <AggregatorDialog title={t('aggregator.viewHelpers')} onClose={onClose} busy={busy} footer={claimId ? <><button className={buttonClass} disabled={busy} onClick={() => setClaimId(null)}>{t('common.cancel')}</button><button className={primaryClass} disabled={busy} onClick={() => void claim()}><Check className="w-4 h-4" />{t('aggregator.confirmHelper')}</button></> : undefined}>
     {loading ? <p role="status">{t('common.loading')}</p> : !offers.length ? <p className="text-sm text-text-muted">{t('aggregator.noHelpers')}</p> : offers.map(offer => {
       const offerName = String(offer.name ?? offer.author_name ?? t('aggregator.anonymous'));
-      const offerCode = pickItemStarCode(offer);
+      const offerCode = getItemStarCode(offer);
       return <label key={String(offer.id)} className="flex gap-3 items-start border-b border-border py-3 cursor-pointer"><input type="radio" name="helper" checked={claimId === String(offer.id)} onChange={() => setClaimId(String(offer.id))} className="mt-1" /><div className="min-w-0 flex-1"><p className="text-sm font-medium">{offerName}</p><div className="flex flex-wrap items-center gap-1.5 mt-0.5"><span className="font-mono text-sm text-accent">{offerCode || maskUid(String(offer.uid ?? ''))}</span><StarVisitButton rawCode={offerCode} targetLabel={offerName} starVisit={starVisit} availability={starVisitAvailability} stopPropagation /></div><p className="text-xs text-text-secondary break-words">{String(offer.note ?? '')}</p></div></label>;
     })}
     {claimId && <p className="text-sm text-text-secondary">{t('aggregator.confirmHelperHint')}</p>}{error && <p role="alert" className="text-error text-sm">{error}</p>}

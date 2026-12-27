@@ -11,7 +11,7 @@ import { useAppStore } from '@/stores/appStore';
 import { DAILY_PURCHASES } from '@/records/purchases';
 import { setPurchasesLeft, usePurchasesLeft } from '@/records/purchases/store';
 import { useWishlistStore } from '@/records/wishlist/store';
-import { marketSource } from '@/types/config';
+import { sourceForServer } from '@/catalog/aggregatorSource';
 import { livingItemName } from '@/catalog/livingCatalog';
 import type { ShopStop } from '@/records/wishlist';
 import { StarCode } from '@/components/items/StarCode';
@@ -30,7 +30,7 @@ export function WishShops() {
   const { left: known, most, reading, notice } = usePurchasesLeft(day);
   // 不知道给友邻买过几件时照没买过的排，下面写着
   const left = known ?? most;
-  const source = useAppStore((state) => marketSource(state.gameServer));
+  const source = useAppStore((state) => sourceForServer(state.gameServer));
   const { progress, search, skipped } = useWishShops();
   const today = search?.day === day ? search : null;
   useNextDay(today?.day ?? (left < DAILY_PURCHASES ? day : ''));

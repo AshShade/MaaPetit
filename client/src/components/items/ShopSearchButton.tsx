@@ -1,6 +1,6 @@
 import { Navigation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { AggregatorChannel } from '@/market/contract';
+import type { AggregatorChannel } from '@/catalog/listing';
 
 /** 去聚合站搜一件东西；不写频道时是格连商店 */
 export type SearchMarket = (query: string, channel?: AggregatorChannel) => void;

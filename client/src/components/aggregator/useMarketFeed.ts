@@ -1,10 +1,11 @@
 import { pricePageBudget } from '@/market/listingPages';
 import { useMemo } from 'react';
-import type { AggregatorChannel, AggregatorFetchRequest, ShopProductFilters } from '@/market/contract';
-import type { AggregatorSource } from '@/types/config';
+import type { AggregatorFetchRequest, ShopProductFilters } from '@/market/contract';
+import { AGGREGATOR_CHANNELS, type AggregatorChannel } from '@/catalog/listing';
+import { isGametaSource, type AggregatorSource } from '@/catalog/aggregatorSource';
 import { isPinyinSearchQuery } from '@/utils/pinyinSearch';
 import { resolvePrimaryChineseSearch } from '@/catalog/itemNames';
-import { AGGREGATOR_CHANNELS, CHANNEL_ENDPOINT_MAP, isGametaSource, isLocalSearchChannel } from './aggregatorUtils';
+import { CHANNEL_ENDPOINT_MAP, isLocalSearchChannel } from './aggregatorUtils';
 import { LOCAL_SEARCH_MAX_PAGES, LOCAL_SEARCH_PAGE_LIMIT, useAggregatorFeed } from './useAggregatorFeed';
 import { EMPTY_SHOP_FILTERS, SHOP_FILTER_GROUP_ORDER, type AggregatorShopFilters } from '@/catalog/shopTags';
 

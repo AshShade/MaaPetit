@@ -5,7 +5,7 @@ import type { LivingEntries } from '@/catalog/livingLookup';
 import { RecipePeekCard } from '@/components/items/RecipePeekCard';
 import { GiftItemPeek } from '@/components/items/GiftItemPeek';
 import { LivingPeekCard } from '@/components/items/LivingPeekCard';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
 import { giftTarget } from '@/catalog/giftTarget';
 
@@ -28,7 +28,7 @@ export function useGiftPeeks({ living, language, onJumpToRecipe, onSearchAggrega
   /** 物品的名字：友邻资料的译名只覆盖一部分，没有的用聚合站的物品译名 */
   const itemLabel = (text: string) => {
     const own = neighborText(text, language);
-    return own !== text ? own : marketItemName(text, language);
+    return own !== text ? own : gameItemName(text, language);
   };
   /** 点开一样礼物，不销毁友邻手册；没有资料的返回 undefined，不做假链接 */
   const openGift = (gift: string): (() => void) | undefined => {

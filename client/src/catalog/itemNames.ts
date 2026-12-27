@@ -107,7 +107,7 @@ function resolveMarketLocale(language: string): HandbookPackLocale | null {
 }
 
 /** Official localized name for a Chinese market item name; free text gets known names replaced inline. */
-export function marketItemName(name: string, language: string): string {
+export function gameItemName(name: string, language: string): string {
   const locale = resolveMarketLocale(language);
   if (!locale) return name;
   const key = name.trim();
@@ -230,7 +230,7 @@ export interface LocalizedSearchResolution {
  * Used to distinguish an unambiguous exact item lookup (e.g. "Đèn Cho Người Đi Bộ", "Traffic Light")
  * from a broad category search (e.g. "ghế", "áo", "bàn", "chair") on Glenn's Goods.
  */
-export function resolveLocalizedMarketSearch(query: string, language: string): LocalizedSearchResolution {
+export function resolveLocalizedSearch(query: string, language: string): LocalizedSearchResolution {
   const trimmed = query.trim();
   const locale = resolveMarketLocale(language);
   if (!trimmed || !locale) return { exact: [], partialCount: 0, uniquePartial: null };
@@ -263,7 +263,7 @@ export function resolveLocalizedMarketSearch(query: string, language: string): L
  * by an exact or uniquely identifying localized item name (for single-term backends like the CN aggregator).
  */
 export function resolvePrimaryChineseSearch(query: string, language: string): string | null {
-  const { exact, uniquePartial } = resolveLocalizedMarketSearch(query, language);
+  const { exact, uniquePartial } = resolveLocalizedSearch(query, language);
   return exact[0] ?? uniquePartial ?? null;
 }
 
@@ -272,7 +272,7 @@ export function resolvePrimaryChineseSearch(query: string, language: string): st
  * Vietnamese diacritic awareness, multi-word token matching, and Japanese kana folding.
  * Returns canonical Simplified Chinese item names ranked exact -> prefix -> substring -> tokens.
  */
-export function searchLocalizedMarketCatalog(
+export function searchItemNames(
   query: string,
   language: string,
   limit = 10,
@@ -327,7 +327,7 @@ export function searchLocalizedMarketCatalog(
  * Simplified Chinese item names joined with `|` (bounded to 64 chars) so the gameta backend
  * can match queries in any supported UI language.
  */
-export function expandLocalizedMarketSearch(query: string, language: string): string {
+export function expandLocalizedSearch(query: string, language: string): string {
   const trimmed = query.trim();
   const locale = resolveMarketLocale(language);
   if (!trimmed || !locale) return trimmed;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { selectedSort } from '@/components/ui/SortControl';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import {
   buildAggregatorPageView,
   CHANNEL_OWNER_ENDPOINT,
@@ -52,7 +52,7 @@ export function useAggregatorChannel({
   const initialPanel = target && 'panel' in target ? target.panel : undefined;
   const source = useAppStore((state) => marketSource(state.gameServer));
   const market = marketFor(source);
-  const initialQuery = initialSearch ? marketItemName(initialSearch, language) : '';
+  const initialQuery = initialSearch ? gameItemName(initialSearch, language) : '';
   const [trackedSource, setTrackedSource] = useState(source);
   const [channel, setChannel] = useState<AggregatorChannel>(fallbackChannelForSource(source, initialChannel));
   const [activePanel, setActivePanel] = useState<AggregatorPanel>(
@@ -271,7 +271,7 @@ export function useAggregatorChannel({
   const openMatchInChannel = (item: AggregatorItem) => {
     const targetChannel = getWantedMatchChannel(item) ?? 'shop';
     const rawName = String(item.item_name ?? item.flower ?? item.title ?? '').trim();
-    const displayQuery = rawName ? marketItemName(rawName, language) : '';
+    const displayQuery = rawName ? gameItemName(rawName, language) : '';
     switchChannel(targetChannel);
     if (targetChannel === 'shop') {
       setHabitat(false);

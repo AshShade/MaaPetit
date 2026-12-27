@@ -1,13 +1,13 @@
 import { thumbnailProps } from '@/components/ui/thumbnail';
 import { useState } from 'react';
 import { Package } from 'lucide-react';
-import type { AggregatorItemIcon } from '@/components/items/itemIcons';
+import type { ItemPicture } from '@/components/items/itemIcons';
 import { tryIconFallback } from '@/components/items/itemIcons';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 
 type ItemVisualVariant = 'card' | 'list' | 'inline' | 'compact';
 
-export function getItemVisualLayout(icons: readonly AggregatorItemIcon[], _variant: ItemVisualVariant) {
+export function getItemVisualLayout(icons: readonly ItemPicture[], _variant: ItemVisualVariant) {
   const count = icons.length;
   const maximum = count > 4 ? 3 : 4;
   return { shown: icons.slice(0, maximum), remaining: Math.max(0, count - maximum) };
@@ -18,7 +18,7 @@ export function AggregatorItemVisual({
   variant = 'card',
   language = 'zh-CN',
 }: {
-  icons: readonly AggregatorItemIcon[];
+  icons: readonly ItemPicture[];
   variant?: ItemVisualVariant;
   language?: string;
 }) {
@@ -48,7 +48,7 @@ export function AggregatorItemVisual({
   const { shown, remaining } = getItemVisualLayout(available, variant);
   const count = available.length;
   const sep = language.toLowerCase().startsWith('zh') ? '、' : ', ';
-  const localLabel = (label: string) => marketItemName(label, language);
+  const localLabel = (label: string) => gameItemName(label, language);
   const title = available.map((icon) => localLabel(icon.label)).join(sep);
 
   const size =

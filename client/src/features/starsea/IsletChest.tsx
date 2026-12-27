@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { uiLanguage } from '@/i18n';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 
 export interface ChestMark {
   /** null 是不知道，不能点 */
@@ -20,7 +20,7 @@ export interface ChestMark {
 export function IsletChestRow({ opened, onToggle, card }: ChestMark) {
   const { t, i18n } = useTranslation();
   const locale = uiLanguage(i18n.resolvedLanguage ?? i18n.language);
-  const displayCard = card ? marketItemName(card, locale) : null;
+  const displayCard = card ? gameItemName(card, locale) : null;
   return (
     <div className="flex items-center justify-between gap-2" data-islet-chest={opened === null ? 'unknown' : opened ? 'opened' : 'unopened'}>
       <div className="min-w-0 flex flex-col gap-0.5">
@@ -55,7 +55,7 @@ export function IsletChestRow({ opened, onToggle, card }: ChestMark) {
 export function IsletChestCardLabel({ card }: { card: string }) {
   const { t, i18n } = useTranslation();
   const locale = uiLanguage(i18n.resolvedLanguage ?? i18n.language);
-  const displayCard = marketItemName(card, locale);
+  const displayCard = gameItemName(card, locale);
   return (
     <span
       className="text-caption text-text-secondary truncate"

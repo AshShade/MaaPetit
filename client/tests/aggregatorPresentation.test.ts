@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AggregatorPage, { WantedMatchesDialog } from '../src/components/AggregatorPage';
 vi.mock('@/components/ui/Modal', () => ({ ModalPortal: ({ children }: { children: unknown }) => children, useModalFocusTrap: vi.fn() }));
-import { marketItemName } from '../src/catalog/itemNames';
+import { gameItemName } from '../src/catalog/itemNames';
 import { aggregatorWindowKey } from '../src/services/aggregatorService';
 import { getItemDisplayPrice, getVegetableReportTarget } from '../src/components/aggregator/aggregatorUtils';
 import { mergeVegetablePlayers } from '../src/services/aggregatorService';
@@ -59,7 +59,7 @@ describe('F-01 reset wording', () => {
   it('shows the accepted current-window data without the reset notice', () => {
     fixture.channel = 'vegetable_price'; fixture.response = response('vegetable_prices', [{ id: 'new', crops_data: '小麦:24' }]);
     const html = renderToStaticMarkup(createElement(AggregatorPage));
-    expect(html).toContain(marketItemName('小麦', i18n.language)); expect(html).not.toContain(i18n.t('aggregator.resetNotice'));
+    expect(html).toContain(gameItemName('小麦', i18n.language)); expect(html).not.toContain(i18n.t('aggregator.resetNotice'));
   });
 });
 describe('F-02 catalog price and metadata', () => {
@@ -108,7 +108,7 @@ describe('F-02 catalog price and metadata', () => {
 describe('a search handed over by a handbook', () => {
   it.each([['consignment', false], ['shop', true]] as const)('opens in the %s channel', (channel, shop) => {
     const html = renderToStaticMarkup(createElement(AggregatorPage, { target: { search: '苹果', channel } }));
-    expect(html).toContain(`value="${htmlText(marketItemName('苹果', i18n.language))}"`);
+    expect(html).toContain(`value="${htmlText(gameItemName('苹果', i18n.language))}"`);
     expect(html.includes('data-testid="aggregator-shop-filter-bar"')).toBe(shop);
   });
 });
@@ -118,9 +118,9 @@ describe('F-03 player grouping retains all original interactions', () => {
     fixture.channel = 'vegetable_price'; fixture.view = view; fixture.owners = { a: 'fixture-a', b: 'fixture-b' }; fixture.response = response('vegetable_prices', rows);
     const html = renderToStaticMarkup(createElement(AggregatorPage));
     expect(html.match(/<article/g)).toHaveLength(2);
-    expect(html).toContain(marketItemName('小麦', i18n.language));
-    expect(html).toContain(marketItemName('辣椒', i18n.language));
-    expect(html).toContain(marketItemName('水稻', i18n.language));
+    expect(html).toContain(gameItemName('小麦', i18n.language));
+    expect(html).toContain(gameItemName('辣椒', i18n.language));
+    expect(html).toContain(gameItemName('水稻', i18n.language));
     expect(html).toContain('data-vegetable-record="a"'); expect(html).toContain('data-vegetable-record="b"');
     const deleteLabel = i18n.t('common.delete').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const likeLabel = i18n.t('aggregator.like').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -191,8 +191,8 @@ describe('F-03 player grouping retains all original interactions', () => {
       { id: 'v2', author_name: 'Alice', star_code: 'AB12CD34', crops_data: '番茄:46', content: '开岛到晚市前' },
     ]);
     const html = renderToStaticMarkup(createElement(AggregatorPage));
-    expect(html).toMatch(new RegExp(`<span[^>]*>${marketItemName('辣椒', i18n.language)}</span>`));
-    expect(html).toMatch(new RegExp(`<span[^>]*>${marketItemName('番茄', i18n.language)}</span>`));
+    expect(html).toMatch(new RegExp(`<span[^>]*>${gameItemName('辣椒', i18n.language)}</span>`));
+    expect(html).toMatch(new RegExp(`<span[^>]*>${gameItemName('番茄', i18n.language)}</span>`));
     expect(html).not.toContain('星空码: NQHY2P8G');
     expect(html).not.toContain('星空码: ABCD1235 | UID: 100123456');
     expect(html).not.toContain('辣椒：35');

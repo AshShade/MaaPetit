@@ -4,8 +4,8 @@ import { getApiBase } from '@/utils/backendApi';
 import { isTauri } from '@/utils/paths';
 import { convertFileSrc } from '@tauri-apps/api/core';
 
-export interface AggregatorItemIcon { label: string; url: string; fallbackUrl: string }
-export type AggregatorIconInput = string | {
+export interface ItemPicture { label: string; url: string; fallbackUrl: string }
+export type ListingIconInput = string | {
   item_name?: string;
   flower?: string;
   crops?: readonly { crop: string }[];
@@ -17,7 +17,7 @@ export function iconPathVersion(path: string): string {
   const file = path.slice(path.lastIndexOf('/') + 1);
   return file.split('.')[0].slice(0, 8);
 }
-export function buildAggregatorIconUrl(base: string, label: string, path: string): string {
+export function itemIconUrl(base: string, label: string, path: string): string {
   const endpoint = isTauri() ? convertFileSrc('item', 'mp-icon') : `${base}/aggregator/icon`;
   return `${endpoint}?name=${encodeURIComponent(label)}&v=${iconPathVersion(path)}`;
 }
@@ -45,17 +45,17 @@ export const STRUCTURED_ITEM_ALIASES: Readonly<Record<string, string>> = {
   '百子莲': '紫百子莲',
   '冰凌花': '浅蓝冰凌花',
 };
-const cache = new Map<string, readonly AggregatorItemIcon[]>();
+const cache = new Map<string, readonly ItemPicture[]>();
 const normalize = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ');
 const socialOnly = (name: string) => /^(?:互刷|互赞|互访|交友|求好友|加好友|求赞|帮刷|求帮刷|蹲好友)/.test(name);
-function exact(name: string): AggregatorItemIcon | undefined {
+function exact(name: string): ItemPicture | undefined {
   if (!name || genericNames.has(name) || socialOnly(name)) return;
   const label = Object.prototype.hasOwnProperty.call(paths, name) ? name : Object.prototype.hasOwnProperty.call(aliases, name) ? aliases[name] : name.replace(/色(?=雏菊|月季|百合|帝王花|向日葵|朱顶红)/g, '');
   const path = Object.prototype.hasOwnProperty.call(paths, label) ? paths[label] : '';
-  return WIKI_ICON_PATH.test(path) ? { label, url: buildAggregatorIconUrl(typeof window === 'undefined' ? '/api' : getApiBase(), label, path), fallbackUrl: WIKI_ICON_BASE + path } : undefined;
+  return WIKI_ICON_PATH.test(path) ? { label, url: itemIconUrl(typeof window === 'undefined' ? '/api' : getApiBase(), label, path), fallbackUrl: WIKI_ICON_BASE + path } : undefined;
 }
 /** Strict exact-match + explicit structured alias lookup for crops, flowers, recipes and fishing UI. */
-export function resolveExactItemIcon(rawName: string): AggregatorItemIcon | undefined {
+export function resolveExactItemIcon(rawName: string): ItemPicture | undefined {
   const name = normalize(rawName).slice(0, 128);
   if (!name) return undefined;
   const direct = exact(name);
@@ -67,7 +67,7 @@ export function resolveExactItemIcon(rawName: string): AggregatorItemIcon | unde
   return undefined;
 }
 /** Invoked only after the local HTTP image fails. No work happens during matching. */
-export function tryIconFallback(image: HTMLImageElement, icon: AggregatorItemIcon): boolean {
+export function tryIconFallback(image: HTMLImageElement, icon: ItemPicture): boolean {
   // The native protocol already tries both the disk cache and the Wiki.
   if (isTauri() || image.dataset.fallbackAttempted) return false;
   image.dataset.fallbackAttempted = 'true';
@@ -87,7 +87,7 @@ function clean(name: string): string {
 
 interface TrieNode { children: Map<string, TrieNode>; name?: string }
 let trie: TrieNode | undefined;
-function substringMatches(text: string): AggregatorItemIcon[] {
+function substringMatches(text: string): ItemPicture[] {
   if (socialOnly(text)) return [];
   if (!trie) {
     trie = { children: new Map() };
@@ -116,13 +116,13 @@ function substringMatches(text: string): AggregatorItemIcon[] {
 }
 
 /** Four stages are kept local: no Wiki search/API request is made while typing. */
-export function resolveAggregatorItemIcons(channel: AggregatorChannel, input: AggregatorIconInput): AggregatorItemIcon[] {
+export function listingIcons(channel: AggregatorChannel, input: ListingIconInput): ItemPicture[] {
   const names = channel === 'vegetable_price' && typeof input !== 'string'
     ? (input.crops ?? []).map(crop => normalize(crop.crop)).filter(Boolean)
     : [normalize(typeof input === 'string' ? input : channel === 'featured_flower' ? input.flower ?? '' : input.item_name ?? '')];
   const key = JSON.stringify([channel, names, typeof window === 'undefined' ? '/api' : getApiBase()]);
   const cached = cache.get(key); if (cached) return cached.map(icon => ({ ...icon }));
-  const resolved: AggregatorItemIcon[] = [];
+  const resolved: ItemPicture[] = [];
   for (const raw of names) {
     const text = raw.slice(0, 512);
     const direct = exact(text); if (direct) { resolved.push(direct); continue; }

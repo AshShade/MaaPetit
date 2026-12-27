@@ -1,6 +1,6 @@
 import { aggregatorFetch, getAggregatorOwnerTokens, MY_POSTS_TOKENS_PER_GROUP, parseCropsData, setAggregatorOwnerToken } from '@/services/aggregatorService';
 import type { AggregatorAction, AggregatorChannel, AggregatorMutateRequest, AggregatorOwnerTokens, MyPostsData } from '@/market/contract';
-import type { AggregatorIconInput } from '@/components/items/itemIcons';
+import type { ListingIconInput } from '@/components/items/itemIcons';
 import { AGGREGATOR_CHANNELS, CHANNEL_OWNER_ENDPOINT } from './aggregatorUtils';
 
 /** Owner tokens this device holds, per channel: post id → token. */
@@ -138,7 +138,7 @@ export function parseMyPosts(data: unknown, owned: OwnedTokens): MyPost[] {
   return posts.sort((a, b) => order(a.channel) - order(b.channel) || Number(a.ended) - Number(b.ended) || timeValue(b.createdAt) - timeValue(a.createdAt));
 }
 
-export function getMyPostIconInput(post: MyPost): AggregatorIconInput {
+export function getMyPostIconInput(post: MyPost): ListingIconInput {
   if (post.channel === 'featured_flower') return { flower: post.name };
   if (post.channel === 'vegetable_price') return { crops: (post.crops ?? []).map(crop => ({ crop })) };
   return { item_name: post.name };

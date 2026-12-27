@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { SortField } from '@/components/ui/SortControl';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import { marketFor } from '@/components/aggregator/useMarketFeed';
 import type { LocalItemOrder } from '@/components/aggregator/aggregatorUtils';
 import type {
@@ -78,7 +78,7 @@ export function buildLocalOrderFields(
 export function buildVegetablePriceFields(season: readonly string[], language: string) {
   return season.map((crop) => ({
     crop,
-    label: marketItemName(crop, language),
+    label: gameItemName(crop, language),
     value: `desc:${crop}`,
     reverse: `asc:${crop}`,
     direction: 'desc' as const,

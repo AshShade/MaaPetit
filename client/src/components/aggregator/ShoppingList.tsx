@@ -1,4 +1,4 @@
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import { catalogTagLabel } from '@/i18n/catalogLabels';
 import { useRef, useState } from 'react';
 import { Bell, BellRing, BellOff, Minus, Plus, Trash2, X } from 'lucide-react';
@@ -13,7 +13,7 @@ import { FloatingScroll } from '../ui/FloatingScroll';
 import { ShoppingReminderPicker } from './ShoppingReminderPicker';
 import { Button } from '../ui/Button';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { listingIcons } from '@/components/items/itemIcons';
 
 export function QuantityControl({ item, onChange, allowRemoval = false }: {
   allowRemoval?: boolean;
@@ -22,7 +22,7 @@ export function QuantityControl({ item, onChange, allowRemoval = false }: {
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<string>();
-  const label = t('aggregator.quantity') + ' · ' + marketItemName(item.itemName, i18n.language);
+  const label = t('aggregator.quantity') + ' · ' + gameItemName(item.itemName, i18n.language);
   const removing = allowRemoval && item.quantity === 1;
   const minusLabel = removing ? t('aggregator.removeShoppingItem') : '− ' + label;
   return <div className="mp-segmented shrink-0 [&_.mp-action]:[--mp-action-size:var(--mp-control-xs)]">
@@ -109,7 +109,7 @@ export function ShoppingList({
           const count = alerts?.filter(alert => !alert.sentAt).length ?? 0;
           return <article key={key} className={`flex items-center gap-3 px-3 py-1.5 overflow-x-auto [scrollbar-width:none] ${selected === key ? 'bg-[var(--mp-accent-soft)]' : ''}`}>
             <div className="flex items-center gap-3 min-w-32 flex-1">
-              <AggregatorItemVisual language={i18n.language} variant="compact" icons={resolveAggregatorItemIcons('shop', { item_name: name })} />
+              <AggregatorItemVisual language={i18n.language} variant="compact" icons={listingIcons('shop', { item_name: name })} />
               <div className="min-w-0">
                 <div data-tab-wheel-scroll="true" tabIndex={0}
                   className="flex items-center gap-2 whitespace-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&>*]:shrink-0">

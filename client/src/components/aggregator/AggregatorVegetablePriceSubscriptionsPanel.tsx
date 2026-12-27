@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BellOff, BellRing } from 'lucide-react';
 import { toast } from 'sonner';
 import { DEFAULT_VEGETABLE_CROPS } from './aggregatorUtils';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import {
   addAggregatorVegetablePriceSubscription,
   removeAggregatorVegetablePriceSubscription,
@@ -14,7 +14,7 @@ import {
 } from '@/aggregator/aggregatorVegetablePriceSubscriptions';
 import { SwitchTrack } from '../ui/SwitchTrack';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { listingIcons } from '@/components/items/itemIcons';
 
 export function AggregatorVegetablePriceSubscriptionsPanel({
   subscriptions,
@@ -55,7 +55,7 @@ export function AggregatorVegetablePriceSubscriptionsPanel({
 
   const toggle = (crop: string) => {
     const subscription = subscriptions.find(entry => entry.crop === crop);
-    const label = marketItemName(crop, i18n.language);
+    const label = gameItemName(crop, i18n.language);
     const [min, max] = CROP_PRICE_RANGES[crop];
     const target = subscription?.target ?? drafts[crop] ?? max;
     const changeTarget = (value: number) => {
@@ -70,7 +70,7 @@ export function AggregatorVegetablePriceSubscriptionsPanel({
     return <div key={crop}
       className={`mp-card flex items-center min-w-0 gap-2 px-3 py-2 transition-colors ${subscription ? '!border-accent/50 !bg-[var(--mp-accent-soft)]' : ''}`}>
       <label htmlFor={`${id}-${crop}`} className="flex flex-1 items-center min-w-0 gap-2 cursor-pointer hover:text-accent">
-        <AggregatorItemVisual variant="compact" language={i18n.language} icons={resolveAggregatorItemIcons('vegetable_price', crop)} />
+        <AggregatorItemVisual variant="compact" language={i18n.language} icons={listingIcons('vegetable_price', crop)} />
         <span className="flex-1 text-start min-w-0 font-semibold break-words">{label}</span>
       </label>
       {subscription && <SelectDropdown ariaLabel={label + ' ' + t('aggregator.priceSubscriptions.target')}

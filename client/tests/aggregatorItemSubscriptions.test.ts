@@ -17,7 +17,7 @@ import {
   saveAggregatorItemSubscriptions,
   toDateTimeLocalValue,
 } from '@/aggregator/aggregatorItemSubscriptions';
-import { marketItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
+import { gameItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
 
 const subscriptionsKey = 'maapetit.aggregator.itemSubscriptions';
 let values: Map<string, string>;
@@ -212,7 +212,7 @@ describe('aggregator item subscriptions', () => {
   it('preserves international gameta star codes and matches localized item names without false compound matches', () => {
     const viOptions = {
       resolveCanonical: (token: string) => resolvePrimaryChineseSearch(token, 'vi-VN'),
-      formatName: (name: string) => marketItemName(name, 'vi-VN'),
+      formatName: (name: string) => gameItemName(name, 'vi-VN'),
     };
     expect(listingMatchesSubscription('Đèn Cho Người Đi Bộ', '行人信号灯', viOptions)).toBe(true);
     expect(listingMatchesSubscription('den cho nguoi di bo', '行人信号灯', viOptions)).toBe(true);
@@ -232,7 +232,7 @@ describe('aggregator item subscriptions', () => {
         noListings: 'Không có người bán.',
         noStarCodes: 'Không có mã sao.',
         starCodes: 'Mã sao',
-        formatItemName: (name) => marketItemName(name, 'vi-VN'),
+        formatItemName: (name) => gameItemName(name, 'vi-VN'),
         resolveCanonical: (token) => resolvePrimaryChineseSearch(token, 'vi-VN'),
         listSeparator: ', ',
       },

@@ -29,10 +29,10 @@ import { AggregatorDialog, Field, inputClass, buttonClass, primaryClass } from '
 import { IdentityDialog, IdentityFields, IdentitySwitcher, PublishDialog } from './aggregator/AggregatorForms';
 import { MyPostsDialog } from './aggregator/MyPostsDialog';
 import { responseBelongsToWindow } from './aggregator/useAggregatorFeed';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { listingIcons } from '@/components/items/itemIcons';
 import { AggregatorItemVisual } from './aggregator/AggregatorItemVisual';
 import type { TabRailItem } from './ui/TabRail';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import { AggregatorShopFilterBar } from './aggregator/AggregatorShopFilterBar';
 import {
   extractShopItemMetadata,
@@ -362,7 +362,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
     if (!buttons.length) return null;
     return <div className={channel === 'vegetable_price' ? 'flex flex-wrap justify-center items-center' : 'flex flex-wrap items-center gap-1.5 min-w-0'}>{buttons}</div>;
   };
-  const localName = (name: string) => marketItemName(name, i18n.language);
+  const localName = (name: string) => gameItemName(name, i18n.language);
   const itemName = (item: AggregatorItem) => {
     const raw = item.item_name ?? item.flower ?? item.title;
     return raw == null ? t('aggregator.unnamed') : localName(String(raw));
@@ -804,7 +804,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
                   ? (card ? flowerCardLayout : flowerRowLayout)
                   : (card ? tradeCardLayout : tradeRowLayout)}>
                 <div className={flower ? 'flex items-center gap-2 min-w-0 flex-1' : tradeItemLayout}>
-                  <AggregatorItemVisual variant="compact" icons={resolveAggregatorItemIcons(channel, item)} language={i18n.language} />
+                  <AggregatorItemVisual variant="compact" icons={listingIcons(channel, item)} language={i18n.language} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <h3 className="font-semibold break-words min-w-0 line-clamp-2" data-mp-tooltip={name}>{name}</h3>
@@ -831,7 +831,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
             return <article key={key} data-aggregator-card={channel} className="mp-card @container mp-card-panel flex flex-col min-w-0 hover:border-border-strong transition-colors">
               <div className="flex-1 min-w-0 p-3 flex flex-col gap-2">
                 <div className="flex items-start gap-3 min-w-0">
-                  <AggregatorItemVisual variant="list" icons={resolveAggregatorItemIcons(channel, item)} language={i18n.language} />
+                  <AggregatorItemVisual variant="list" icons={listingIcons(channel, item)} language={i18n.language} />
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-start justify-between gap-1.5 min-w-0">
                       <h3 className="font-semibold break-words line-clamp-2 lg:line-clamp-3 min-w-0 flex-1">{itemName(item)}</h3>
@@ -853,7 +853,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
               const actionsNode = itemActions(records[0], false);
               return <div key={key} data-aggregator-list-row={channel} className="py-2 px-3 flex flex-col gap-1.5 min-w-0">
                 <div className="flex items-start gap-3 min-w-0">
-                  <AggregatorItemVisual variant="list" icons={resolveAggregatorItemIcons(channel, item)} language={i18n.language} />
+                  <AggregatorItemVisual variant="list" icons={listingIcons(channel, item)} language={i18n.language} />
                   <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-1.5 min-w-0">
                       <h3 className="font-bold text-heading leading-5 text-text-primary break-words line-clamp-2 min-w-0 flex-1">{itemName(item)}</h3>
@@ -868,7 +868,7 @@ const AggregatorPage = memo(function AggregatorPage({ target }: { target?: Marke
                 </div>
               </div>;
             })}</div>
-              : <div className="mp-card mp-card-panel w-full min-w-0 shrink-0 overflow-x-auto"><table className="mp-table table-fixed w-full min-w-[720px]"><colgroup><col className="w-[26%]" /><col className="w-[22%]" /><col />{showActionColumn && <col className="w-[22%]" />}</colgroup><thead><tr><th className="!pl-4">{t('aggregator.itemName')}</th><th>{t('aggregator.publisher')}</th><th>{t('aggregator.details')}</th>{showActionColumn && <th className="r !pr-4">{t('aggregator.actions')}</th>}</tr></thead><tbody>{listings.map(({ key, item, records }, index) => <tr key={key} className="transition-colors"><td className="font-medium !pl-4 !py-1.5"><div className="flex items-start gap-3 min-w-0"><AggregatorItemVisual variant="list" icons={resolveAggregatorItemIcons(channel, item)} language={i18n.language} /><div className="min-w-0 break-words pt-0.5"><div className="text-heading font-bold leading-5 text-text-primary">{itemName(item)}</div><time className="block text-xs font-normal text-text-muted mt-1 tabular-nums">{formatItemTimestamp(item.published_at ?? item.created_at, feed.now)}</time></div></div></td><td className="!py-1.5">{identity(item, undefined, records.some(activeStatus))}</td><td className="space-y-1 !py-1.5">{details(item, 'list')}</td>{showActionColumn && <td className="!pr-4 !py-1.5"><div className="flex justify-end">{tableActions[index]}</div></td>}</tr>)}</tbody></table></div>}
+              : <div className="mp-card mp-card-panel w-full min-w-0 shrink-0 overflow-x-auto"><table className="mp-table table-fixed w-full min-w-[720px]"><colgroup><col className="w-[26%]" /><col className="w-[22%]" /><col />{showActionColumn && <col className="w-[22%]" />}</colgroup><thead><tr><th className="!pl-4">{t('aggregator.itemName')}</th><th>{t('aggregator.publisher')}</th><th>{t('aggregator.details')}</th>{showActionColumn && <th className="r !pr-4">{t('aggregator.actions')}</th>}</tr></thead><tbody>{listings.map(({ key, item, records }, index) => <tr key={key} className="transition-colors"><td className="font-medium !pl-4 !py-1.5"><div className="flex items-start gap-3 min-w-0"><AggregatorItemVisual variant="list" icons={listingIcons(channel, item)} language={i18n.language} /><div className="min-w-0 break-words pt-0.5"><div className="text-heading font-bold leading-5 text-text-primary">{itemName(item)}</div><time className="block text-xs font-normal text-text-muted mt-1 tabular-nums">{formatItemTimestamp(item.published_at ?? item.created_at, feed.now)}</time></div></div></td><td className="!py-1.5">{identity(item, undefined, records.some(activeStatus))}</td><td className="space-y-1 !py-1.5">{details(item, 'list')}</td>{showActionColumn && <td className="!pr-4 !py-1.5"><div className="flex justify-end">{tableActions[index]}</div></td>}</tr>)}</tbody></table></div>}
       {feed.hasNextPage && feed.loading && (
         <div role="status" className="shrink-0 text-center text-caption text-text-muted">{t('common.loading')}</div>
       )}

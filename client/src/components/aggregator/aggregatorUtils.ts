@@ -32,7 +32,7 @@ import {
   type AggregatorShopFilters,
 } from '@/catalog/shopTags';
 import { isUncollected, type ShopCollection } from './shopCollection';
-import { marketItemName, matchesLocalizedText } from '@/catalog/itemNames';
+import { gameItemName, matchesLocalizedText } from '@/catalog/itemNames';
 
 /** Price listings store their crop names separately from other aggregator items. */
 export function getVegetableReportTarget(
@@ -389,7 +389,7 @@ export function filterClientItems(
       const parsedCropList = channel === 'vegetable_price' ? vegetablePrices(item) : [];
       const parsedCrops = parsedCropList.map((entry) => `${entry.crop}:${entry.price}`).join(' ');
       const localizedCrops = language
-        ? parsedCropList.map((entry) => marketItemName(entry.crop, language)).join(' ')
+        ? parsedCropList.map((entry) => gameItemName(entry.crop, language)).join(' ')
         : '';
       const rawItemName = typeof item.item_name === 'string' ? item.item_name : '';
       const rawFlower = typeof item.flower === 'string' ? item.flower : '';
@@ -398,12 +398,12 @@ export function filterClientItems(
       const rawTitle = typeof item.title === 'string' ? item.title : '';
       const localizedFields = language
         ? [
-          rawItemName ? marketItemName(rawItemName, language) : '',
-          rawFlower ? marketItemName(rawFlower, language) : '',
+          rawItemName ? gameItemName(rawItemName, language) : '',
+          rawFlower ? gameItemName(rawFlower, language) : '',
           localizedCrops,
-          rawNotes ? marketItemName(rawNotes, language) : '',
-          rawRelated ? marketItemName(rawRelated, language) : '',
-          rawTitle ? marketItemName(rawTitle, language) : '',
+          rawNotes ? gameItemName(rawNotes, language) : '',
+          rawRelated ? gameItemName(rawRelated, language) : '',
+          rawTitle ? gameItemName(rawTitle, language) : '',
         ]
         : [];
       const fields = [

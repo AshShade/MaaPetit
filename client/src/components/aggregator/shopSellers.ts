@@ -2,7 +2,7 @@ import type { AggregatorItem, ShopSellerPage } from '@/market/contract';
 import type { AggregatorSource } from '@/types/config';
 import { aggregatorFetch } from '@/services/aggregatorService';
 import { isActiveShoppingListing } from '@/aggregator/aggregatorItemSubscriptions';
-import { expandLocalizedMarketSearch, marketItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
+import { expandLocalizedSearch, gameItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
 import { getItemStarCode, isGametaSource } from './aggregatorUtils';
 import { fetchAggregatedPages, LOCAL_SEARCH_MAX_PAGES, responseBelongsToWindow } from '@/market/listingPages';
 
@@ -70,8 +70,8 @@ export async function fetchSellers(
   // Shopping list entries only carry a name. GameTA text search caps each product at 30.
   const external = isGametaSource(source);
   const resolveCanonical = (token: string) => resolvePrimaryChineseSearch(token, language);
-  const rows = await query(external ? expandLocalizedMarketSearch(name, language) : resolveCanonical(name) ?? name);
-  const options = { resolveCanonical, formatName: (value: string) => marketItemName(value, language) };
+  const rows = await query(external ? expandLocalizedSearch(name, language) : resolveCanonical(name) ?? name);
+  const options = { resolveCanonical, formatName: (value: string) => gameItemName(value, language) };
   const matches = rows.filter(row => isActiveShoppingListing(name, row, options));
   if (!external || matches.length < 30) return { rows: matches, nextOffset: null };
 

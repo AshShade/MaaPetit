@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { vegetablePrices } from '@/services/aggregatorService';
 import type { AggregatorItem } from '@/market/contract';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
-import { marketItemName } from '@/catalog/itemNames';
+import { listingIcons } from '@/components/items/itemIcons';
+import { gameItemName } from '@/catalog/itemNames';
 import { marketCardGrid, type AggregatorListing, type AggregatorViewMode } from './aggregatorUtils';
 
 export function CropPriceListings({ listings, view, seller, note, season, writable, actions }: {
@@ -51,13 +51,13 @@ export function CropPriceListings({ listings, view, seller, note, season, writab
               const entry = quotes[0];
               const pct = entry?.pct;
               const offers = byCrop.get(crop);
-              const label = marketItemName(crop, i18n.language);
+              const label = gameItemName(crop, i18n.language);
               return <div key={crop} className={card
                 ? 'min-w-0 text-center'
                 : 'min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 px-1'}>
                 <dt className={`flex items-center gap-1 min-w-0 justify-center text-body font-medium ${entry ? 'text-text-secondary' : 'text-text-muted'}`}
                   data-mp-tooltip={label}>
-                  <AggregatorItemVisual language={i18n.language} variant="inline" icons={resolveAggregatorItemIcons('vegetable_price', crop)} />
+                  <AggregatorItemVisual language={i18n.language} variant="inline" icons={listingIcons('vegetable_price', crop)} />
                   <span className={card ? 'truncate' : 'sr-only @[1020px]:not-sr-only @[1020px]:truncate'}>{label}</span>
                 </dt>
                 {quotes.length > 1 ? (

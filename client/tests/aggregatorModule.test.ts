@@ -42,7 +42,7 @@ vi.mock('@/services/aggregatorService', async (importOriginal) => {
 import i18n from '@/i18n';
 import type { MarketTarget } from '@/features/aggregator/channelState';
 import AggregatorPage from '@/components/AggregatorPage';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import { fallbackChannelForSource, resolveInitialExactShopTarget } from '@/features/aggregator/channelState';
 import { buildPublishRequests, validatePublishPayload } from '@/components/aggregator/publishRequests';
 import { useAppStore } from '@/stores/appStore';
@@ -207,7 +207,7 @@ describe('aggregator channel and source transitions', () => {
     await React.act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
     expect(elements().some((element) => element.getAttribute('role') === 'dialog')).toBe(false);
-    expect(searchInput().value).toBe(marketItemName('布艺小方凳', i18n.language));
+    expect(searchInput().value).toBe(gameItemName('布艺小方凳', i18n.language));
     const searched = network.fetch.mock.calls.map(([req]) => req as AggregatorFetchRequest);
     expect(searched.some((req) => req.endpoint === 'shop_items' && req.search === '布艺小方凳')).toBe(true);
   });

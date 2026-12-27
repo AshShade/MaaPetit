@@ -7,10 +7,10 @@ import type { AggregatorSource } from '@/types/config';
 import { useDropdownPosition } from '../ui/SelectDropdown';
 import { inputClass } from './AggregatorDialog';
 import {
-  expandLocalizedMarketSearch,
-  marketItemName,
+  expandLocalizedSearch,
+  gameItemName,
   resolvePrimaryChineseSearch,
-  searchLocalizedMarketCatalog,
+  searchItemNames,
 } from '@/catalog/itemNames';
 import { isGametaSource } from './aggregatorUtils';
 
@@ -105,14 +105,14 @@ export function CatalogItemNameInput({
       try {
         let entries: ShopItemCatalogEntry[] = [];
         if (localizeSelection) {
-          const localMatches = searchLocalizedMarketCatalog(trimmed, i18n.language, 10);
+          const localMatches = searchItemNames(trimmed, i18n.language, 10);
           if (localMatches.length > 0) {
             entries = localMatches.map((itemName) => ({ id: itemName, itemName }));
           }
         }
         if (entries.length === 0) {
           const keyword = isGametaSource(source)
-            ? expandLocalizedMarketSearch(trimmed, i18n.language)
+            ? expandLocalizedSearch(trimmed, i18n.language)
             : localizeSelection
               ? (resolvePrimaryChineseSearch(trimmed, i18n.language) || trimmed)
               : trimmed;
@@ -121,7 +121,7 @@ export function CatalogItemNameInput({
         if (!isCurrent()) return;
         const filtered = entries.filter(entry => {
           const canonical = entry.itemName.trim();
-          const localized = localizeSelection ? marketItemName(canonical, i18n.language).trim() : canonical;
+          const localized = localizeSelection ? gameItemName(canonical, i18n.language).trim() : canonical;
           return canonical !== trimmed && localized !== trimmed;
         });
         if (filtered.length) setSuggestions(filtered);
@@ -138,7 +138,7 @@ export function CatalogItemNameInput({
   }, [query, value, disabled, source, i18n.language, localizeSelection, closeMenu]);
 
   const pick = (entry: ShopItemCatalogEntry) => {
-    const nextValue = localizeSelection ? marketItemName(entry.itemName, i18n.language) : entry.itemName;
+    const nextValue = localizeSelection ? gameItemName(entry.itemName, i18n.language) : entry.itemName;
     closeMenu();
     onChange(nextValue);
     onSelectCanonical?.(entry.itemName, nextValue);
@@ -201,7 +201,7 @@ export function CatalogItemNameInput({
                 : 'text-text-primary hover:bg-bg-hover'
             }`}
           >
-            <span className="block truncate">{marketItemName(entry.itemName, i18n.language)}</span>
+            <span className="block truncate">{gameItemName(entry.itemName, i18n.language)}</span>
           </button>
         </li>
       ))}

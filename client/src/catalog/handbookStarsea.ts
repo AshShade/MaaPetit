@@ -1,5 +1,5 @@
 import data from '@/data/handbook/starsea.json';
-import { marketItemName } from './itemNames';
+import { gameItemName } from './itemNames';
 import { matchesHandbookQuery, type HandbookNames } from './gameNames';
 import { creatureById } from './handbookCreatures';
 
@@ -89,13 +89,13 @@ export function getIsletChestCard(isletId: string): string | null {
 
 export function getLocalizedIsletChestCard(isletId: string, language: string): string | null {
   const card = chestCardByIsletId[isletId];
-  return card ? marketItemName(card, language) : null;
+  return card ? gameItemName(card, language) : null;
 }
 
 function getIsletChestCardSearchNames(isletId: string): string[] {
   const card = chestCardByIsletId[isletId];
   if (!card) return [];
-  return [card, ...CHEST_CARD_SEARCH_LOCALES.map((lang) => marketItemName(card, lang))];
+  return [card, ...CHEST_CARD_SEARCH_LOCALES.map((lang) => gameItemName(card, lang))];
 }
 
 export const isletById = new Map(islets.map((islet) => [islet.id, islet]));

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import paths from '../src/data/aggregatorWikiIcons.json';
-import { buildAggregatorIconUrl, resolveAggregatorItemIcons, WIKI_ICON_BASE, WIKI_ICON_PATH } from '../src/components/items/itemIcons';
+import { itemIconUrl, listingIcons, WIKI_ICON_BASE, WIKI_ICON_PATH } from '../src/components/items/itemIcons';
 import { AggregatorItemVisual, getItemVisualLayout } from '../src/components/aggregator/AggregatorItemVisual';
 
 const state = vi.hoisted(() => ({ failed: new Set<string>(), update: vi.fn() }));
@@ -11,7 +11,7 @@ vi.mock('react', async importOriginal => {
   const actual = await importOriginal<typeof import('react')>();
   return { ...actual, useState: (initial: unknown) => initial instanceof Function ? [state.failed, state.update] : actual.useState(initial as never) };
 });
-const labels = (name: string) => resolveAggregatorItemIcons('shop', name).map(icon => icon.label);
+const labels = (name: string) => listingIcons('shop', name).map(icon => icon.label);
 describe('Wiki index provenance and path safety', () => {
   it('uses only relative CDN paths, with no BOM, binary data or forbidden metadata', () => {
     const file = readFileSync(new URL('../src/data/aggregatorWikiIcons.json', import.meta.url));
@@ -42,23 +42,23 @@ describe('four-stage controlled item matching', () => {
     expect(labels(input as string)).toEqual(expected);
   });
   it('preserves merged crop order and flower aliases/color normalization', () => {
-    expect(resolveAggregatorItemIcons('vegetable_price', { crops: [{ crop: '辣椒' }, { crop: '水稻' }] }).map(i => i.label)).toEqual(['辣椒', '水稻']);
-    expect(resolveAggregatorItemIcons('featured_flower', { flower: '绿色向日葵' })[0].label).toBe('绿向日葵');
-    for (const [flower, name] of Object.entries({ 雏菊: '黄雏菊', 月季: '粉月季', 百合: '白百合', 帝王花: '红帝王花', 向日葵: '黄向日葵', 朱顶红: '红朱顶红' })) expect(resolveAggregatorItemIcons('featured_flower', { flower })[0].label).toBe(name);
+    expect(listingIcons('vegetable_price', { crops: [{ crop: '辣椒' }, { crop: '水稻' }] }).map(i => i.label)).toEqual(['辣椒', '水稻']);
+    expect(listingIcons('featured_flower', { flower: '绿色向日葵' })[0].label).toBe('绿向日葵');
+    for (const [flower, name] of Object.entries({ 雏菊: '黄雏菊', 月季: '粉月季', 百合: '白百合', 帝王花: '红帝王花', 向日葵: '黄向日葵', 朱顶红: '红朱顶红' })) expect(listingIcons('featured_flower', { flower })[0].label).toBe(name);
   });
   it.each(['互刷寄售架次数', '求好友互赞', '种子', '家具', '服饰', '围栏', '连衣裙', '连体裤', '物品', 'unknown item', 'https://evil.example/a.png'])('does not infer generic/social/unknown icons for %s', input => {
     expect(labels(input)).toEqual([]);
   });
   it('returns local-first safe URLs, deduplicates repeats and isolates cached results from callers', () => {
-    const first = resolveAggregatorItemIcons('wanted', '原木、原木、水稻');
+    const first = listingIcons('wanted', '原木、原木、水稻');
     expect(first.map(i => i.label)).toEqual(['原木', '水稻']);
-    expect(first.every(i => i.url === buildAggregatorIconUrl('/api', i.label, paths[i.label as keyof typeof paths]))).toBe(true);
+    expect(first.every(i => i.url === itemIconUrl('/api', i.label, paths[i.label as keyof typeof paths]))).toBe(true);
     expect(first.every(i => i.fallbackUrl.startsWith(WIKI_ICON_BASE) && WIKI_ICON_PATH.test(i.fallbackUrl.slice(WIKI_ICON_BASE.length)))).toBe(true);
-    first[0].label = 'mutated'; expect(resolveAggregatorItemIcons('wanted', '原木、原木、水稻')[0].label).toBe('原木');
+    first[0].label = 'mutated'; expect(listingIcons('wanted', '原木、原木、水稻')[0].label).toBe('原木');
   });
 });
 describe('large card/list visual and error fallback', () => {
-  const icons = resolveAggregatorItemIcons('shop', '小麦、水稻、辣椒、原木、石英、碎木');
+  const icons = listingIcons('shop', '小麦、水稻、辣椒、原木、石英、碎木');
   it('uses one, two, three/four and overflow layouts with accessible lazy images', () => {
     for (const count of [1, 2, 3, 4, 6]) {
       state.failed = new Set();

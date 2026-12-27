@@ -2,7 +2,7 @@ import type { AggregatorItem } from '@/market/contract';
 import type { AggregatorSource } from '@/types/config';
 import { useTranslation } from 'react-i18next';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { listingIcons } from '@/components/items/itemIcons';
 import { shopCardGrid, getItemDisplayPrice, type AggregatorViewMode } from './aggregatorUtils';
 import { SellerButton, type CodeRenderer, type SellerRenderer, type SellerCache } from './SellerCodes';
 import { useState, type ReactNode } from 'react';
@@ -27,7 +27,7 @@ export function GlennShop({ items, source, view, nameOf, actions, renderCode, re
       data-aggregator-list-row={!card ? 'shop' : undefined}
       className={shopLayout(view)}>
       <div className={`flex items-center gap-2 min-w-0 ${card ? 'flex-1 min-h-[50px]' : 'flex-[1_1_220px] min-h-9'}`}>
-        <AggregatorItemVisual language={i18n.language} variant={card ? 'list' : 'compact'} icons={resolveAggregatorItemIcons('shop', item)} />
+        <AggregatorItemVisual language={i18n.language} variant={card ? 'list' : 'compact'} icons={listingIcons('shop', item)} />
         <div className={card ? 'flex-1 min-w-0 flex flex-col gap-1' : 'flex-1 min-w-0 flex items-center gap-3'}>
           <h3 className="font-semibold flex-1 min-w-0 truncate" data-mp-tooltip={nameOf(item)}>{nameOf(item)}</h3>
           {price !== null && <span className="shrink-0 whitespace-nowrap text-caption text-text-secondary tabular-nums">

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  buildAggregatorIconUrl,
+  itemIconUrl,
   resolveExactItemIcon,
   STRUCTURED_ITEM_ALIASES,
   WIKI_ICON_BASE,
@@ -52,7 +52,7 @@ describe('exact structured item icon resolution (no substring false hits)', () =
       expect(resolved, alias).toBeDefined();
       expect(resolved?.label).toBe(target);
       expect(resolved?.url).toBe(
-        buildAggregatorIconUrl('/api', target, wikiIconPaths[target as keyof typeof wikiIconPaths]),
+        itemIconUrl('/api', target, wikiIconPaths[target as keyof typeof wikiIconPaths]),
       );
       expect(resolved?.fallbackUrl.startsWith(WIKI_ICON_BASE)).toBe(true);
       expect(WIKI_ICON_PATH.test(resolved!.fallbackUrl.slice(WIKI_ICON_BASE.length))).toBe(true);

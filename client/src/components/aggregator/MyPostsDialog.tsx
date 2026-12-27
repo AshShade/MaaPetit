@@ -6,16 +6,16 @@ import { aggregatorMutate } from '@/services/aggregatorService';
 import type { AggregatorChannel } from '@/market/contract';
 import { AggregatorDialog, buttonClass, primaryClass } from './AggregatorDialog';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { listingIcons } from '@/components/items/itemIcons';
 import { AGGREGATOR_CHANNELS, formatItemTimestamp, getAggregatorErrorKey } from './aggregatorUtils';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import { buildDelistRequest, forgetMyPost, getMyPostIconInput, loadMyPosts, MY_POST_DELIST_ACTIONS, type MyPost } from './aggregatorMyPosts';
 
 const rowButton = `${buttonClass} mp-btn-sm`;
 
 export function MyPostsDialog({ onClose, onChanged }: { onClose: () => void; onChanged: (channel: AggregatorChannel) => void }) {
   const { t, i18n } = useTranslation();
-  const displayName = (name: string) => (name ? marketItemName(name, i18n.language) : t('aggregator.unnamed'));
+  const displayName = (name: string) => (name ? gameItemName(name, i18n.language) : t('aggregator.unnamed'));
   const [posts, setPosts] = useState<MyPost[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [confirmKey, setConfirmKey] = useState<string | null>(null), [busyKey, setBusyKey] = useState<string | null>(null);
   const sequence = useRef(0), lock = useRef(false);
@@ -96,7 +96,7 @@ export function MyPostsDialog({ onClose, onChanged }: { onClose: () => void; onC
             <ul className="divide-y divide-border rounded-md border border-border">
               {group.posts.map(post => <li key={post.key} data-my-post={post.key} className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${post.ended ? 'opacity-60' : ''}`}>
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <AggregatorItemVisual variant="list" icons={resolveAggregatorItemIcons(post.channel, getMyPostIconInput(post))} language={i18n.language} />
+                  <AggregatorItemVisual variant="list" icons={listingIcons(post.channel, getMyPostIconInput(post))} language={i18n.language} />
                   <div className="min-w-0">
                     <p className="text-sm font-medium break-words">{displayName(post.name)}{post.count !== null && <span className="ml-1.5 text-xs font-normal text-text-secondary tabular-nums">×{post.count}</span>}</p>
                     <p className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted">

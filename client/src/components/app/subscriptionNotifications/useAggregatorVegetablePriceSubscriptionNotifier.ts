@@ -5,7 +5,7 @@ import type { AggregatorListData } from '@/market/contract';
 import i18n from '@/i18n';
 
 import { loggers } from '@/utils/logger';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import {
   buildAggregatorVegetablePriceAlertText,
   dispatchAggregatorVegetablePriceSubscriptions,
@@ -53,7 +53,7 @@ const prices: MarketPolicy<ReturnType<typeof loadAggregatorVegetablePriceSubscri
           starCodes: i18n.t('aggregator.priceSubscriptions.starCodes'),
           noStarCodes: i18n.t('aggregator.priceSubscriptions.noStarCodes'),
           currency: i18n.t('aggregator.currency'),
-          formatCropName: (crop) => marketItemName(crop, i18n.language),
+          formatCropName: (crop) => gameItemName(crop, i18n.language),
           listSeparator: isCjkLang ? '、' : ', ',
         });
       },

@@ -10,7 +10,7 @@ import {
   persistShoppingDispatch,
   retryShoppingSettlement,
 } from '@/aggregator/aggregatorItemSubscriptions';
-import { expandLocalizedMarketSearch, marketItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
+import { expandLocalizedSearch, gameItemName, resolvePrimaryChineseSearch } from '@/catalog/itemNames';
 import { isGametaSource } from '@/components/aggregator/aggregatorUtils';
 
 const shopping: MarketPolicy<ReturnType<typeof loadAggregatorItemSubscriptions>> = {
@@ -29,7 +29,7 @@ const shopping: MarketPolicy<ReturnType<typeof loadAggregatorItemSubscriptions>>
       async (itemName) => {
         if (!current()) return [];
         const search = external
-          ? expandLocalizedMarketSearch(itemName, i18n.language)
+          ? expandLocalizedSearch(itemName, i18n.language)
           : (resolvePrimaryChineseSearch(itemName, i18n.language) || itemName);
         const response = await aggregatorFetch<AggregatorListData>({
           endpoint: 'shop_items',
@@ -51,7 +51,7 @@ const shopping: MarketPolicy<ReturnType<typeof loadAggregatorItemSubscriptions>>
           noListings: i18n.t('aggregator.subscriptions.notificationNoListings'),
           noStarCodes: i18n.t('aggregator.subscriptions.notificationNoStarCodes'),
           starCodes: i18n.t('aggregator.subscriptions.notificationStarCodes'),
-          formatItemName: (name) => marketItemName(name, i18n.language),
+          formatItemName: (name) => gameItemName(name, i18n.language),
           resolveCanonical: (token) => resolvePrimaryChineseSearch(token, i18n.language),
           listSeparator: isCjkLang ? '、' : ', ',
         });

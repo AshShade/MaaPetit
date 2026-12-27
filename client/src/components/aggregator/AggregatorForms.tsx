@@ -10,11 +10,11 @@ import { Button } from '../ui/Button';
 import { HelpTip } from '../ui/HelpTip';
 import { SwitchTrack } from '../ui/SwitchTrack';
 import { AggregatorItemVisual } from './AggregatorItemVisual';
-import { resolveAggregatorItemIcons } from '@/components/items/itemIcons';
+import { listingIcons } from '@/components/items/itemIcons';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, DEFAULT_VEGETABLE_CROPS, validateIdentityInput, extractOwnerEntriesFromMutationResponse, extractWantedMatches, getCropPriceRange, type VegetableRowInput } from './aggregatorUtils';
 import { buildPublishRequests, validatePublishPayload } from './publishRequests';
-import { marketItemName } from '@/catalog/itemNames';
+import { gameItemName } from '@/catalog/itemNames';
 import { buildPublishDraftIfDirty, clearPublishDraft, hasUnsavedPublishDraft, loadPublishDraft, resolvePublishDraftIdentity, retainUnsentVegetableRows, savePublishDraft, type PublishDraft } from './aggregatorDraft';
 import { getAggregatorErrorKey } from './aggregatorUtils';
 import { appendShopItemName, checkShopItemNames, formatShortcutFromKeyEvent, getShopOcrErrorKey, replaceShopItemName, type CatalogItemCheckResult } from './shopCatalogValidation';
@@ -517,8 +517,8 @@ export function PublishDialog({ channel, onClose, onPublished }: { channel: Aggr
   if (channel === 'wanted') help.push(t('aggregator.matchHint'));
   const choice = (name: string) => ({
     value: name,
-    label: marketItemName(name, i18n.language),
-    leading: <AggregatorItemVisual variant="inline" language={i18n.language} icons={resolveAggregatorItemIcons(channel, name)} />,
+    label: gameItemName(name, i18n.language),
+    leading: <AggregatorItemVisual variant="inline" language={i18n.language} icons={listingIcons(channel, name)} />,
   });
   const options = channel === 'vegetable_price' ? DEFAULT_VEGETABLE_CROPS.map(choice)
     : channel === 'featured_flower' ? FEATURED_FLOWER_TYPES.map(choice) : [];
@@ -629,7 +629,7 @@ export function PublishDialog({ channel, onClose, onPublished }: { channel: Aggr
                             className={`${buttonClass} mp-btn-xs`}
                             onClick={() => applyCatalogCorrection(item.input, suggestion)}
                           >
-                            {marketItemName(suggestion, i18n.language)}
+                            {gameItemName(suggestion, i18n.language)}
                           </button>
                         ))}
                       </div>

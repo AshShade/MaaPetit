@@ -1,5 +1,5 @@
 import iconPaths from '@/data/aggregatorWikiIcons.json';
-import { buildAggregatorIconUrl, WIKI_ICON_BASE, WIKI_ICON_PATH, type AggregatorItemIcon } from './itemIcons';
+import { itemIconUrl, WIKI_ICON_BASE, WIKI_ICON_PATH, type ItemPicture } from './itemIcons';
 import * as backendApi from '@/utils/backendApi';
 
 const paths: Readonly<Record<string, string>> = iconPaths;
@@ -12,7 +12,7 @@ function safeIconApiBase(): string {
   return typeof backendApi.getApiBase === 'function' ? backendApi.getApiBase() : '/api';
 }
 
-export function resolveHandbookIcon(name: string): AggregatorItemIcon | null {
+export function resolveHandbookIcon(name: string): ItemPicture | null {
   const normalized = name.normalize('NFKC').trim();
   if (!normalized) return null;
   const alias = normalized === '紫紫罗兰' ? '紫罗兰'
@@ -24,7 +24,7 @@ export function resolveHandbookIcon(name: string): AggregatorItemIcon | null {
     const path = Object.prototype.hasOwnProperty.call(paths, label) ? paths[label] : '';
     if (WIKI_ICON_PATH.test(path)) {
       const base = safeIconApiBase();
-      return { label, url: buildAggregatorIconUrl(base, label, path), fallbackUrl: WIKI_ICON_BASE + path };
+      return { label, url: itemIconUrl(base, label, path), fallbackUrl: WIKI_ICON_BASE + path };
     }
   }
   return null;

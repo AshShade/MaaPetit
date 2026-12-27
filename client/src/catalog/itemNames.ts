@@ -382,3 +382,31 @@ export function expandLocalizedSearch(query: string, language: string): string {
   if (Array.from(withOriginal).length <= 64) return withOriginal;
   return combined;
 }
+
+/** Two names are one when this is the same. The shopping list cuts them there */
+const comparable = (name: string) => Array.from(name.normalize('NFKC').trim().replace(/\s+/g, ' ')).slice(0, 64).join('').toLocaleLowerCase();
+const partsOf = (text: string) => text.split(/[\n,，、;；/|+＋]+/).map(comparable).filter(Boolean);
+
+/**
+ * Whether a text names this thing, such as 「小麦、水稻」 in a listing: it may name several, and either name may be in Chinese or in the
+ * language of the UI. Never by a part of a name: 丰硕小麦 is not 小麦.
+ */
+export function namesItem(text: string, itemName: string, language: string): boolean {
+  const [wanted, offered] = [comparable(itemName), comparable(text)];
+  if (!wanted || !offered) return false;
+  if (wanted === offered) return true;
+  const [wantedParts, offeredParts] = [partsOf(itemName), partsOf(text)];
+  const offers = (name: string) => offeredParts.includes(name);
+  if (wantedParts.some(offers)) return true;
+
+  const inChinese = (name: string) => comparable(resolvePrimaryChineseSearch(name, language) ?? '');
+  const whole = inChinese(itemName);
+  if (whole && (whole === offered || offers(whole))) return true;
+  if (wantedParts.some((part) => offers(inChinese(part)))) return true;
+
+  const here = (name: string) => comparable(gameItemName(name, language));
+  const offeredHere = here(text);
+  if (offeredHere && (offeredHere === wanted || offeredHere === here(itemName))) return true;
+  const partsHere = offeredParts.map(here).filter(Boolean);
+  return wantedParts.some((part) => partsHere.includes(part) || partsHere.includes(here(part)));
+}

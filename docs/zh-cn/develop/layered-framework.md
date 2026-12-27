@@ -25,7 +25,7 @@
 
 接起来的有三种，会因为不同的事而改，所以分开放：不管哪个任务都一样的跑法，在 `runs/`；把读到的一份收进记录，在主机端的 `scan_reports.rs`；要办成的一件事，在 `flows/`，一件事一个文件。
 
-料理、图鉴、家具服饰、友邻和星海的页面，在 `client/src/`：
+料理、图鉴、家具服饰、友邻、星海和聚合站的页面，在 `client/src/`：
 
 | 问 | 放 | 例子 |
 | --- | --- | --- |
@@ -270,8 +270,16 @@
 | 事 | 位置 | 谁看着 |
 | --- | --- | --- |
 | 一条信息还算不算数，是谁的，多少钱，什么时候发的，这一类管多久 | 客户端 `catalog/listing.ts`。页面、提醒和愿望单都来问它。同一件事聚合站有几种写法：状态有大写的、带连字符的，时间不写时区，那是中国的时间 | 客户端 `layers.test.ts` 的 `OWNERS`，和 `listing.test.ts` |
-| 星空码长什么样：填表时怎么认，通知里怎么写，游戏里怎么输 | 客户端 `catalog/starCode.ts`，一样一个函数。最后一个和智能体的 `agent/star_visit.py` 说的一样 | 客户端 `starCode.test.ts`。只改了一种语言，评审人看 |
+| 星空码长什么样：填表时怎么认，通知里怎么写，游戏里怎么输 | 客户端 `catalog/starCode.ts`，一样一个函数。最后一个和智能体的 `agent/star_visit.py` 说的一样 | 客户端 `layers.test.ts` 的 `OWNERS`，和 `starCode.test.ts`。只改了一种语言，评审人看 |
 | 一个区服的信息从哪个网站来 | 客户端 `catalog/aggregatorSource.ts`。跟着游戏区服走，没有人选，也不存 | 类型检查：`AggregatorSource` |
+| 页面显示哪几条，按什么顺序，一张卡片或者一行是什么 | 客户端 `records/listingFilters/`，因为有一个条件要看玩家收集了什么。按一个词找、按什么排：`catalog/listingSearch.ts`；按商品的标签筛：`catalog/shopTags.ts` | 客户端 `aggregatorView.test.ts`、`shopTags.test.ts`、`aggregatorShopCollection.test.ts` |
+| 停在哪个频道，搜什么、筛什么；换频道、换区服、从别的页面带着一个名字跳来时，哪些从头来 | 客户端 `features/aggregator/useAggregatorChannel.ts`。换区服当场就清，第一次提问不会带着上一个区服的词。商店的标签在 `useAggregatorShopFilters.ts`，它们同样跟着区服清 | 客户端 `aggregatorModule.test.ts` |
+| 问聚合站什么，告诉它什么，用哪些词 | 客户端 `services/aggregatorService.ts`，用的词在 `services/aggregatorContract.ts`，和主机端的 `maapetit-aggregator` 一样。在它上面的：一份列表的每一页（`aggregatorPages.ts`），谁在卖一样东西（`shopSellersService.ts`），商店里有没有叫这个名字的（`shopCatalogCheck.ts`），玩家自己发的（`aggregatorPosts.ts`） | 类型检查；客户端 `aggregatorService.test.ts` 和主机端的测试。只改了一种语言，评审人看 |
+| 发一条、下架、点赞、说要帮忙 | 页面自己，`features/aggregator/`：填好的表单发成什么在 `publishRequests.ts`，对别人的一条做什么在 `useAggregatorActions.ts`。用 `aggregatorMutate` 发出去，结果记在 `records/aggregator/`。下一次再加一件「发出去又要记下来」的事，就该在 `flows/` 里做成一个文件，把这几件一起带过去 | 评审人 |
+| 想从别人那里买什么，各买几件，什么时候提醒 | 客户端 `records/shoppingList/`。一样东西按名字认，不管谁在卖。设了提醒的也算在清单里 | 客户端 `layers.test.ts` 的 `OWNERS` 看存的地方；`twoPages.test.ts`、`shoppingList.test.ts` |
+| 哪种作物到什么价告诉玩家，哪一段菜价已经说过 | 客户端 `records/priceAlerts/`：一种作物一条，两次换价之间只说一次，各区服分开算 | 同上，和 `priceAlerts.test.ts` |
+| 多久去聚合站看一次有没有玩家在等的，查到的什么时候不算数了，一条消息只发一次 | 客户端 `flows/subscriptionChecks.ts`，几种提醒都一样。各自查什么、说什么，各有一个文件：`flows/shoppingReminders.ts`、`flows/priceAlerts.ts`。再加一种就照这两个写，从 `hooks/app/useRuntimeMonitors.ts` 开始 | 客户端 `subscriptionChecks.test.ts`，两种都走一遍 |
+| 玩家用哪个身份发，写了一半的是什么，点过谁的赞，说过要帮谁，要看卡片还是列表，读商店用哪个键 | 客户端 `records/aggregator/`，一样一个文件，它们互不相干。浏览器什么都不让存时不提示：页面照手上的接着用 | 和购物清单一样，另外各有一个测试 |
 
 ## 现成的
 
@@ -296,6 +304,7 @@
 | 写进运行日志，玩家在屏幕上看得到 | `stores/appStore.ts` 的 `addLog` |
 | 起一个不会重复的编号 | `utils/randomUUID.ts` |
 | 一样东西叫什么；它的图标；能复制的星空码，旁边带「一键前往」 | `catalog/itemNames.ts` 的 `gameItemName`；`components/items/ItemIcon.tsx`，图鉴里的东西用旁边的 `HandbookItemIcon.tsx`；`components/items/StarCode.tsx` |
+| 复制一段文字；用玩家的浏览器打开一个网页；很长的列表，只画屏幕上看得到的 | `utils/clipboard.ts`；`utils/externalUrl.ts`；`components/ui/VirtualRows.tsx` |
 
 ## 加一样同类的东西，写哪几处
 
@@ -315,6 +324,8 @@
 | 自动做菜的一项设置，或者一类要留的食材 | 见料理框架的[扩展方式](cooking-framework.md#扩展方式) | 同左 | `plan_cases.json` 和 `stock_cases.json` 的用例 |
 | 做菜时看到的一件事，或者为了别的事做菜 | 见料理框架的[扩展方式](cooking-framework.md#扩展方式)：认它一处，看得到它的那几步各一行，L4 一个模块说它算什么 | `CookRun.used`；`ExplorePlan` | `tests/test_cooking_task.py`：看到了没人听；`tests/test_cooking_stove.py`：一道菜换着食材做几次，合起来漏了它；类型检查：`Plan` 答得不对 |
 | 一个页面 | 自己的文件夹，放在 `features/` 下；名字和别的文案也在自己的文件夹里，放在 `i18n/locales/` 下，每种语言一个文件；`components/shell/pages.tsx` 里一条，说它叫什么、图标、在侧栏哪一组、哪些平台能用、显示哪个组件。页头用 `PageHeader`，「返回」自己就有。要能从别的页面打开到某一样东西上，就在自己的 `PageProps` 里写明是什么，那边用 `openPage`。东西怎么显示放 `components/items/`，关于玩家的问题在 `records/` 里回答，不从别的页面引用 | 星海：`features/starsea/StarseaPage.tsx` | 类型检查：那一条缺了哪一项，打开到的东西对不对。客户端 `layers.test.ts`：没有登记，引用了别的页面；`shellPages.test.ts`：没有名字。`tests/test_i18n_integrity.py`：少了一种语言 |
+| 聚合站再多一个频道 | `catalog/listing.ts` 的 `CHANNEL_ENDPOINT_MAP`，再照类型检查说的补：这里的一条怎么下架、用哪种凭证（`services/aggregatorPosts.ts`），网站上的地址，表单和它的草稿。六种语言的名字：`aggregator.channels` | 求购物品：`wanted` | 类型检查 |
+| 聚合站上再有一样东西，到了就告诉玩家 | `flows/` 里一个文件：什么时候该查、问什么、说什么，交给 `useSubscriptionCheck`；玩家在等的是什么，放 `records/` 的一个模块；`hooks/app/useRuntimeMonitors.ts` 加一行；主机端加一种 `kind` | `flows/priceAlerts.ts` 和 `records/priceAlerts/` | `kind` 有类型检查；只发一次，由客户端 `subscriptionChecks.test.ts` 看着，要先加进那里的清单 |
 
 下面这些测试和类型检查看不出来，写和评审的时候要问：
 
@@ -349,6 +360,7 @@
 | 品质；熟练度；星级 | quality；proficiency；stars | tier、rarity | |
 | 存下来的，在主机端或者这台设备上；页面里拿着的；任务读到的一份；跑一个任务；调用；用几个模块办成的一件事 | record；store；reading；run；service；flow | | |
 | 聚合站，别的语言的界面上叫社区市场；上面的一条；它的五个频道 | aggregator；listing；channel | market：那是游戏里作物自己的菜市，菜价在 12:00 和 20:00 换 | `/aggregator/*`、`maapetit.aggregator.*`、`aggregatorSource` |
+| 到时间提醒买东西；菜价到了提醒 | reminder；price alert | subscription，或者两个混用 | `itemSubscriptions`、`vegetablePriceSubscriptions`，主机端的 `shopping`、`vegetablePrice` |
 
 ## 测试
 

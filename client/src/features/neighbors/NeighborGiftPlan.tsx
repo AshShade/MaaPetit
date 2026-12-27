@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { GiftPlanPanel } from './GiftPlanPanel';
-import type { SearchMarket } from '@/components/items/ShopSearchButton';
+import type { SearchAggregator } from '@/components/items/ShopSearchButton';
 import type { MetNeighbors } from '@/records/neighbors';
 import { handbookName, neighborText } from '@/catalog/gameNames';
 import { neighbors } from '@/catalog/handbookNeighbors';
@@ -12,7 +12,7 @@ interface Props {
   known: MetNeighbors;
   language: string;
   onJumpToRecipe?: (recipeId: string) => void;
-  onSearchAggregator?: SearchMarket;
+  onSearchAggregator?: SearchAggregator;
 }
 
 /** 「礼物推荐」页签：推荐的东西点开和详情里一样弹小卡 */

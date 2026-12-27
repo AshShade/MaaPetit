@@ -6,7 +6,7 @@ import { RecipePeekCard } from '@/components/items/RecipePeekCard';
 import { GiftItemPeek } from '@/components/items/GiftItemPeek';
 import { LivingPeekCard } from '@/components/items/LivingPeekCard';
 import { gameItemName } from '@/catalog/itemNames';
-import type { SearchMarket } from '@/components/items/ShopSearchButton';
+import type { SearchAggregator } from '@/components/items/ShopSearchButton';
 import { giftTarget } from '@/catalog/giftTarget';
 
 interface Options {
@@ -14,7 +14,7 @@ interface Options {
   living: LivingEntries;
   language: string;
   onJumpToRecipe?: (recipeId: string) => void;
-  onSearchAggregator?: SearchMarket;
+  onSearchAggregator?: SearchAggregator;
   /** 去聚合站或料理页面前，还要关掉的 */
   onLeave?: () => void;
 }
@@ -47,7 +47,7 @@ export function useGiftPeeks({ living, language, onJumpToRecipe, onSearchAggrega
     onLeave?.();
     go();
   };
-  const searchMarket: SearchMarket | undefined = onSearchAggregator && ((query, channel) => leave(() => onSearchAggregator(query, channel)));
+  const searchMarket: SearchAggregator | undefined = onSearchAggregator && ((query, channel) => leave(() => onSearchAggregator(query, channel)));
 
   const peeks = (
     <>

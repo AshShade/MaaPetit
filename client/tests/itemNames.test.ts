@@ -9,7 +9,8 @@ import {
   resolvePrimaryChineseSearch,
   searchItemNames,
 } from '@/catalog/itemNames';
-import { DEFAULT_VEGETABLE_CROPS, FEATURED_FLOWER_TYPES, getChannelSiteUrl } from '@/components/aggregator/aggregatorUtils';
+import { getChannelSiteUrl } from '@/features/aggregator/siteLinks';
+import { DEFAULT_VEGETABLE_CROPS, FEATURED_FLOWER_TYPES } from '@/catalog/listing';
 import { isGametaSource } from '@/catalog/aggregatorSource';
 
 describe('community market localisation', () => {

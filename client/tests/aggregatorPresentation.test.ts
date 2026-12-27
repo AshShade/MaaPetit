@@ -4,12 +4,12 @@ import i18n from '@/i18n';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import AggregatorPage, { WantedMatchesDialog } from '../src/components/AggregatorPage';
+import AggregatorPage, { WantedMatchesDialog } from '../src/features/aggregator/AggregatorPage';
 vi.mock('@/components/ui/Modal', () => ({ ModalPortal: ({ children }: { children: unknown }) => children, useModalFocusTrap: vi.fn() }));
 import { gameItemName } from '../src/catalog/itemNames';
 import { aggregatorWindowKey, getItemDisplayPrice, type AggregatorItem } from '@/catalog/listing';
-import { getVegetableReportTarget } from '../src/components/aggregator/aggregatorUtils';
-import { mergeVegetablePlayers } from '../src/services/aggregatorService';
+import { getVegetableReportTarget } from '@/features/aggregator/listingText';
+import { mergeVegetablePlayers } from '@/catalog/listingSearch';
 
 const htmlText = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const fixture = vi.hoisted(() => ({ channel: 'shop', view: 'card', source: 'cn' as AggregatorSource, reset: false, response: null as unknown, owners: {} as Record<string, string>, now: Date.parse('2026-12-08T12:00:00+08:00') }));
@@ -31,18 +31,18 @@ vi.mock('react', async importOriginal => {
     return actual.useState(initial as never);
   } };
 });
-vi.mock('../src/components/aggregator/useAggregatorFeed', async importOriginal => {
-  const actual = await importOriginal<typeof import('../src/components/aggregator/useAggregatorFeed')>();
+vi.mock('../src/features/aggregator/useAggregatorFeed', async importOriginal => {
+  const actual = await importOriginal<typeof import('../src/features/aggregator/useAggregatorFeed')>();
   return { ...actual, useAggregatorFeed: () => ({ response: fixture.response, aggregated: fixture.channel === 'vegetable_price' || fixture.source !== 'cn', loading: false, error: '', reset: fixture.reset, now: fixture.now, status: null, crops: [], hot: [], load: vi.fn(), updateItem: vi.fn(), resetPending: fixture.reset }) };
 });
 vi.mock('../src/services/aggregatorService', async importOriginal => {
   const actual = await importOriginal<typeof import('../src/services/aggregatorService')>();
   return { ...actual, getAggregatorOwnerTokens: () => fixture.owners };
 });
-vi.mock('../src/components/aggregator/aggregatorUtils', async importOriginal => {
-  const actual = await importOriginal<typeof import('../src/components/aggregator/aggregatorUtils')>();
-  return { ...actual, loadSavedViewMode: () => fixture.view };
-});
+vi.mock('@/records/aggregator/store', async importOriginal => ({
+  ...await importOriginal<typeof import('@/records/aggregator/store')>(),
+  savedViewMode: () => fixture.view,
+}));
 function response(endpoint: string, items: AggregatorItem[]) {
   return { endpoint, windowKey: aggregatorWindowKey(endpoint as 'shop_items', fixture.now, fixture.source), cooldownUntil: 0, source: 'network_fresh', stale: false, data: { items, pagination: { total: items.length } } };
 }

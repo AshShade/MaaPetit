@@ -11,7 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import { DialogFrame } from '@/components/ui/DialogFrame';
-import { openExternalUrl } from '@/components/aggregator/aggregatorUtils';
+import { openExternalUrl } from '@/utils/externalUrl';
 import {
   BUGU_LIBRARY_SITE_URL,
   BuguLibraryError,

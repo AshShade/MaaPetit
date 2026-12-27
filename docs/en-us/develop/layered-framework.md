@@ -25,7 +25,7 @@ What takes facts from several modules to decide is decided once, in one function
 
 There are three ways of joining, kept apart because they change for different reasons: how a task is run, whichever it is, in `runs/`; taking a reading into a record, in the host's `scan_reports.rs`; and one thing somebody wants done, in `flows/`, a file for each.
 
-The pages of cooking, the handbooks, furniture and outfits, neighbors and starsea, in `client/src/`:
+The pages of cooking, the handbooks, furniture and outfits, neighbors, starsea and the aggregator (聚合站), in `client/src/`:
 
 | Ask | Folder | Examples |
 | --- | --- | --- |
@@ -270,8 +270,16 @@ Whatever is added later that takes something of the player's away, unmarks or re
 | Thing | Place | Guarded by |
 | --- | --- | --- |
 | Whether a listing still stands, whose it is, what it costs, since when it is there, and how long such listings count | Client: `catalog/listing.ts`. The page, the reminders and the wishlist all ask there. The site writes one thing in several ways: its state in capitals or with a hyphen, a time without a zone, which is one of China | `OWNERS` in the client's `layers.test.ts`, and `listing.test.ts` |
-| What a star code looks like: as somebody types it into a form, as a notification shows it, as the game takes it | Client: `catalog/starCode.ts`, a function for each. The last one says the same as the agent's `agent/star_visit.py` | The client's `starCode.test.ts`. When only one language changes, only the reviewer can see it |
+| What a star code looks like: as somebody types it into a form, as a notification shows it, as the game takes it | Client: `catalog/starCode.ts`, a function for each. The last one says the same as the agent's `agent/star_visit.py` | `OWNERS` in the client's `layers.test.ts`, and `starCode.test.ts`. When only one language changes, only the reviewer can see it |
 | Which site the listings for a server come from | Client: `catalog/aggregatorSource.ts`. It follows from the game server, so nobody chooses it and it is not saved | The type check: `AggregatorSource` |
+| Which listings the page shows, in which order, and what one card or row is | Client: `records/listingFilters/`, for one of the filters goes by what the player has collected. By a word and in an order: `catalog/listingSearch.ts`; by the tags of the goods: `catalog/shopTags.ts` | The client's `aggregatorView.test.ts`, `shopTags.test.ts`, `aggregatorShopCollection.test.ts` |
+| Which channel the page is at, what is searched and filtered; what begins anew with another channel, with another server, and when another page leads here with a name | Client: `features/aggregator/useAggregatorChannel.ts`. With another server all of it is cleared at once, so that the first request does not carry what was searched on the one before. The tags of the shop are in `useAggregatorShopFilters.ts` and are cleared the same way | The client's `aggregatorModule.test.ts` |
+| What the site is asked and told, and in which words | Client: `services/aggregatorService.ts`, in the words of `services/aggregatorContract.ts`, which are those of the host's `maapetit-aggregator`. Built on it: all pages of a list (`aggregatorPages.ts`), who sells a thing (`shopSellersService.ts`), whether the shop has a thing of that name (`shopCatalogCheck.ts`), the player's own posts (`aggregatorPosts.ts`) | Type check; the client's `aggregatorService.test.ts`, and the tests of the host. When only one language changes, only the reviewer can see it |
+| Posting something, taking it down, a heart, offering help | The page itself, `features/aggregator/`: what a filled-in form is sent as is in `publishRequests.ts`, and what is done with a post of somebody in `useAggregatorActions.ts`. It sends it with `aggregatorMutate` and notes in `records/aggregator/` what has become of it. The next action that sends something and notes it is the time to make a flow of it, a file in `flows/`, and to take these along | The reviewer |
+| What the player wants to buy from others, how many of it, and when to be reminded of it | Client: `records/shoppingList/`. A thing goes by its name, whoever sells it. What has a reminder is on the list as well | `OWNERS` in the client's `layers.test.ts` for what is kept; `twoPages.test.ts`, `shoppingList.test.ts` |
+| At which price for a crop to tell the player, and for which prices it was done already | Client: `records/priceAlerts/`: one for each crop, once between two changes of the prices, on each server by itself | The same, and `priceAlerts.test.ts` |
+| How often somebody looks at the site for what the player waits for, when what was found no longer counts, and that a message goes out once | Client: `flows/subscriptionChecks.ts`, the same for all of them. What one looks for and what it says is in a file of its own: `flows/shoppingReminders.ts`, `flows/priceAlerts.ts`. A third one is written like these two, and starts in `hooks/app/useRuntimeMonitors.ts` | The client's `subscriptionChecks.test.ts`, which goes through both |
+| Who the player posts as, what he has begun to write, whom he has liked or offered to help, whether he wants cards or rows, and the key that reads the shop | Client: `records/aggregator/`, a file for each, for they have nothing to do with each other. When the browser keeps nothing, nobody is told: the page goes on with what it has | The same as for the shopping list, and a test for each |
 
 ## Ready-made
 
@@ -296,6 +304,7 @@ What every feature needs is there once. Look here before you write it yourself.
 | A line in the run log, where the player sees it | `addLog` in `stores/appStore.ts` |
 | An id that nothing else has | `utils/randomUUID.ts` |
 | What a thing is called; its picture; a star code to copy, with the way there beside it | `gameItemName` in `catalog/itemNames.ts`; `components/items/ItemIcon.tsx`, and `HandbookItemIcon.tsx` there for a thing of a handbook; `components/items/StarCode.tsx` |
+| Copy a text; open a page in the player's browser; a long list of which only what is on the screen is drawn | `utils/clipboard.ts`; `utils/externalUrl.ts`; `components/ui/VirtualRows.tsx` |
 
 ## Adding one more of a kind
 
@@ -315,6 +324,8 @@ Follow the smallest example. The last column tells you when a spot is missing.
 | A setting of Auto-Cook, or a kind of ingredient to keep | See [Extending](cooking-framework.md#extending) in the cooking framework | Same page | The cases in `plan_cases.json` and `stock_cases.json` |
 | Something seen while cooking, or cooking for another purpose | See [Extending](cooking-framework.md#extending) in the cooking framework: one place to recognise it, one line in each step that sees it, one module of L4 to say what it means | `CookRun.used`; `ExplorePlan` | `tests/test_cooking_task.py`: seen and nobody hears of it; `tests/test_cooking_stove.py`: lost when a dish is cooked in several goes with other ingredients; the type check: a `Plan` that answers wrongly |
 | A page | Its own folder in `features/`. Its name and other texts in a folder of its own in `i18n/locales/`, a file for each language. An entry in `components/shell/pages.tsx`: its name, icon, group in the sidebar, where it works, and its component. With `PageHeader` it has the way back. If other pages shall open it at something in particular, its own `PageProps` say what that is, and they use `openPage`. How a thing is shown goes to `components/items/`, questions about the player are answered in `records/`, and no page imports from another | Starsea: `features/starsea/StarseaPage.tsx` | The type check: a part of the entry is missing, or a page is opened at the wrong kind of thing. Client: `layers.test.ts` for a page without an entry and an import from another page, `shellPages.test.ts` for a missing name. `tests/test_i18n_integrity.py`: a missing language |
+| One more list of the aggregator | `CHANNEL_ENDPOINT_MAP` in `catalog/listing.ts`, and then wherever the type check says: how a post in it is taken down and by which token (`services/aggregatorPosts.ts`), the link to the site, its form with the draft. Its name in six languages: `aggregator.channels` | Wanted items: `wanted` | Type check |
+| Something else on the aggregator to tell the player about when it is there | A file in `flows/` that says what is due, what to ask and what to say, and hands it to `useSubscriptionCheck`; what he waits for in a module of `records/`; a line in `hooks/app/useRuntimeMonitors.ts`; and one more `kind` in the host | `flows/priceAlerts.ts` with `records/priceAlerts/` | The type check for the `kind`; that it goes out once, the client's `subscriptionChecks.test.ts` once it is in the list there |
 
 No test and no type check answers these, so ask them while writing and reviewing:
 
@@ -349,6 +360,7 @@ One word for each thing, in the names of new files as well. In the folders and p
 | Quality; proficiency; stars | quality; proficiency; stars | tier, rarity | |
 | Kept, by the host or on this device; held by a page; what a task has read; one task; calls; one thing done with several modules | record; store; reading; run; service; flow | | |
 | The site where players offer things to each other, 聚合站, which the texts call the community market; one entry there; its five lists | aggregator; listing; channel | market: that is the crops' own market in the game, whose prices change at 12:00 and 20:00 | `/aggregator/*`, `maapetit.aggregator.*`, `aggregatorSource` |
+| Telling the player that a thing is due, or that a crop has reached its price; one that waits for it | reminder; price alert | subscription, one for the other | `itemSubscriptions`, `vegetablePriceSubscriptions`, and the kinds `shopping` and `vegetablePrice` of the host |
 
 ## Tests
 

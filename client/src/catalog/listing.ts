@@ -7,9 +7,16 @@
 import { cropPricesSince, gameDayStart, toServerDate } from '@/catalog/gameClock';
 import { serverForSource, type AggregatorSource } from '@/catalog/aggregatorSource';
 
-/** The five lists of the site */
-export type AggregatorChannel = 'shop' | 'vegetable_price' | 'featured_flower' | 'consignment' | 'wanted';
-export const AGGREGATOR_CHANNELS: readonly AggregatorChannel[] = ['shop', 'vegetable_price', 'featured_flower', 'consignment', 'wanted'];
+/** The five lists of the site, in their order on the page, and by which name it is asked for each and knows whose post in it is */
+export const CHANNEL_ENDPOINT_MAP = {
+  shop: 'shop_items',
+  vegetable_price: 'vegetable_prices',
+  featured_flower: 'featured_flowers',
+  consignment: 'consignment_items',
+  wanted: 'wanted_items',
+} as const;
+export type AggregatorChannel = keyof typeof CHANNEL_ENDPOINT_MAP;
+export const AGGREGATOR_CHANNELS = Object.keys(CHANNEL_ENDPOINT_MAP) as readonly AggregatorChannel[];
 
 /** What the site can be asked for */
 export type AggregatorEndpoint = 'shop_items' | 'shop_hot' | 'shop_item_catalog' | 'vegetable_preset' | 'vegetable_prices' | 'vegetable_export' | 'featured_flowers' | 'consignment_items' | 'wanted_items' | 'wanted_offers' | 'my_posts';
@@ -29,6 +36,15 @@ export interface AggregatorItem {
   description?: string; crops_data?: string; related_name?: string; related_value?: string | number;
   flower?: string; status?: string; created_at?: string; published_at?: string;
   [key: string]: unknown;
+}
+
+/** What the site answers with: one page of a list. `total` is how many there are in all */
+export interface AggregatorPagination { page: number; limit: number; total: number; totalPages?: number; upstreamTotal?: number }
+export interface AggregatorListData<T = AggregatorItem> {
+  /** The goods of 格连商店, one entry for each with all who sell it, and not one for each listing */
+  grouped?: boolean;
+  recordCount?: number;
+  items: T[]; pagination: AggregatorPagination; nextCursor?: string | null; hasMore?: boolean;
 }
 
 // ---- for how long it counts -----------------------------------------------------------------------------------------------------------
@@ -126,6 +142,16 @@ export function getItemDisplayPrice(item: AggregatorItem): number | null {
   return Number.isFinite(price) && price >= 0 ? price : null;
 }
 
+/** The kinds of flowers that a colour of the day can be posted for */
+export const FEATURED_FLOWER_TYPES = ['雏菊', '月季', '百合', '向日葵', '帝王花', '朱顶红'] as const;
+
+/** In which list somebody else has what a player wants: the site says it with what it found for him. Null when it does not */
+export function getWantedMatchChannel(item: AggregatorItem): 'shop' | 'consignment' | null {
+  const raw = String(item.sourceType ?? item.source_type ?? '').trim().toLowerCase();
+  if (!raw) return null;
+  return raw === 'shop' || raw === 'gelian_shop' ? 'shop' : 'consignment';
+}
+
 // ---- crop prices ----------------------------------------------------------------------------------------------------------------------
 
 /** What a crop can cost on a planet: from half of its price in the handbook to the double of it */
@@ -135,6 +161,9 @@ export const CROP_PRICE_RANGES: Readonly<Record<string, readonly [number, number
   '甜瓜': [12, 48], '胡萝卜': [12, 48], '茄子': [12, 48], '黄瓜': [12, 48], '草莓': [12, 48],
   '百香果': [12, 48], '蓝莓': [12, 48],
 };
+
+/** The crops that a price can be posted for */
+export const DEFAULT_VEGETABLE_CROPS: readonly string[] = Object.keys(CROP_PRICE_RANGES);
 
 /** For a crop that is new in the game and not in the list, all that any of them costs */
 export function getCropPriceRange(crop: string): readonly [number, number] {

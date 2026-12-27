@@ -1,15 +1,17 @@
-import { scheduleResetReload } from '../src/components/aggregator/resetScheduler';
-import { getAggregatorErrorKey } from '../src/components/aggregator/aggregatorUtils';
+import { scheduleResetReload } from '../src/features/aggregator/resetScheduler';
+import { getAggregatorErrorKey } from '@/features/aggregator/errorText';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import type { AggregatorEndpoint } from '../src/catalog/listing';
 import { preparePublicationStore } from '../src/services/publicationStore';
 import {
   aggregatorWindowJitter, aggregatorFetch, aggregatorCacheStatus, aggregatorClearCache, aggregatorMutate,
-  createAggregatorDevClient, mergeVegetablePlayers, normalizeAggregatorRequest, normalizeAggregatorMutation,
-  sanitizeAggregatorData, isValidGameUid, getAggregatorClientToken, getAggregatorIdentity, setAggregatorIdentity,
-  getAggregatorOwnerTokens, setAggregatorOwnerToken, clearAggregatorOwnerTokens, splitShopItemNames,
+  createAggregatorDevClient, normalizeAggregatorRequest, normalizeAggregatorMutation, sanitizeAggregatorData,
+  getAggregatorClientToken, getAggregatorOwnerTokens, setAggregatorOwnerToken, clearAggregatorOwnerTokens,
 } from '../src/services/aggregatorService';
-import type { AggregatorMutateRequest } from '../src/market/contract';
+import { mergeVegetablePlayers } from '@/catalog/listingSearch';
+import { splitShopItemNames } from '@/features/aggregator/shopNames';
+import { isValidGameUid } from '@/utils/uid';
+import type { AggregatorMutateRequest } from '../src/services/aggregatorContract';
 
 const bridge = vi.hoisted(() => ({ invoke: vi.fn(), apiGet: vi.fn(), apiPost: vi.fn(), isTauri: vi.fn(() => false) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: bridge.invoke }));
@@ -40,7 +42,7 @@ const mutationCases: { request: AggregatorMutateRequest; method: string; path: s
 describe('v2 reset and read safety', () => {
   it.each(['2026-12-08T12:00:00+08:00', '2026-12-08T20:00:00+08:00', '2026-12-08T06:00:00+08:00'])('hard clears at %s during cooldown, with no old ETag', async boundary => {
     let now = Date.parse(boundary) - 1;
-    const fetcher = vi.fn(async () => fresh()); const client = createAggregatorDevClient(fetcher, () => now);
+    const fetcher = vi.fn<typeof fetch>(async () => fresh()); const client = createAggregatorDevClient(fetcher, () => now);
     const endpoint = boundary.includes('06:00') ? 'shop_items' : 'vegetable_prices';
     await client.fetch({ endpoint }); now++;
     expect(client.status().memoryEntries).toBe(0);
@@ -162,13 +164,11 @@ describe('local identity and ownership helpers', () => {
     expect(isValidGameUid('123456789')).toBe(true); expect(isValidGameUid('')).toBe(true); expect(isValidGameUid('123')).toBe(false);
     expect(splitShopItemNames('one,two\none，three')).toEqual(['one', 'two', 'three']);
   });
-  it('remembers identity/clientToken and scopes owners by window', () => {
+  it('remembers clientToken and scopes owners by window', () => {
     const storage = new Map<string, string>(); vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) });
     vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => { bytes.fill(42); return bytes; } });
     try {
       expect(getAggregatorClientToken()).toBe(getAggregatorClientToken());
-      expect(setAggregatorIdentity({ starCode: 'ab12cd34', authorName: ' fixture ', authorUid: '123456789' })).toEqual({ starCode: 'AB12CD34', authorName: 'fixture', authorUid: '123456789' });
-      expect(getAggregatorIdentity().starCode).toBe('AB12CD34'); expect(() => setAggregatorIdentity({ starCode: '12345678', authorName: '', authorUid: '' })).toThrow();
       const now = Date.parse('2026-12-08T11:59:59+08:00');
       setAggregatorOwnerToken('vegetable_prices', 'id', 'fixture-owner', now); expect(getAggregatorOwnerTokens('vegetable_prices', now)).toEqual({ id: 'fixture-owner' }); expect(getAggregatorOwnerTokens('vegetable_prices', now + 1000)).toEqual({});
       setAggregatorOwnerToken('wanted_items', 'id', 'fixture-owner', now); expect(getAggregatorOwnerTokens('wanted_items', now + 86_400_000)).toEqual({ id: 'fixture-owner' }); clearAggregatorOwnerTokens('wanted_items', now); expect(getAggregatorOwnerTokens('wanted_items', now)).toEqual({});
@@ -312,7 +312,7 @@ describe('crop data helpers and production transport', () => {
     await expect(aggregatorFetch({ endpoint: 'shop_items' })).rejects.toThrow('UPSTREAM_UNAVAILABLE');
   });
   it('falls back for a standalone Vite proxy connection failure, including status/clear', async () => {
-    const fetcher = vi.fn(async () => fresh()); vi.stubGlobal('fetch', fetcher);
+    const fetcher = vi.fn<typeof fetch>(async () => fresh()); vi.stubGlobal('fetch', fetcher);
     bridge.apiPost.mockRejectedValue(new Error('API POST /aggregator/fetch failed (500): '));
     try {
       expect((await aggregatorFetch({ endpoint: 'shop_items' })).source).toBe('network_fresh');

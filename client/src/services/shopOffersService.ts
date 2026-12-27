@@ -1,7 +1,6 @@
 /** 今天谁的格连商店在卖这几样：每样搜一次聚合站。店每天刷新，结果只在查的那一天有效。只查国服 */
-import { aggregatorWindowKey, getItemStarCode, isStillOpen } from '@/catalog/listing';
+import { aggregatorWindowKey, getItemStarCode, isStillOpen, type AggregatorListData } from '@/catalog/listing';
 import { normalizeVisitStarCode } from '@/catalog/starCode';
-import type { AggregatorListData } from '@/market/contract';
 import { loggers } from '@/utils/logger';
 import { aggregatorFetch } from './aggregatorService';
 

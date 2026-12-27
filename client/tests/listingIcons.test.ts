@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import paths from '../src/data/aggregatorWikiIcons.json';
 import { itemIconUrl, WIKI_ICON_BASE, WIKI_ICON_PATH } from '../src/components/items/itemIcons';
-import { listingIcons } from '../src/components/aggregator/listingIcons';
-import { AggregatorItemVisual, getItemVisualLayout } from '../src/components/aggregator/AggregatorItemVisual';
+import { listingIcons } from '../src/features/aggregator/listingIcons';
+import { AggregatorItemVisual, getItemVisualLayout } from '../src/features/aggregator/AggregatorItemVisual';
 
 const state = vi.hoisted(() => ({ failed: new Set<string>(), update: vi.fn() }));
 vi.mock('react', async importOriginal => {

@@ -3,8 +3,8 @@ import i18n from '@/i18n';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { AggregatorFetchResponse, AggregatorListData } from '../src/market/contract';
-import type { AggregatorItem } from '@/catalog/listing';
+import type { AggregatorFetchResponse } from '../src/services/aggregatorContract';
+import type { AggregatorItem, AggregatorListData } from '@/catalog/listing';
 import {
   clearShopFilterGroup,
   collectAggregatorShopFacets,
@@ -21,8 +21,8 @@ import {
   toggleShopFilterValue,
   type AggregatorShopFilters,
 } from '../src/catalog/shopTags';
-import { buildAggregatorPageView } from '../src/components/aggregator/aggregatorUtils';
-import { AggregatorShopFilterBar } from '../src/components/aggregator/AggregatorShopFilterBar';
+import { buildAggregatorPageView } from '@/records/listingFilters';
+import { AggregatorShopFilterBar } from '../src/features/aggregator/AggregatorShopFilterBar';
 
 
 const FIXTURE_ITEMS: AggregatorItem[] = [
@@ -489,7 +489,7 @@ describe("CN Glenn's Goods catalog recovery", () => {
 });
 
 it('pushes single values to CN and keeps OR groups local within that scope', async () => {
-  const { planShopFilters } = await import('../src/components/aggregator/useMarketFeed');
+  const { planShopFilters } = await import('../src/features/aggregator/useListings');
   const filters = { ...EMPTY_SHOP_FILTERS, categories: ['家具'], colors: ['蓝色', '白色'], materials: ['木制'] };
   const plan = planShopFilters(filters);
   expect(plan.remote).toEqual({ cat: '家具', material: '木制' });

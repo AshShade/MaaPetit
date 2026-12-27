@@ -1,7 +1,8 @@
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AggregatorFetchRequest, AggregatorFetchResponse, AggregatorListData } from '@/market/contract';
+import type { AggregatorFetchRequest, AggregatorFetchResponse } from '@/services/aggregatorContract';
+import type { AggregatorTarget } from '@/features/aggregator/channelState';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 const network = vi.hoisted(() => ({
@@ -40,16 +41,16 @@ vi.mock('@/services/aggregatorService', async (importOriginal) => {
 });
 
 import i18n from '@/i18n';
-import type { MarketTarget } from '@/features/aggregator/channelState';
-import AggregatorPage from '@/components/AggregatorPage';
+import AggregatorPage from '@/features/aggregator/AggregatorPage';
 import { gameItemName } from '@/catalog/itemNames';
 import { fallbackChannelForSource, resolveInitialExactShopTarget } from '@/features/aggregator/channelState';
-import { buildPublishRequests, validatePublishPayload } from '@/components/aggregator/publishRequests';
+import { buildPublishRequests, validatePublishPayload } from '@/features/aggregator/publishRequests';
 import { useAppStore } from '@/stores/appStore';
-import { aggregatorWindowKey } from '@/catalog/listing';
+import { aggregatorWindowKey, type AggregatorListData } from '@/catalog/listing';
 
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
+let target: AggregatorTarget | null;
 
 function makeListResponse(request: AggregatorFetchRequest): AggregatorFetchResponse<AggregatorListData> {
   return {
@@ -95,8 +96,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-/** Where the page was told to stop, by whoever opened it */
-let target: MarketTarget | null;
 const renderPage = () => React.act(async () => root.render(React.createElement(AggregatorPage, { target })));
 const elements = () => dom.document.body.elements() as WorkbenchElement[];
 const searchInput = () => elements().find((element) => element.localName === 'input')!;
@@ -212,7 +211,8 @@ describe('aggregator channel and source transitions', () => {
     expect(searched.some((req) => req.endpoint === 'shop_items' && req.search === '布艺小方凳')).toBe(true);
   });
 
-  it('does not pull the user back to shop when switching channels while the page still has the search it was opened with', async () => {
+  it('does not pull the user back to shop when switching channels while the search it was opened with is still handed over', async () => {
+    // The shell goes on handing over the same target until another page is opened.
     target = { search: '布艺小方凳', channel: 'shop' };
     await renderPage();
     await React.act(async () => { await vi.advanceTimersByTimeAsync(0); });
@@ -221,11 +221,24 @@ describe('aggregator channel and source transitions', () => {
     const vegTab = elements().find((element) => element.getAttribute('id') === 'aggregator-tab-vegetable_price')!;
     expect(vegTab).toBeDefined();
     await React.act(async () => vegTab.click());
+    await renderPage();
     await React.act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
     const calls = network.fetch.mock.calls.map(([req]) => req as AggregatorFetchRequest);
     expect(calls.some((req) => req.endpoint === 'vegetable_prices')).toBe(true);
     expect(calls.some((req) => req.endpoint === 'shop_items')).toBe(false);
+  });
+
+  it.each([true, false])('opens the shop when the source has no such channel as another page leads to (page open already: %s)', async (open) => {
+    useAppStore.setState({ gameServer: 'asia' });
+    if (open) await renderPage();
+    target = { search: '雏菊', channel: 'featured_flower' };
+    await renderPage();
+    await React.act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+    const endpoints = network.fetch.mock.calls.map(([req]) => (req as AggregatorFetchRequest).endpoint);
+    expect(endpoints.length).toBeGreaterThan(0);
+    expect(new Set(endpoints)).toEqual(new Set(['shop_items']));
   });
 });
 

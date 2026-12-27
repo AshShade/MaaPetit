@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { copyTextToClipboard } from '@/utils/clipboard';
 import { buildRhythmTilePlan } from '@/utils/music/rhythmAnalysis';
 import { buildTilePlan } from '@/utils/music/tileMapping';
 import {
@@ -31,7 +32,6 @@ import {
   type CopyState,
   type KeySelection,
 } from './musicWorkbenchTypes';
-import { copyTextToClipboard } from '@/utils/clipboard';
 
 interface UseMusicAnalyzerOptions {
   open: boolean;

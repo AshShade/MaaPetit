@@ -23,7 +23,7 @@ import { useBackpack } from '@/records/inventory/store';
 import { useNeighborRecord } from '@/records/neighbors/store';
 import { countText } from '@/utils/uiText';
 import { BACKPACK_SECTIONS } from '@/catalog/backpackTabs';
-import type { SearchMarket } from '@/components/items/ShopSearchButton';
+import type { SearchAggregator } from '@/components/items/ShopSearchButton';
 
 const TABS = ['browse', 'gifts'] as const;
 
@@ -36,7 +36,7 @@ interface Props {
   jumpSeq?: number;
   onJumpToRecipe?: (recipeId: string) => void;
   onJumpToStarsea?: (isletId: string) => void;
-  onSearchAggregator?: SearchMarket;
+  onSearchAggregator?: SearchAggregator;
 }
 
 export function NeighborWorkbenchModal({

@@ -10,7 +10,7 @@ import { DialogFrame } from '@/components/ui/DialogFrame';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { GiftTagPeek } from './GiftTagPeek';
 import { NeighborGifts } from './NeighborGifts';
-import type { SearchMarket } from '@/components/items/ShopSearchButton';
+import type { SearchAggregator } from '@/components/items/ShopSearchButton';
 import { useLivingEntries } from './useLivingEntries';
 import type { GiftReaction } from '@/catalog/neighborGifts';
 import { lastRead } from '@/records/account';
@@ -31,7 +31,7 @@ interface DetailProps {
   onToggle: (id: string) => void;
   onJumpToRecipe?: (recipeId: string) => void;
   onJumpToStarsea?: (isletId: string) => void;
-  onSearchAggregator?: SearchMarket;
+  onSearchAggregator?: SearchAggregator;
 }
 
 export function NeighborDetail({

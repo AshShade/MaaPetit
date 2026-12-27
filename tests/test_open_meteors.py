@@ -15,9 +15,7 @@ from maapetit.agent.action import open_meteors
 from maapetit.agent.action.open_meteors import (
     BAG_CLOSE_X_PT,
     BAG_CONSUMABLES_TAB_PT,
-    BAG_FOOTER_ROI,
     BAG_GRID_ROI,
-    BAG_HEADER_ROI,
     BLOCKING_CONFIRM_ROI,
     BLOCKING_PROMPT_ROI,
     DETAIL_OPEN_BTN_ROI,
@@ -148,7 +146,7 @@ class _MeteorBagSimRuntime:
         return self.background
 
     def capture(self) -> np.ndarray:
-        if self.screen == "bag_consumables":
+        if self.screen in ("bag_consumables", "sell_page"):  # where 格连商店 buys, the cells look the same
             return _build_grid_frame(
                 self.pages[self.page_idx],
                 self.fly_tpl,
@@ -172,10 +170,14 @@ class _MeteorBagSimRuntime:
             return [_Hit("背包", (1200, 32, 48, 24)), _Hit("星灣" if self.zh_tw else "星湾", (1000, 32, 48, 24))]
         if self.screen == "bag_other_tab":
             return [
-                _Hit("材料", (900, 20, 70, 28)),
+                _Hit("種植及材料" if self.zh_tw else "种植及材料", (900, 20, 120, 28)),
                 _Hit("默認順序" if self.zh_tw else "默认顺序", (1010, 670, 90, 24)),
                 _Hit("便攜餐食包" if self.zh_tw else "便携餐食包", (90, 650, 110, 26)),
             ]
+        if self.screen == "album":
+            return [_Hit("万象收藏", (40, 30, 90, 28)), _Hit("默认顺序/", (1010, 645, 90, 24))]
+        if self.screen == "sell_page":
+            return [_Hit("格连商店", (57, 14, 84, 22)), _Hit("消耗品", (900, 20, 80, 28))]
         if self.screen == "bag_consumables":
             hits = [
                 _Hit("消耗品", (900, 20, 80, 28)),
@@ -316,7 +318,7 @@ class _MeteorBagSimRuntime:
             if not self.require_brief_focus_for_bag or allow_brief_focus:
                 self.screen = "bag_other_tab"
         elif target == "menu":
-            if self.screen in ("bag_consumables", "bag_other_tab", "backpack_full_modal"):
+            if self.screen in ("bag_consumables", "bag_other_tab", "backpack_full_modal", "album", "sell_page"):
                 self.screen = "main_hud"
                 self.selected_slot = None
         return True
@@ -460,6 +462,28 @@ def test_full_end_to_end_flow_multi_page_and_close_bag() -> None:
     assert rt.opened_titles == ["飞流星", "漂流星", "飞流星"]
     assert rt.screen == "main_hud"
     assert "backpack" in rt.keys
+
+
+@pytest.mark.parametrize("page", ["album", "sell_page"])
+def test_a_page_that_looks_like_the_backpack_is_closed_first(page: str) -> None:
+    """The album has the same button at its foot. Where 格连商店 buys there is the whole panel, and a click on a meteor puts it up
+    for sale."""
+    fly_tpl = load_resource_bgr(FLYING_TEMPLATE_PATH)
+    dri_tpl = load_resource_bgr(DRIFTING_TEMPLATE_PATH)
+    assert fly_tpl is not None and dri_tpl is not None
+    rt = _MeteorBagSimRuntime(pages=[[_Slot(930, 150, "flying", "飞流星")]], fly_tpl=fly_tpl, dri_tpl=dri_tpl, screen=page)
+    clicked_there = []
+    click = rt.click
+
+    def watched(x: int, y: int, *, post_delay: float = 0.0) -> bool:
+        if rt.screen == page:
+            clicked_there.append((x, y))
+        return click(x, y, post_delay=post_delay)
+
+    with mock.patch.object(open_meteors.task_time, "monotonic", side_effect=lambda: rt.now_s), mock.patch.object(rt, "click", watched):
+        result = run_open_meteors(rt, meteor_types="all", max_open=0)
+    assert clicked_there == [] and rt.keys[0] == "menu"
+    assert result.succeeded is True and rt.opened_titles == ["飞流星"]
 
 
 def test_ocr_safety_guard_never_opens_unconfirmed_item() -> None:

@@ -36,6 +36,7 @@ from maapetit.agent.game_view import (
 from maapetit.agent.img_types import Frame
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
 from maapetit.agent.registration import agent_action
+from maapetit.agent.shared.backpack_tabs import backpack_tab
 from maapetit.agent.shared.phone import shows_phone
 from maapetit.agent.shared.reward_page import shows_reward
 from maapetit.agent.shared.world_hud import shows_world
@@ -61,14 +62,8 @@ BASE_NMS_RADIUS = 28
 # Calibrated 1280x720 reference ROIs and anchored points.
 BAG_HUD_ENTRY_ROI = (1060, 0, 220, 110)
 
-BAG_HEADER_ROI = (840, 0, 270, 82)
-BAG_FOOTER_ROI = (840, 625, 360, 95)
-BAG_MEAL_PACK_ROI = (0, 620, 280, 100)
 BAG_GRID_ROI = (870, 50, 325, 615)
 
-BAG_CONSUMABLES_KEYWORDS = ("消耗品",)
-BAG_OPEN_FOOTER_KEYWORDS = ("默认顺序", "按品质", "按数量", "按获取", "排序")
-BAG_MEAL_PACK_KEYWORDS = ("便携餐食包",)
 PHONE_CLOSE_X_PT = (58, 128)
 
 # Right-edge anchored reference points (1280x720 16:9).
@@ -469,21 +464,12 @@ def _is_phone_open(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:
 
 
 def _is_consumables_tab(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:
-    if frame is None:
-        return False
-    return runtime.find_text(
-        BAG_CONSUMABLES_KEYWORDS, roi=BAG_HEADER_ROI, frame=frame, anchor="hud",
-    ) is not None
+    tab = backpack_tab(frame, scales_of(runtime), RuntimeOps(runtime).read)
+    return tab is not None and tab.key == "consumables"
 
 
 def _is_bag_open(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:
-    if frame is None:
-        return False
-    if _is_consumables_tab(runtime, frame):
-        return True
-    if runtime.find_text(BAG_OPEN_FOOTER_KEYWORDS, roi=BAG_FOOTER_ROI, frame=frame, anchor="hud") is not None:
-        return True
-    return runtime.find_text(BAG_MEAL_PACK_KEYWORDS, roi=BAG_MEAL_PACK_ROI, frame=frame, anchor="hud") is not None
+    return backpack_tab(frame, scales_of(runtime), RuntimeOps(runtime).read) is not None
 
 
 def _dismiss_exit_dialog(runtime: OpenMeteorsRuntime, frame: Frame | None) -> bool:

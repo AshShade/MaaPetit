@@ -52,10 +52,6 @@ export function pushLogToBackend(instanceId: string, entry: LogEntryDto, taskId?
 
 /** 获取后端缓冲区中所有实例的运行日志 */
 export async function getAllLogsFromBackend(): Promise<Record<string, LogEntryDto[]>> {
-  const inv = await getInvoke();
-  if (inv) {
-    return (await inv('get_all_logs')) as Record<string, LogEntryDto[]>;
-  }
   return apiGet<Record<string, LogEntryDto[]>>('/logs');
 }
 

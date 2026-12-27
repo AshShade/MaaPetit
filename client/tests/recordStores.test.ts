@@ -13,12 +13,13 @@ interface Asked {
 }
 /** A host that answers when the test says so, in any order. */
 const host = vi.hoisted(() => ({ asked: [] as Asked[], watching: [] as { event: string; changed: () => void }[] }));
-vi.mock('@/utils/hostClient', () => {
-  const ask = (how: string) => (_command: string, _path: string, { record, accountKey, toChange }: { record: string; accountKey: string | null; toChange?: boolean }) =>
+vi.mock('@/utils/hostClient', async () => {
+  const { askedRecord } = await import('./stubs/accountRecord');
+  const ask = (how: string, { record, accountKey, toChange }: { record: string | null; accountKey: string | null; toChange?: boolean }) =>
     new Promise((answer, refuse) => { host.asked.push({ name: `${how} ${record}`, account: accountKey, toChange, answer, refuse }); });
   return {
-    query: ask('read'),
-    command: ask('change'),
+    apiGet: (path: string) => ask('read', askedRecord(path)),
+    apiPost: (_path: string, body: { record: string; accountKey: string }) => ask('change', body),
     watchJournal: (event: string, changed: () => void) => {
       host.watching.push({ event, changed });
       return () => {};
@@ -195,7 +196,7 @@ describe.each(RECORDS)('$record', (store) => {
 
   it('is asked for by a page to show it, and by a flow that names an account for what a change for that one starts from', async () => {
     showAccount(ACCOUNT);
-    for (const [ask, account, toChange] of [[store.load, ACCOUNT, undefined], [() => store.state().read(ACCOUNT), ACCOUNT, true], [() => store.state().read(null), null, undefined]] as const) {
+    for (const [ask, account, toChange] of [[store.load, ACCOUNT, false], [() => store.state().read(ACCOUNT), ACCOUNT, true], [() => store.state().read(null), null, false]] as const) {
       const asking = ask();
       const request = await next(store.read);
       expect([request.account, request.toChange]).toEqual([account, toChange]);

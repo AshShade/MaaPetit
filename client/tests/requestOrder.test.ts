@@ -64,7 +64,7 @@ it('lists a backup made while the page was still looking which there are', async
   expect(whatWasAsked()).toEqual(['GET /config/backups']);
   await asked[0].answer([]);
   await settled();
-  expect(whatWasAsked().slice(1)).toEqual(['POST /config/backups {}']);
+  expect(whatWasAsked().slice(1)).toEqual(['POST /config/backups']);
   await asked[1].answer('mxu-MaaPetit.20261227-120000.json');
   await settled();
   await asked[2].answer(['mxu-MaaPetit.20261227-120000.json']);

@@ -1,9 +1,16 @@
+/**
+ * The way to the host: ask it something (`apiGet`), have it do something (`apiPost`, `apiPut`, `apiDelete`), and hear that something
+ * was changed (`watchJournal`). It is asked at the same address wherever the page is open.
+ *
+ * `query` and `command` are left for what the desktop has a command of its own for: it may do more there, or needs it in another form.
+ */
 import type { SecretLockStatus } from '@/utils/lockedSecrets';
-/** One invocation surface. Only this adapter selects a transport. */
 import { subscribeBackendEvent } from '@/utils/backendEvent';
 import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from '@/utils/paths';
 import { apiGet, apiPost, apiPut } from '@/utils/backendApi';
+
+export { apiDelete, apiGet, apiPost, apiPut } from '@/utils/backendApi';
 
 export function query<T>(command: string, path: string, args?: Record<string,unknown>): Promise<T> {
   return isTauri() ? (args ? invoke<T>(command, args) : invoke<T>(command)) : apiGet<T>(path);

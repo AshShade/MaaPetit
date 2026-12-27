@@ -105,7 +105,7 @@ describe.each([true, false])('host client with desktop=%s', desktop => {
     const calls = desktop ? host.invoke.mock.calls : fetch.mock.calls;
     expect(calls.map(args => JSON.stringify(args).includes('fixture-test'))).toEqual([false, true, false]);
     expect(calls.map(args => args[0])).toEqual(desktop
-      ? ['credential_status', 'set_credential', 'delete_credential']
+      ? ['api', 'set_credential', 'delete_credential']
       : ['/api/credentials', '/api/credentials/set', '/api/credentials/remove']);
   });
 });

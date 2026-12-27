@@ -54,14 +54,14 @@ vi.mock('@/utils/backendApi', () => ({
   },
 }));
 vi.mock('@/utils/hostClient', async () => {
-  const client = (await import('./stubs/marksHost')).withMarks({}) as { command: (...asked: unknown[]) => unknown };
+  const client = (await import('./stubs/marksHost')).withMarks({}) as { apiPost: (...asked: unknown[]) => unknown };
   return {
     ...client,
-    command: (...asked: unknown[]) => {
+    apiPost: (...asked: unknown[]) => {
       const { meanwhile } = host;
       host.meanwhile = null;
       meanwhile?.();
-      return client.command(...asked);
+      return client.apiPost(...asked);
     },
   };
 });

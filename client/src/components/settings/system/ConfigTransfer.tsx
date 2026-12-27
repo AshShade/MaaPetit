@@ -12,14 +12,14 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { command, query } from '@/services/hostClient';
+import { apiGet, apiPost } from '@/services/hostClient';
 import { backupLabel, importConfiguration } from '@/services/configService';
 import { flushSaveConfigAsync } from '@/stores/appStore';
 
-const catalog = () => query<string[]>('config_backups', '/config/backups');
-const backup = () => command<string>('config_backup', '/config/backups');
+const catalog = () => apiGet<string[]>('/config/backups');
+const backup = () => apiPost<string>('/config/backups');
 const snapshot = (backup: string | null) =>
-  command<unknown>('config_export', '/config/export', { backup });
+  apiPost<unknown>('/config/export', { backup });
 
 type Source = { kind: 'restore'; name: string } | { kind: 'import'; file: File };
 

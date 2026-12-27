@@ -6,7 +6,7 @@
  *     vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/marksHost')).withMarks(await original()));
  */
 import { withChanges, type MarksChanges, type MarksRecord } from '@/records/marks/handbookMarks';
-import { accountsOf, toldRecord } from './accountRecord';
+import { accountsOf, askedRecord, toldRecord } from './accountRecord';
 
 /** Since when what a test marks beforehand is there, unless it says something else */
 export const LONG_AGO = '2026-01-01T00:00:00Z';
@@ -99,8 +99,8 @@ const shared = globalThis as { marksHost?: ReturnType<typeof createMarksHost> };
 export const marksHost = (shared.marksHost ??= createMarksHost());
 
 interface HostClient {
-  query: (command: string, path: string, args?: { record?: string; accountKey?: string | null; toChange?: boolean }) => unknown;
-  command: (name: string, path: string, body?: { record?: string; accountKey: string; changes: MarksChanges }) => unknown;
+  apiGet: (path: string) => unknown;
+  apiPost: (path: string, body?: { record?: string; accountKey: string; changes: MarksChanges }) => unknown;
   watchJournal: (event: string, refresh: () => void) => unknown;
 }
 
@@ -110,8 +110,11 @@ export function withMarks<T extends object>(real: T): T {
   const refuse = (name: string) => { throw new Error(`this test has no host for ${name}`); };
   return {
     ...real,
-    query: (command, path, args) => (args?.record === 'marks' ? marksHost.read(args.accountKey ?? null, args.toChange) : (other.query ?? refuse)(command, path, args)),
-    command: (name, path, body) => (body?.record === 'marks' ? marksHost.change(body.accountKey, body.changes) : (other.command ?? refuse)(name, path, body)),
+    apiGet: (path) => {
+      const { record, accountKey, toChange } = askedRecord(path);
+      return record === 'marks' ? marksHost.read(accountKey, toChange) : (other.apiGet ?? refuse)(path);
+    },
+    apiPost: (path, body) => (body?.record === 'marks' ? marksHost.change(body.accountKey, body.changes) : (other.apiPost ?? refuse)(path, body)),
     watchJournal: (event, refresh) => {
       marksHost.watchers.set(event, (marksHost.watchers.get(event) ?? new Set()).add(refresh));
       return (other.watchJournal ?? (() => () => undefined))(event, refresh);

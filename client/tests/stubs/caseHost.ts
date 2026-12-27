@@ -1,7 +1,8 @@
 /**
  * The host as the cases of `tests/fixtures/{tasks,records}` have it: what it is asked, and what it answers then. It stands
  * where the client ends, at Tauri's `invoke` on the desktop and at `fetch` in a browser, so a test with it does not depend
- * on which module of the client asks. The real host is held to the same cases (`maapetit-web/src/cases.rs`).
+ * on which module of the client asks. Both are asked at the same address. The real host is held to the same cases
+ * (`maapetit-web/src/cases.rs`).
  */
 import { expect, vi } from 'vitest';
 
@@ -38,8 +39,8 @@ const sorted = (questions: unknown[][]) => [...questions].sort((one, other) => (
 
 /** Plays the host until `vi.unstubAllGlobals()`. What the case does not mention at all cannot be reached. */
 export function playHost(exchanges: Exchange[], desktop: boolean) {
-  const known = exchanges.flatMap(({ asked, answers }) => asked.map(([command, request, args]) => ({
-    question: desktop ? [command, args] : request.startsWith('POST') ? [request, args] : [request],
+  const known = exchanges.flatMap(({ asked, answers }) => asked.map(([, request, args]) => ({
+    question: request.startsWith('POST') ? [request, args] : [request],
     answers,
   })));
   const asked = new Map<string, unknown[]>();
@@ -70,9 +71,10 @@ export function playHost(exchanges: Exchange[], desktop: boolean) {
       __TAURI__: {},
       __TAURI_INTERNALS__: {
         transformCallback: () => 0,
-        invoke: async (command: string, args: { event?: string }) => {
-          if (command !== 'plugin:event|listen') return answer(command, args);
-          listened.add(args.event!);
+        invoke: async (command: string, { event, method, address, body }: Record<string, string>) => {
+          if (command === 'api') return answer(`${method} ${address}`, ...(body ? [body] : []));
+          if (command !== 'plugin:event|listen') throw new Error(`the case has no command, and this is ${command}`);
+          listened.add(event);
           return 0;
         },
       },

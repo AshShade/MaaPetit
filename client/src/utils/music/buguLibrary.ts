@@ -1,6 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
-import { apiGet } from '@/utils/backendApi';
-import { isTauri } from '@/utils/paths';
+import { apiGet } from '@/utils/hostClient';
 import type { NoteEvent } from './types';
 
 /** 公开曲库的网页入口，用于在导入面板中提供出处链接。 */
@@ -113,13 +111,11 @@ export function parseBuguCatalog(payload: unknown): BuguCatalog {
   };
 }
 
-/** 经桌面后端（或浏览器同源 API）读取公开曲库。 */
+/** 公开曲库由主机端代为读取。 */
 export async function loadBuguCatalog(): Promise<BuguCatalog> {
   let payload: unknown;
   try {
-    payload = isTauri()
-      ? await invoke<unknown>('get_bugu_tunes_songs')
-      : await apiGet<unknown>('/music/bugu-tunes/songs');
+    payload = await apiGet<unknown>('/music/bugu-tunes/songs');
   } catch (error) {
     throw new BuguLibraryError('requestFailed', error instanceof Error ? error.message : String(error));
   }

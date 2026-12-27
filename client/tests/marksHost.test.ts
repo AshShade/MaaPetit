@@ -5,8 +5,8 @@ import type { Exchange } from './stubs/caseHost';
 import { marksHost, withMarks } from './stubs/marksHost';
 
 interface Client {
-  query: (...question: Exchange['asked'][number]) => Promise<unknown>;
-  command: Client['query'];
+  apiGet: (address: string) => Promise<unknown>;
+  apiPost: (address: string, body: object) => Promise<unknown>;
 }
 
 /** Without the moments at which something was marked, which are others every time */
@@ -14,14 +14,15 @@ const timeless = (told: unknown): unknown => JSON.parse(JSON.stringify(told), (_
 
 it('answers what the real one does: whose marks they are, for a page and for a flow, and what becomes of a change', async () => {
   Object.assign(marksHost, { accounts: [] });
-  const { query, command } = withMarks({}) as Client;
+  const { apiGet, apiPost } = withMarks({}) as Client;
   // It has no files, so none that it cannot read in part
   const played = (CASE as (Exchange & { signed_in?: string | null; found?: unknown })[]).filter(({ found }) => !found);
   for (const { signed_in: active, asked, answers } of played) {
     if (active !== undefined) marksHost.active = active;
-    for (const question of asked) {
-      const answer = await (question[1].startsWith('POST') ? command : query)(...question);
-      expect(timeless(answer), question[1]).toEqual(timeless(answers));
+    for (const [, request, args] of asked) {
+      const [method, address] = request.split(' ');
+      const answer = await (method === 'POST' ? apiPost(address, args) : apiGet(address));
+      expect(timeless(answer), request).toEqual(timeless(answers));
     }
   }
   expect(played.length).toBeGreaterThan(5);

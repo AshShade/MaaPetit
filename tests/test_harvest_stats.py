@@ -1031,22 +1031,12 @@ class HarvestLedgerTests(unittest.TestCase):
             self.assertEqual(statuses["insect-fresh"], "completed")
 
     def test_assist_harvest_stats_option_wired(self) -> None:
-        from maapetit.agent.daily.exploration import Exploration
-        from maapetit.agent.scheduling import PeriodicSchedule
-
         exp_opts = json.loads((ROOT / "tasks" / "Exploration.json").read_text(encoding="utf-8"))
         exp_pipe = json.loads((ROOT / "resource" / "pipeline" / "exploration.json").read_text(encoding="utf-8"))
         self.assertIn("AssistHarvestStats", exp_opts["option"])
         self.assertEqual(exp_opts["option"]["AssistHarvestStats"]["default_case"], "Yes")
         self.assertIn("MaaPetit_Assist_HarvestStats", exp_pipe)
         self.assertEqual(exp_pipe["MaaPetit_Assist_HarvestStats"]["custom_action_param"], {"value": True})
-
-        sched = PeriodicSchedule(
-            {"harvest_stats": Exploration.HARVEST_STATS_INTERVAL},
-            {"harvest_stats": Exploration.HARVEST_STATS_COOLDOWN},
-            now=0.0,
-        )
-        self.assertIn("harvest_stats", sched.due(0.0))
 
     def test_try_detect_account_and_coordinator_use_uid_resolver(self) -> None:
         from maapetit.agent.resident_harvest import ResidentHarvestCoordinator

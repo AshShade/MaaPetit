@@ -37,7 +37,7 @@ def play(
     shown = shows if isinstance(shows, Mapping) else {0.0: shows}
     held = holds if isinstance(holds, Mapping) else {0.0: holds}
     changes = [shown, held, *(change for change in (in_front, minimized, camera, goes_out) if change is not None)]
-    luck = {name: more.pop(name) for name in ("reel", "song", "claim", "meal", "card_unreadable") if name in more}
+    luck = {name: more.pop(name) for name in ("reel", "song", "claim", "meal", "event_sent") if name in more}
     return play_story(Story(
         on=frozenset(on.split()), shows=steps(shown), until=max(map(max, changes)) + 1 if until is None else until,
         settings=settings or {}, keys=keys or {}, luck=Luck(**luck),

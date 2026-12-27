@@ -43,6 +43,7 @@ class Screen:
     too_weak: bool = False  # 没有力气, after a tool
     not_now: bool = False  # 当前状态无法打开界面, after a key
     eats_anyway: bool = False  # the question before a meal nobody needs
+    bag: bool = False  # the player looks into his food bag
     covered: str | None = None  # a "map", a "call" or a "popup" over the world
     stove: str | None = None  # "menu", "skip", "title", "reward", "question"
     bench: str | None = None  # "menu", "skip", "complete"

@@ -205,17 +205,17 @@ def eating():
         def _look(self, frame):
             world = playing()
             screen, time = world.on(frame, "strength"), world.when(frame)
-            sees = not any(what == "eats" and 0.2 <= time - at < 2.2 for at, what in world.meals) and not in_the_food_bag(time)
+            sees = not any(what.startswith("eats") and 0.2 <= time - at < 2.2 for at, what in world.meals) and not in_the_food_bag(time)
             full = any(what == "eats" and time - at < 7 for at, what in world.meals)
-            hungry, tired = sees and screen.hungry and not full, screen.too_weak and not full
-            return food_vision.FoodStatus(sees, hungry, sees and screen.food, low_stamina_toast=tired)
+            return food_vision.FoodStatus(sees, sees and screen.hungry and not full, sees and screen.food, low_stamina_toast=screen.too_weak)
 
         def eat_rejected(self, frame):
             return playing().on(frame, "not_now").not_now
 
     def in_the_food_bag(time):
         world = playing()
-        return any(what == "bag" and 0.3 <= time - at < 5 and not at < world.bag_closed <= time for at, what in world.meals)
+        opened_by_mistake = any(what == "bag" and 0.3 <= time - at < 5 and not at < world.bag_closed <= time for at, what in world.meals)
+        return opened_by_mistake or world.story.shows(time).bag
 
     return {
         food_vision.FoodVision: FoodVision,

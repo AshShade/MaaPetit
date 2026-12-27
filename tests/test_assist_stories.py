@@ -11,11 +11,14 @@ Whoever changes the assist without wanting to change what it does plays some tho
 
 from __future__ import annotations
 
+from unittest.mock import Mock
+
 import pytest
 
 from tests.assist_stories import WORLD, Claim, Reel, Screen, Song, Takes, asks, closing, play, says, stand_ins
 from tests.assist_stories.chance import BLINKS, story
 from tests.assist_stories.game import play_story
+from tests.assist_stories.screens import Talk
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -30,6 +33,10 @@ def times(sent: list[str]) -> list[float]:
 
 def gaps(at: list[float]) -> list[float]:
     return [round(later - time, 2) for time, later in zip(at, at[1:])]
+
+
+def fading(much: int) -> Screen:
+    return Screen(talk=Talk("typing", faded=much))
 
 
 # ── dialogues ───────────────────────────────────────────────────────────
@@ -50,8 +57,21 @@ def test_what_does_not_go_away_is_tried_again_twice_a_second(screen):
     assert len(sent) == 4 and all(0.4 < gap < 0.6 for gap in gaps(times(sent)))
 
 
-def test_a_dialogue_that_goes_on_by_itself_is_left_alone():
+def test_a_line_that_is_cut_short_is_left_alone_until_there_is_more_of_it():
+    assert play("Dialogue", {0: says("typing", 1), 1.5: fading(1), 1.8: Screen()}).sent == ["0.00 F"]
+    assert play("Dialogue", {0: says("typing", 1), 0.2: says("typing", 2), 0.5: Screen()}).sent == ["0.00 F", "0.20 F"]
+
+
+def test_a_dialogue_that_goes_on_by_itself_is_left_alone_and_its_next_line_not_missed():
     assert play("Dialogue", says("waiting"), until=3).sent == []
+    shows = {0: says("typing", 1), 0.1: says("waiting", 1), 0.4: says("teardrop", 2)}
+    assert play("Dialogue", shows, until=0.6).sent == ["0.00 F", "0.40 F"]
+
+
+def test_a_farewell_may_take_its_time_to_fade_away_and_flicker():
+    """Longer than any wait before a line is tried again. An F into it would open the next dialogue."""
+    shows = {0: says("typing"), 0.2: says("teardrop"), 0.4: closing(), 1.6: fading(1), 1.7: fading(2), 1.8: Screen(), 1.85: fading(2), 1.9: Screen()}
+    assert play("Dialogue", shows).sent == ["0.00 F", "0.20 F"]
 
 
 def test_it_looks_twenty_times_a_second_while_a_dialogue_goes_on():
@@ -80,8 +100,9 @@ def test_the_first_answer_is_chosen_once_the_answers_stand_still():
     assert played.sent == ["0.00 F", "0.25 click 947,419", "0.41 F"]
 
 
-def test_an_answer_that_fades_away_is_not_clicked_twice():
-    assert play("Dialogue", {0: asks("好的"), 0.4: WORLD}).sent == ["0.05 click 947,419"]
+def test_an_answer_that_fades_away_is_not_clicked_twice_nor_the_question_gone_on_with():
+    shows = {0: asks("好的"), 0.28: closing(), 0.38: says("typing", 3)}
+    assert play("Dialogue", shows, until=0.55).sent == ["0.05 click 947,419", "0.40 F"]
 
 
 def test_the_menu_of_a_neighbor_or_a_shop_is_left_to_the_player():
@@ -143,6 +164,13 @@ def test_behind_other_windows_it_takes_the_cursor_only_when_the_game_ignores_the
     ]
 
 
+def test_behind_other_windows_it_looks_ten_times_a_second_while_a_dialogue_goes_on():
+    """And a line that follows soon is no key that was ignored."""
+    played = play("Dialogue", {0: WORLD, 0.9: says("teardrop", 1), 1.35: says("teardrop", 2), 1.55: WORLD}, until=4, in_front={0: False})
+    assert played.sent == ["1.00 F to the window", "1.40 F to the window"]
+    assert max(gaps([time for time in played.looked if 1 <= time <= 1.8])) <= 0.15 and gaps(played.looked)[-3:] == [0.5] * 3
+
+
 # ── what is kept out of a dialogue ──────────────────────────────────────
 PRESSES = {
     "Pickup": ({"prompt": "拾取"}, "F"),
@@ -194,18 +222,21 @@ def test_a_dialogue_over_a_scene_goes_on_first(kind, page):
 
 
 # ── eating ──────────────────────────────────────────────────────────────
-HUNGRY = WORLD.but(hungry=True)
+HUNGRY, WEAK = WORLD.but(hungry=True), WORLD.but(too_weak=True)
 
 
 def test_without_strength_the_player_eats_and_not_again_before_he_is_hungry_again():
     assert play("AutoEat", HUNGRY, until=9).sent == ["0.00 Z", "7.20 Z"]
+    assert play("AutoEat", HUNGRY, until=8, meal="eats too little").sent == ["0.00 Z", "4.20 Z"]
 
 
 @pytest.mark.parametrize("screen", [
     HUNGRY.but(food=False), HUNGRY.but(covered="map"), HUNGRY.but(covered="call"), HUNGRY.but(covered="popup"), HUNGRY.but(tab=False),
-], ids=["nothing to eat", "map", "call", "popup", "a tool in use"])
+    HUNGRY.but(line_out=True),
+], ids=["nothing to eat", "map", "call", "popup", "a tool in use", "the line is in the water"])
 def test_nobody_eats_when_the_key_would_do_something_else(screen):
-    assert play("AutoEat", screen, until=3).sent == []
+    """And he eats soon after it is over."""
+    assert play("AutoEat Fishing", {0: screen, 2.6: HUNGRY}).sent == ["3.00 Z"]
 
 
 @pytest.mark.parametrize("tool, yellow", [("AutoCatch", "tongs"), ("AutoBug", "net")])
@@ -226,12 +257,37 @@ def test_a_fish_waits_for_the_end_of_a_meal():
     assert played.sent == ["0.00 Z", "2.50 reels in (5 s)"]
 
 
-def test_a_food_bag_that_opened_by_mistake_is_closed():
+def test_a_food_bag_that_opened_by_mistake_is_closed_but_not_one_that_the_player_opened():
     assert play("AutoEat", HUNGRY, until=2, meal="bag").sent == ["0.00 Z", "0.96 Esc"]
+    assert play("AutoEat", {0: HUNGRY.but(bag=True), 1: HUNGRY}, until=1.5, meal="bag").sent == ["1.20 Z"]
 
 
-def test_a_meal_that_the_game_refuses_is_tried_again():
-    assert play("AutoEat", HUNGRY, until=9, meal="nothing").sent == ["0.00 Z", "1.20 Z", "2.40 Z", "3.60 Z", "8.40 Z"]
+def test_after_three_food_bags_it_stops_until_the_player_has_been_strong_for_a_while():
+    sent = play("AutoEat", {0: HUNGRY, 19: WORLD, 24: HUNGRY}, until=24.5, meal="bag").sent
+    assert [line for line in sent if "Z" in line] == ["0.00 Z", "2.40 Z", "7.80 Z", "24.00 Z"]
+
+
+def test_a_meal_that_the_game_does_not_take_is_tried_again_and_again_with_longer_waits():
+    assert play("AutoEat", HUNGRY, until=17, meal="nothing").sent == ["0.00 Z", "1.20 Z", "2.40 Z", "3.60 Z", "8.40 Z", "16.80 Z"]
+    hidden_meanwhile = {0: HUNGRY, 0.3: HUNGRY.but(tab=False), 1.5: HUNGRY}
+    assert play("AutoEat", hidden_meanwhile, until=2, meal="nothing").sent == ["0.00 Z", "1.80 Z"], "that was no meal either"
+
+
+@pytest.mark.parametrize("before, after, sent", [
+    (HUNGRY, {"not_now": True}, ["0.00 Z", "0.22 Z"]), (WEAK, {"not_now": True}, ["0.00 Z", "0.22 Z"]),
+    (HUNGRY.but(not_now=True), {}, ["0.00 Z"]), (WORLD.but(not_now=True), {}, []),
+    (HUNGRY, {"not_now": True, "tab": False}, ["0.00 Z"]), (HUNGRY, {"not_now": True, "food": False}, ["0.00 Z"]),
+], ids=["without strength", "after a tool", "it said so before", "nobody wanted to eat", "a tool in use by now", "nothing left to eat"])
+def test_when_the_game_says_not_now_the_key_is_pressed_once_more_at_once(before, after, sent):
+    assert play("AutoEat", {0: before, 0.2: before.but(**after)}, until=1.1, meal="nothing").sent == sent
+
+
+@pytest.mark.parametrize("shows, meal, sent", [
+    ({0: WEAK, 3.2: WORLD}, "eats", ["0.00 Z"]), ({0: WEAK, 7: WORLD}, "eats", ["0.00 Z"]),
+    ({0: WEAK, 0.3: WORLD, 1.1: WEAK}, "nothing", ["0.00 Z", "1.20 Z"]), ({0: WEAK, 2: HUNGRY}, "nothing", ["0.00 Z", "2.40 Z"]),
+], ids=["for a while", "for long", "twice", "and then there is no strength left"])
+def test_when_the_game_says_that_a_tool_takes_too_much_the_player_eats_once_for_each_time(shows, meal, sent):
+    assert play("AutoEat", shows, until=8 if meal == "eats" else 2.5, meal=meal).sent == sent
 
 
 # ── jumping ─────────────────────────────────────────────────────────────
@@ -257,7 +313,9 @@ def test_a_prompt_that_flickers_is_still_the_same():
     ("Rhythm", {0: JUMP, 0.95: WORLD, 1.05: Screen(song="LISTEN"), 1.15: WORLD, 2.25: JUMP}, {"song": Song(lasts=1)}),
     ("Fishing", {0: JUMP, 0.95: WORLD, 1.05: Screen(bite=True), 1.15: WORLD, 2.25: JUMP}, {"reel": Reel(lasts=1)}),
     ("Footprints", {0: JUMP, 1.15: Screen(gifts="footprints", title="足迹手册"), 1.25: WORLD, 2.35: JUMP}, {"claim": Claim(lasts=1)}),
-], ids=["another window", "minimized", "a picture that failed", "a dialogue", "a song", "a reel", "a claim"])
+    ("Cooking", {0: Screen(jump=True, stove="menu"), 0.3: Screen(jump=True, stove="skip"), 0.45: Screen(jump=True, stove="title"),
+                 0.95: Screen(stove="title"), 1.15: Screen(jump=True, stove="title")}, {"in_front": {0: True, 1.03: False, 1.08: True}}),
+], ids=["another window", "minimized", "a picture that failed", "a dialogue", "a song", "a reel", "a claim", "another window for a blink"])
 def test_what_was_seen_before_an_interruption_is_not_added_to_what_comes_after(kinds, shows, more):
     """One picture without the prompt before it and one after it are not two in a row."""
     sent = play(f"AutoJump {kinds}", shows, until=3, **more).sent
@@ -267,7 +325,12 @@ def test_what_was_seen_before_an_interruption_is_not_added_to_what_comes_after(k
 def test_a_jump_that_did_not_reach_the_game_is_tried_again():
     played = play("AutoJump", JUMP, until=1, goes_out={0: False, 0.15: True})
     assert played.sent == ["0.00 Space (refused)", "0.10 Space (refused)", "0.20 Space"]
-    assert played.counts["jumps"] == 1
+    assert played.counts["jumps"] == 1 and played.said[1:] == ["自动跳跃已触发 1 次（检测到右侧黄色跳跃提示）。"]
+
+
+def test_it_looks_for_a_dialogue_only_before_it_jumps():
+    """With auto-dialogue off that look is an extra one, ten times a second."""
+    assert play("AutoJump", WORLD, until=2).asked["talk"] == 0 < play("AutoJump", JUMP, until=2).asked["talk"]
 
 
 # ── running ─────────────────────────────────────────────────────────────
@@ -344,10 +407,10 @@ def test_a_click_for_the_yellow_prompt_and_the_ledger_knows_where_the_player_is(
 
 def test_with_all_prompts_on_one_picture_each_presses_its_own_and_the_mouse_clicks_once():
     """Two clicks on one picture nobody wants. The order of the three nobody chose: they were written in it."""
-    everything = JUMP.but(prompt="拾取", yellow="both")
-    played = play("Pickup AutoJump AutoCatch AutoBug", {0: everything, 0.05: WORLD})
+    everything = JUMP.but(prompt="拾取", yellow="both", gain=True)
+    played = play("Fishing HarvestStats Pickup AutoJump AutoCatch AutoBug", {0: everything, 0.05: WORLD})
     assert played.sent == ["0.00 F", "0.00 Space", "0.00 left button"]
-    assert played.ledger[0] == "0.00 now: shore"
+    assert played.ledger[:2] == ["0.00 a gain, picture of 0.00", "0.00 now: shore"]
 
 
 # ── fishing ─────────────────────────────────────────────────────────────
@@ -526,6 +589,18 @@ def test_only_a_song_that_went_wrong_is_reported(song, reports, counts):
     reported = [note.what for note in played.notes if note.what.startswith("rhythm_session")]
     assert len(reported) == reports and all("'capture_ms_p50': 12" in what and "'duration_s': 10.0" in what for what in reported)
     assert counts.items() <= played.counts.items() and ("rhythm_avg_bar_sec" in played.counts) == (song.bar > 0)
+
+
+@pytest.mark.parametrize("gets_out, reports", [(True, 5), (False, 9)])
+def test_songs_that_go_wrong_one_after_the_other_leave_room_for_the_reports_of_others(gets_out, reports):
+    """Nine songs. One that did not get out does not count."""
+    played = play("Rhythm", Screen(song="PLAY"), until=19, song=Song(lasts=0.2, went_wrong=True), event_sent=gets_out)
+    assert len(played.sent) == 9 and sum(note.what.startswith("rhythm_session") for note in played.notes) == reports
+
+
+def test_the_keys_come_up_also_when_the_sound_cannot_be_closed(monkeypatch):
+    monkeypatch.setattr("maapetit.agent.rhythm_audio_runtime.RhythmAudioRuntime.stop", Mock(side_effect=RuntimeError("gone")))
+    assert [note.what for note in play("Rhythm", WORLD, until=1).notes[-2:]] == ["lets go of all keys", "True"]
 
 
 # ── what is only watched ────────────────────────────────────────────────

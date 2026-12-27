@@ -63,9 +63,9 @@ class Luck:
     """How the long things turn out: in a written story as it says, and always the same."""
 
     def __init__(
-        self, *, reel: Reel = Reel(), song: Song = Song(), claim: Claim = Claim(), meal: str = "eats", card_unreadable: bool = False,
+        self, *, reel: Reel = Reel(), song: Song = Song(), claim: Claim = Claim(), meal: str = "eats", event_sent: bool = True,
     ) -> None:
-        self._reel, self._song, self._claim, self._meal, self._card = reel, song, claim, meal, card_unreadable
+        self._reel, self._song, self._claim, self._meal, self._event_sent = reel, song, claim, meal, event_sent
 
     def reel(self, time: float) -> Reel:
         return self._reel
@@ -77,14 +77,15 @@ class Luck:
         return self._claim
 
     def meal(self, time: float) -> str:
-        """What the food key does: the player "eats", the game does "nothing", or it opens the food "bag"."""
+        """What the food key does: the player "eats", or "eats too little", the game does "nothing", or it opens the food "bag"."""
         return self._meal
 
     def card_unreadable(self, time: float) -> bool:
-        return self._card
+        return False
 
     def event_sent(self, time: float) -> bool:
-        return True
+        """Whether a report about something that went wrong gets out."""
+        return self._event_sent
 
 
 @dataclass(frozen=True)

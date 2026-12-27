@@ -23,7 +23,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { maaService } from '@/services/maaService';
 import { useResolvedContent } from '@/services/contentResolver';
-import { generateTaskPipelineOverride } from '@/utils';
+import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { validateInstanceInputOptions } from '@/utils/inputOptionValidation';
 import { movementStepsSummary } from '@/utils/movementSteps';
 import { cookingOptionKind, cookingOptionSummary, nestedCookingSummaries } from '@/records/cookingOption';

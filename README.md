@@ -162,7 +162,7 @@ flowchart LR
 
 ```text
 客户端 client/src/
-  features/     一个页面一个文件夹（现在有料理、图鉴、家具服饰、友邻、星海、聚合站、花朵和农作物，其余的以后再搬）
+  features/     一个页面一个文件夹
   components/   几个页面都用的：按钮，弹窗，一样东西怎么显示
   flows/        要办成的一件事：扫描背包，按队列做家具
   runs/         任务怎么开始、怎么停下、完了以后做什么
@@ -181,7 +181,7 @@ flowchart LR
 
 | 你想 | 从这里看起 |
 | --- | --- |
-| 改一个页面 | `client/src/features/` 下它的文件夹；还没搬过来的在 `client/src/components/` |
+| 改一个页面 | `client/src/features/` 下它的文件夹 |
 | 页面上的数算错了 | `client/src/records/` 里管它的那个模块。页面只显示答案，不自己算 |
 | 游戏更新了，补家具、菜谱、作物 | 资料在 `client/src/data/`、`client/src/catalog/` 和 `resource/data/`。不少是脚本从网上整理出来的，先看 `scripts/` 里有没有对应的 `sync_…`、`build_…`，有就重跑，不手改 |
 | 助手认不出某个画面 | 灶台、背包这些在各自的包里；主界面、手机、对话框在 `src/maapetit/agent/shared/` |

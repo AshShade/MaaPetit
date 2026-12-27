@@ -26,9 +26,9 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   openMirrorChyanWebsite,
   MIRRORCHYAN_ERROR_CODES,
-  isDebugVersion,
   platformHasInstallableUpdate,
 } from '@/services/updateService';
+import { isDebugVersion } from '@/utils/version';
 import { createProxySettings } from '@/services/proxyService';
 import { resolveI18nText } from '@/services/contentResolver';
 import { getInterfaceLangKey } from '@/i18n';

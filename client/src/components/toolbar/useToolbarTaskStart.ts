@@ -24,12 +24,9 @@ import { syncDisplayProfile } from '@/services/displayProfileService';
 import { buildTaskOptionSummary } from '@/services/telemetryService';
 import { collectPasswordPlaintextsFromRunnableTasks } from '@/utils/passwordOptionValues';
 import { findLockedRunBlocker } from '@/utils/lockedSecrets';
-import {
-  loggers,
-  generateTaskPipelineOverride,
-  computeResourcePaths,
-  requiresUnlockedWorkstation,
-} from '@/utils';
+import { loggers } from '@/utils/logger';
+import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
+import { computeResourcePaths } from '@/utils/resourcePath';
 import { isResourceDirty, verifyAndFinalizeResourceLoad } from '@/utils/resourceLoadGuard';
 import { getMxuSpecialTask } from '@/types/specialTasks';
 import {
@@ -47,6 +44,7 @@ import {
   getDesktopWindowFilters,
   findMatchingAdbDevice,
   isDesktopWindowControllerType,
+  requiresUnlockedWorkstation,
 } from '@/services/controller';
 import type { Instance, TaskItem, PretaskItem } from '@/types/interface';
 import { resolveI18nText } from '@/services/contentResolver';

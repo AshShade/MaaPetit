@@ -19,7 +19,8 @@ import { maaService } from '@/services/maaService';
 import { isDeveloperTask, isTaskAvailable } from '@/utils/developerTasks';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
 import { useResolvedContent } from '@/services/contentResolver';
-import { loggers, generateTaskPipelineOverride } from '@/utils';
+import { loggers } from '@/utils/logger';
+import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { getInterfaceLangKey } from '@/i18n';
 import {
   addTaskPanelHeightMax,

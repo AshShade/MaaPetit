@@ -1,6 +1,6 @@
 import { migrateSpotFlow } from '@/utils/spotFishingMigration';
 import { getInterfaceLangKey } from '@/i18n';
-import { isTelemetryBlockedByBuild } from '@/services/telemetryService';
+import { isTelemetryBlockedByBuild } from '../telemetrySwitch';
 import {
   type AccentColor,
   clearCustomAccents,

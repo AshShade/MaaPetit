@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/stores/appStore';
-import { loggers } from '@/utils';
+import { loggers } from '@/utils/logger';
 import type { Instance } from '@/types/interface';
 import type { TaskStartHandler, AutoConnectPhase } from '@/services/taskStartService';
 import { starVisitBusy, stopStarVisit } from '@/services/starVisitService';

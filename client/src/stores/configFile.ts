@@ -1,13 +1,12 @@
 import type { ConfigEvent } from '@/types/configEvent';
 import type { OpenConfigResponse, SaveConfigResult } from '@/utils/lockedSecrets';
-import { command } from '@/services/hostClient';
+import { command, commitConfig, importHostConfig, query } from '@/utils/hostClient';
 import type { MxuConfig } from '@/types/config';
 import { defaultConfig, isValidMxuConfig } from '@/types/config';
 import { loggers } from '@/utils/logger';
 import { parseJsonc, parseJsoncStrict } from '@/utils/jsonc';
 import { joinPath, isTauri, getCacheDir } from '@/utils/paths';
 import { apiPost } from '@/utils/backendApi';
-import { query, commitConfig, importHostConfig } from '@/services/hostClient';
 
 const log = loggers.config;
 

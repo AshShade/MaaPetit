@@ -31,7 +31,7 @@ import {
   startGlobalCallbackListener,
   waitForCtrlResult,
   waitForResResult,
-} from './index';
+} from '@/services/callbackCache';
 import { useDeviceDiscovery, ensureMaaInitialized } from './useDeviceDiscovery';
 import { isEligibleGamescopeInstance, isLinuxReady, parseUinputDimension } from './connectionLogic';
 

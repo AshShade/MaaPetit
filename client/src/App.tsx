@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { ShellProvider } from '@/components/shell/ShellContext';
 import { DesktopAppShell } from '@/components/shell/DesktopAppShell';
 import { usePageMemory } from '@/components/shell/pageMemory';
-import { resolveI18nText } from '@/services';
+import { resolveI18nText } from '@/services/contentResolver';
 import { getInterfaceLangKey } from '@/i18n';
 import { resolveThemeMode } from '@/themes';
 import { Toaster } from 'sonner';

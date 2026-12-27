@@ -12,7 +12,7 @@ import {
 import { maaService } from '@/services/maaService';
 import { refreshBackendStates } from '@/services/taskRuntimeSync';
 import clsx from 'clsx';
-import { loggers } from '@/utils';
+import { loggers } from '@/utils/logger';
 import { PermissionModal } from './PermissionModal';
 import { PreflightDialog } from '../PreflightDialog';
 import { preflightIssues, type PreflightIssue } from '@/services/preflight';

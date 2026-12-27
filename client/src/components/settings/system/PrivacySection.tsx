@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { isTelemetryBlockedByBuild } from '@/services/telemetryService';
+import { isTelemetryBlockedByBuild } from '@/stores/telemetrySwitch';
 import { isTauri, isWindowsOS } from '@/utils/paths';
 import { SwitchButton } from '@/components/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';

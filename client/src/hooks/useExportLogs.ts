@@ -2,10 +2,10 @@ import { useState, useCallback } from 'react';
 import { isTauri } from '@/utils/paths';
 import { flushFileLogs, loggers } from '@/utils/logger';
 import {
-  collectRuntimeDiagnosticContext,
   toExportClientContext,
   toWebLogExport,
 } from '@/utils/diagnosticContext';
+import { collectRuntimeDiagnosticContext } from '@/services/runtimeDiagnostics';
 import { useAppStore } from '@/stores/appStore';
 import { useIntegrityStore } from '@/stores/integrityStore';
 

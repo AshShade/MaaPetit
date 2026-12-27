@@ -130,7 +130,7 @@
 | 要点的时候画面已经过期，怎么重新看、重新瞄准 | `layers/l2/closed_loop.py` 的 `StaleBudget`、`aim` | 类型检查：点击和拖动不写 `basis` 通不过 |
 | 跳过标记的样子，什么时候可以点 | `agent/shared/cutscene.py` | `tests/test_layers.py` 的 `OWNERS` 会提醒 |
 | 「获得物品」页 | `agent/shared/reward_page.py`：`RewardPage` 按图认，不用读字；`shows_reward` 按它写的字认，繁体和日文也认得 | `tests/test_layers.py` 的 `OWNERS` 会提醒 |
-| 有没有开着对话，它在等什么：选一个回答、按键，还是只能等它走完 | `agent/shared/dialogue.py` 的 `DialogueDetector` | 评审人 |
+| 有没有开着对话，它在等什么：选一个回答、按键，还是只能等它走完 | `agent/shared/dialogue.py` 的 `DialogueDetector`；只想知道有没有的，问 `shows_dialogue` | 评审人 |
 | 一格物品的件数和星级 | `agent/shared/item_cell.py` | 评审人 |
 | 随程序带的图标 | `agent/shared/item_icons.py` | `tests/test_layers.py`：别的模块打开图片文件会报 |
 | 游戏里有哪些物品，编号、品质和图标 | `agent/shared/item_lists.py` 的 `ListedItems` | `tests/test_layers.py`：别的模块打开图片文件会报 |

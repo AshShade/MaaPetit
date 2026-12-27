@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import cv2
@@ -563,3 +564,14 @@ class DialogueDetector:
         if quote_scores is not None:
             return DialogueHit("typing", "bubble_quote.png", quote_scores[0], quote_scores[1])
         return None
+
+
+@cache
+def _detector() -> DialogueDetector:
+    return DialogueDetector()
+
+
+def shows_dialogue(picture: Frame | None, scales: tuple[float, float]) -> bool:
+    """Whether a dialogue is open, whatever it waits for: for those who only have to know that."""
+    return picture is not None and _detector().detect(
+        picture, include_waiting=True, horizontal_scale=scales[0], vertical_scale=scales[1]) is not None

@@ -7,7 +7,7 @@ import { resolveI18nText } from '@/services/contentResolver';
 import { getInterfaceLangKey } from '@/i18n';
 import { resolveThemeMode } from '@/themes';
 import { Toaster } from 'sonner';
-import { LoadingScreen } from '@/components/app';
+import { LoadingScreen } from '@/components/app/LoadingScreen';
 import { FishingOverlaySyncBridge } from '@/hooks/useFishingOverlaySync';
 import { DebugOverlaySyncBridge } from '@/components/DebugOverlaySyncBridge';
 import { RadiantCatchAurora } from '@/components/RadiantCatchAurora';

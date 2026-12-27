@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddTaskPanel } from '@/features/tasks/AddTaskPanel';
 import { FlowerPlacementPanel } from '@/features/flowers/FlowerPlacementPanel';
-import { TaskItem } from '@/components/TaskItem';
+import { TaskItem } from '@/features/tasks/task-item/TaskItem';
 import { useAppStore } from '@/stores/appStore';
 import { TextInput } from '@/components/ui/FormControls';
 import { MaskedOptionInput, OptionEditor } from '@/components/options/OptionEditor';

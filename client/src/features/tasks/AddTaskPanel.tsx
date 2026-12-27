@@ -46,7 +46,7 @@ import {
   addTaskPanelResizeStep,
 } from '@/types/config';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { TaskMedallion } from '@/components/TaskItem';
+import { TaskMedallion } from './task-item/TaskMedallion';
 import type { TaskItem, ActionConfig, GroupItem, PretaskItem } from '@/types/interface';
 import { isTauri, getProcessNameFromPath } from '@/utils/paths';
 import { toast } from 'sonner';

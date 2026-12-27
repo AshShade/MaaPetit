@@ -36,10 +36,11 @@ import { useDropdownPosition } from '@/components/ui/SelectDropdown';
 import { useMenuNavigation } from '@/components/ui/useMenuNavigation';
 import { GAME_ICONS } from '@/assets/gameIcons';
 import { useAppStore } from '@/stores/appStore';
-import { TaskList, AddTaskPanel, LogsPanel } from '@/components';
-import { EmptyInstanceGuide } from './TaskList';
+import { AddTaskPanel } from './AddTaskPanel';
+import { LogsPanel } from './LogsPanel';
+import { EmptyInstanceGuide, TaskList } from './TaskList';
 import { CheckboxMark } from '@/components/ui/TriStateCheckbox';
-import { TaskDetailPanel } from '@/components/TaskItem';
+import { TaskDetailPanel } from './task-item/TaskDetailPanel';
 import { ContextMenu, useContextMenu, type MenuItem } from '@/components/ui/ContextMenu';
 import {
   FlowTabCloseController,

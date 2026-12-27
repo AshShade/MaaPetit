@@ -1,7 +1,7 @@
 import { initializeExploration } from '@/services/explorationService';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppStore, flushSaveConfig } from '@/stores/appStore';
-import type { BadPathType } from '@/components';
+import type { BadPathType } from '@/components/BadPathModal';
 import { autoLoadInterface } from '@/services/interfaceLoader';
 import { maaService } from '@/services/maaService';
 import { loadConfig, type ConfigRecoveryNotice } from '@/stores/configFile';

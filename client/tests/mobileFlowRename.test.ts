@@ -7,9 +7,9 @@ import en from '@/i18n/locales/en-US';
 import { useAppStore } from '@/stores/appStore';
 import { makeWorkbenchDom, WorkbenchElement, WorkbenchEvent } from './stubs/workbenchDom';
 
-vi.mock('@/components', () => ({ TaskList: () => null, LogsPanel: () => null }));
-vi.mock('@/features/tasks/TaskList', () => ({ EmptyInstanceGuide: () => null }));
-vi.mock('@/components/TaskItem', () => ({ TaskDetailPanel: () => null }));
+vi.mock('@/features/tasks/LogsPanel', () => ({ LogsPanel: () => null }));
+vi.mock('@/features/tasks/TaskList', () => ({ EmptyInstanceGuide: () => null, TaskList: () => null }));
+vi.mock('@/features/tasks/task-item/TaskDetailPanel', () => ({ TaskDetailPanel: () => null }));
 vi.mock('@/features/tasks/tabExportImport', () => ({
   exportWithToast: vi.fn(),
   exportFileWithToast: vi.fn(),

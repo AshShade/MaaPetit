@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { TaskItem } from '@/components/TaskItem';
+import { TaskItem } from './task-item/TaskItem';
 import { ActionItem } from './ActionItem';
 import { ContextMenu, useContextMenu, type MenuItem } from '@/components/ui/ContextMenu';
 import type { PresetItem } from '@/types/interface';

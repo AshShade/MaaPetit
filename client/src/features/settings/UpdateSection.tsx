@@ -2,7 +2,7 @@ import { useSettingMatch } from './settingFilter';
 import { DisclosureSummary } from '@/components/ui/Disclosure';
 import { replaceHostProxy } from '@/stores/configFile';
 import { flushSaveConfigAsync } from '@/stores/appStore';
-import { apiGet, apiPost } from '@/utils/backendApi';
+import { apiGet, apiPost } from '@/utils/hostClient';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

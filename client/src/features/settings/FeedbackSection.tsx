@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useAppStore } from '@/stores/appStore';
 import { collectRuntimeDiagnosticContext } from '@/services/runtimeDiagnostics';
 import { captureFeedback, feedbackUrl, formatFeedback, type FeedbackDraft, type FeedbackNode } from '@/utils/feedbackReport';
-import { apiGet } from '@/utils/backendApi';
+import { apiGet } from '@/utils/hostClient';
 import { archiveRadius, type FailureFeedback } from '@/utils/taskFailureFeedback';
 import { isTauri } from '@/utils/paths';
 import { openDocsPage } from '@/utils/docsLinks';

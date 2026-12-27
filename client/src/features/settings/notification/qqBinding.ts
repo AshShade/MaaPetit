@@ -1,4 +1,4 @@
-import { command } from '@/services/hostClient';
+import { command } from '@/utils/hostClient';
 import { useAppStore } from '@/stores/appStore';
 import type { QqBotNotificationConfig } from '@/types/config';
 import { hasLockedSecrets } from '@/utils/lockedSecrets';

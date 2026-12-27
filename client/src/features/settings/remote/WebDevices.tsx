@@ -4,8 +4,7 @@ import { uiLanguage } from '@/i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { Check, Copy, LogOut, Monitor, MonitorSmartphone, Plus, Smartphone } from 'lucide-react';
 import clsx from 'clsx';
-import { command } from '@/services/hostClient';
-import { apiDelete, apiGet } from '@/utils/backendApi';
+import { apiDelete, apiGet, command } from '@/utils/hostClient';
 import {
   applyQrRenderResult,
   beginPairingModalSession,

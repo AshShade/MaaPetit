@@ -10,7 +10,7 @@ import { isTauri } from '@/utils/paths';
 import { SwitchButton } from '@/components/ui/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { command } from '@/services/hostClient';
+import { command } from '@/utils/hostClient';
 import { getCurrentLogFileName, loggers } from '@/utils/logger';
 import {
   formatStorageBytes,

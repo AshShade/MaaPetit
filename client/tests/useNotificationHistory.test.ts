@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ApiGetError, apiGet } from '@/utils/backendApi';
+import { ApiGetError, apiGet } from '@/utils/hostClient';
 import { useNotificationHistory } from '@/features/settings/notification/useNotificationHistory';
 
 const harness = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ vi.mock('react', () => ({
     }];
   },
 }));
-vi.mock('@/services/hostClient', () => ({ query: harness.query }));
+vi.mock('@/utils/hostClient', async (original) => ({ ...await original<object>(), query: harness.query }));
 vi.mock('@/services/wsService', () => ({ onConnectionStatus: (callback: (connected: boolean) => void) => {
   harness.connection = callback;
   return () => {};

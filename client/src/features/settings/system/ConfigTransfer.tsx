@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { apiGet, apiPost } from '@/services/hostClient';
+import { apiGet, apiPost } from '@/utils/hostClient';
 import { backupLabel, importConfiguration } from '@/stores/configFile';
 import { flushSaveConfigAsync } from '@/stores/appStore';
 

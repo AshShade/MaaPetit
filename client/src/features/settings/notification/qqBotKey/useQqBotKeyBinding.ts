@@ -1,7 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
-import { apiPost, command } from '@/services/hostClient';
+import { apiPost, command, getApiBase } from '@/utils/hostClient';
 import { commitPairedChannel, useAppStore } from '@/stores/appStore';
-import { getApiBase } from '@/utils/backendApi';
 import { isTauri } from '@/utils/paths';
 import type { QqBotNotificationConfig } from '@/types/config';
 import { hasLockedSecrets } from '@/utils/lockedSecrets';

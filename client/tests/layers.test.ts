@@ -137,9 +137,12 @@ const ASKS = /^(?:records|runs)\//;
 const PAGES = 'components/shell/pages.tsx';
 /** Who shows whichever page is open, and so loads all of them, and what can be shown of one above another */
 const OPEN_PAGES = [PAGES, 'components/shell/dialogs.tsx', 'App.tsx'];
-/** What a flow, what shows a thing and a page leave to `records` and `services`: to keep something on this device, be it by a record of their own, and to ask the host */
+/**
+ * What a flow, what shows a thing and a page leave to `records` and `services`: to keep something on this device, be it by a record of their own, and to ask the host.
+ * Where a picture of the host is to be had is no question to it
+ */
 const KEEPS = /\b(?:localStorage|sessionStorage|indexedDB|createDeviceRecord|createWorkingCopy(?:InTurn)?|saved?Text)\b/;
-const ASKS_HOST = /\b(?:fetch|invoke|api(?:Get|Put|Post|Delete))[<(]|\/hostClient'/;
+const ASKS_HOST = /\b(?:fetch|invoke|api(?:Get|Put|Post|Delete))[<(]|(?<!\{ getApiBase \} from '@\/utils)\/hostClient'/;
 /** One button beside an option may have the host forget something, and nobody else ever needs that question. So a control that asks is only reported */
 const IS_OPTION = /^components\/options\//;
 
@@ -148,6 +151,10 @@ const IS_OPTION = /^components\/options\//;
  * it next puts it where it belongs. A new page is not in this list, and is held to the rule from its first day.
  */
 const CAME_LATER = /^features\/(?:mini-games|settings|statistics|tasks)\//;
+
+/** What leads to the host is this one module: it asks, hears and fetches. The first of these lies under it, and the second passes it on to those who still know that name */
+const TO_THE_HOST = 'utils/hostClient';
+const OTHER_NAMES = ['utils/backendApi', 'services/hostClient'];
 
 /** In no page yet, and why */
 const HELD_BACK = { 'features/cooking/DishShopPanel.tsx': 'the maintainers have not opened the dish shop to players yet (#1542)' };
@@ -231,6 +238,11 @@ const pastOpening = (sources: Sources): string[] => ONE_MODULE.flatMap((folder) 
   .flatMap(([file, source]) => importsOf(file, source).map((module) => fileOf(sources, module) ?? module)
     .filter((target) => target.startsWith(folder) && target !== `${folder}index.ts`)
     .map((target) => `${file} uses ${target}: ask ${folder} for it, by its index.ts`)));
+
+/** Who gets to the host by another name. A test that plays the host does so at the one name, and is not asked by him */
+const byAnotherName = (sources: Sources): string[] => [...sources].filter(([file]) => file !== `${TO_THE_HOST}.ts` && !OTHER_NAMES.includes(file.replace(/\.ts$/, '')))
+  .flatMap(([file, source]) => importsOf(file, source).filter((module) => OTHER_NAMES.includes(module))
+    .map((module) => `${file}: what leads to the host is ${TO_THE_HOST}, not ${module}. It has all that this one has`));
 
 /** What `runs` takes from the record of one task. The next task would bring its own, and who changes how a task ends would have to know them all */
 const recordsInRuns = (sources: Sources): string[] => [...sources].filter(([file]) => file.startsWith('runs/')).flatMap(([file, source]) =>
@@ -690,6 +702,9 @@ describe('client layers', () => {
       .toEqual({ certain: [], likely: ['components/options/LastCastPicker.tsx: what the host is asked for goes to records/ or services/'] });
     expect(control("import { useCookingRecordStore } from '@/records/cooking/store';\nexport const Picker = ({ value, onChange }: FieldControlProps) => <RecipeList picked={value} onPick={onChange} />;"))
       .toEqual({ certain: [], likely: [] });
+    // Where a picture of the host is to be had, whoever shows it has to say. What else leads there is a question
+    expect(adding('components/items/Photo.tsx', "import { getApiBase } from '@/utils/hostClient';\nexport const url = (id) => `${getApiBase()}/background-image?name=${id}`;")).toEqual([]);
+    expect(adding('components/items/Photo.tsx', "import { getApiBase, query } from '@/utils/hostClient';")).toHaveLength(1);
     // Under a key of its own a flow finds its last run again also where that one has not started, and the next flow does it once more in its own way
     expect(refusing('flows/giveGifts.ts', "import { saveText } from '@/records/device';\nexport const begin = (session) => saveText('maapetit-gifts-session-v1', session);")[0]).toContain('goes to records/');
     expect(refusing('flows/giveGifts.ts', "const run = createReportRun({ read: reportReader('gifts'), lastKey: 'maapetit-gifts-session-v1' });\nexport const again = () => run.last();")).toEqual([]);
@@ -699,6 +714,14 @@ describe('client layers', () => {
     expect(adding('runs/lastRun.ts', "export const keep = (session) => localStorage.setItem('last', session);")).toHaveLength(1);
     expect(adding('services/routeNotes.ts', "export const keep = () => localStorage.setItem('x', 'y');")).toEqual([]);
     expect(adding('records/lastTab/lastTab.ts', "import { createDeviceRecord } from '@/records/device';\nexport const tab = createDeviceRecord('tab', { read: String });")).toEqual([]);
+  });
+
+  it('get to the host by one name', () => {
+    advise(byAnotherName(client));
+    const adding = (source: string) => byAnotherName(new Map([['services/umbrellaService.ts', source]]));
+    expect(adding("import { apiGet } from '@/utils/backendApi';")).toEqual([expect.stringMatching(/^services\/umbrellaService\.ts: .* is utils\/hostClient, not utils\/backendApi\./)]);
+    expect(adding("import { command } from './hostClient';")).toHaveLength(1);
+    expect(adding("import { apiGet, getApiBase } from '@/utils/hostClient';")).toEqual([]);
   });
 
   it('stand in a client that goes one way as a whole', () => {

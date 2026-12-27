@@ -10,6 +10,7 @@ from maapetit.agent import network_recovery
 from maapetit.agent.action import start_game
 from maapetit.agent.navigation import map_session
 from maapetit.agent.shared import dialogue, phone, world_hud
+from maapetit.agent.shared.backpack_tabs import BACKPACK_TABS, backpack_tab, panel_tab
 from maapetit.agent.shared.dialogue import shows_dialogue
 from maapetit.agent.shared.phone import phone_apps, shows_phone
 from maapetit.agent.shared.reward_page import shows_reward
@@ -170,6 +171,31 @@ def test_what_is_not_the_phone(picture, says):
 
 def test_nobody_knows_which_app_to_open_when_its_name_is_there_twice():
     assert phone_apps(PICTURE, PLAIN, Says(*PHONE[:3], ("友呼", 250, 385), ("友呼", 430, 385)).read)["友呼"] is None
+
+
+# ── the backpack ────────────────────────────────────────────────────────
+def test_the_backpack_is_known_by_the_name_of_its_open_tab():
+    for scales in SHAPES:
+        for tab in BACKPACK_TABS:
+            shown = Says(*top_right([(f"·{tab.title}", 950, 25), ("苏", 1050, 25), ("1445", 1120, 27), ("稀有度/", 1030, 680)], scales))
+            assert backpack_tab(PICTURE, scales, shown.read) is tab
+
+
+@pytest.mark.parametrize("says", [
+    [("沐雪季生物", 1050, 33), ("新", 900, 25), ("默认顺序/", 1030, 660), ("万象收藏", 90, 45)],
+    [("新", 960, 25), ("默认顺序/", 1030, 660), ("温室壁挂1号", 865, 247), ("家具", 400, 300)],
+    list(BUTTONS),
+], ids=["an album page of creatures", "an album page of furniture", "the world"])
+def test_what_is_not_the_backpack(says):
+    assert panel_tab(PICTURE, PLAIN, Says(*says).read) is None
+
+
+@pytest.mark.parametrize("title", ["格连商店", "赠礼：热贝尔"])
+def test_two_pages_have_the_panel_and_are_not_the_backpack(title):
+    """A click on a cell sells there, or chooses the gift."""
+    page = Says((title, 130, 33), ("·消耗品", 950, 25), ("1445", 1120, 27))
+    tab = panel_tab(PICTURE, PLAIN, page.read)
+    assert tab is not None and tab.key == "consumables" and backpack_tab(PICTURE, PLAIN, page.read) is None
 
 
 # ── a dialogue ──────────────────────────────────────────────────────────

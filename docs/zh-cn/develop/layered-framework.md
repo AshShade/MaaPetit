@@ -140,6 +140,7 @@
 | 没有名字的格子里是哪样东西 | `agent/shared/item_matching.py` 的 `ItemMatcher`，按图标认；点开读过名字的下次按样子认：`agent/shared/seen_cells.py` | 评审人 |
 | 一份要翻页的清单长什么样、怎么翻、一次翻多远 | 按行排的填 `layers/l2/paging.py` 的 `RowList`，旁边有滚动条的再填 `part_shown`，到头时就不用多翻几下；别的填 `PagedList`；`tests/drawn_lists/` 里放一个画它的假游戏 | `tests/test_layers_paged_lists.py`：没有画它的假游戏，或者没到头却说到头了，会报 |
 | 翻页，接上各屏，看全了没有 | `layers/l3/coverage.py` 的 `ListReader`：整份读下来用 `read`，每一屏上都有事要做用 `pages`；交出 `Whole` 或 `Part`。每一行有名字、自己说得出是哪一行的清单用 `Walk` 就够：两头看到没有记在它的 `Coverage` 里，由 `Coverage.of` 说是哪一种 | 类型检查：`Whole` 和 `Part` 不分开处理通不过，也都不能当成「是」或「不是」。`tests/test_layers_coverage.py`：自己翻清单、自己说看到底了会报 |
+| 背包有没有打开，打开的是哪个页签 | `agent/shared/backpack_tabs.py` 的 `backpack_tab`；格连商店的出售页和友邻的赠礼页也有这个面板，它不当成背包 | 评审人 |
 | 背包的面板：页签、格子、翻页、点选一样物品读它的说明 | `agent/shared/l2/backpack_panel.py` 的 `BackpackPanel`，格子在图上的位置在 `agent/shared/backpack_grid.py` | 评审人。别的任务里还有自己的三份：`action/open_meteors.py`、`agent/glenn_food.py`、`glenn_sell_vision.py` |
 | 点开的说明连着几张读不到名字就停 | `layers/l3/cards.py` 的 `UnreadCards` | 评审人 |
 | 认过的图片留到下次用，放在哪 | `agent/shared/kept_pictures.py` | `tests/test_layers.py`：别的模块打开图片文件会报 |

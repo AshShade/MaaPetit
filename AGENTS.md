@@ -93,11 +93,11 @@ grep -n "^| 一个页面 |" docs/zh-cn/develop/layered-framework.md
 
 只能从左往右用，反过来测试不过：
 
-`features/` → `components/items/` → `flows/` → `runs/` → `tasks/` → `records/` → `catalog/`
+`features/` → `components/options/` → `components/items/` → `flows/` → `runs/` → `tasks/` → `records/` → `catalog/`
 
 - 一个页面不引用另一个页面。两个页面都要的东西，照上面的表往下放。
 - `records/` 里一个文件夹是一个模块。别处只用它的 `index`（给它值，它给答案）和 `store`（读和存）。`tasks/`、`runs/` 只用 `index`。
-- 页面、`components/items/` 和 `flows/` 不自己碰浏览器的存储，也不自己问主机端：存东西归 `records/`，问主机端归 `records/` 和 `services/`。留在这台设备上的用 `createDeviceRecord`，每个账号一份的用 `createAccountRecordStore`。
+- 页面、`components/items/`、`components/options/` 和 `flows/` 不自己碰浏览器的存储，也不自己问主机端：存东西归 `records/`，问主机端归 `records/` 和 `services/`。留在这台设备上的用 `createDeviceRecord`，每个账号一份的用 `createAccountRecordStore`。
 - `stores/` 是程序的设置和它现在的状态，`services/` 是要问主机端、要上网、在后台一直做着的。`utils/`、`types/`、`catalog/`、`records/`、`tasks/` 都不用这两个，也不用 `runs/`、`flows/`、`hooks/` 和组件；`stores/` 不用 `services/`、`runs/`、`flows/`；`services/` 不用 `hooks/`、组件和页面。它们要什么，由调用的人当参数交进来。只借用一个类型的不算。
 - `components/ui/` 是通用控件，页面和别的组件都能用。它们不知道里面放的是什么，不用上面这一串里的任何一个。
 - 加一个页面写三处：它自己的文件夹 `features/<页面>/`，文案的文件夹 `i18n/locales/<页面>/`，`components/shell/pages.tsx` 里一条。

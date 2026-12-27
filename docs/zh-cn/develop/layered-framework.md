@@ -92,7 +92,7 @@
 
 放错了，`client/tests/layers.test.ts` 和 `tests/test_layers.py` 会说错在哪、该怎么办，但它们只看得出几种。直接放在 `components/`、`hooks/`、`services/`、`stores/`、`utils/`、`agent/` 和 `agent/action/` 里的文件：名字说了是料理、背包、友邻这些的（在客户端，还要和这几层的文件有来往，只是名字像的不算，例如本地相册也叫 album；`agent/action/` 里要走路、按住键、吃东西或者在后台跑的任务不算）；只有上面这些文件夹和包在用的（在客户端，不认识它们的小工具不算，上网的服务也不算）。`catalog/` 里：参数叫 `owned`、`stock` 这些，说的是玩家自己的东西的。功能包的 `l2/` 里：一次也不经过 L1 的模块。放进 `layers/` 的，要在测试的 `FRAMEWORK` 里写上名字。别的要评审人看，例如页面里自己算了要看玩家的记录才答得了的东西。
 
-在客户端的那七层和智能体的那些包里写错了，测试不过：用反了方向，存东西绕过了它的归属，没有页面打得开。在客户端，名字和只是看着像又判断了一遍的词，在哪里都只提醒。客户端别的文件夹里，拦的只有方向：小工具去看 store，store 用服务，服务用组件。拿两周里的 435 次提交试过，会拦下 29 次，没有一次拦错。在那里看到的别的都只提醒，不拦，和 `DESIGN.md` 的「架构检查」一样。提醒写在测试的输出里；在 GitHub 上，还写在 PR 的「Files changed」里那个文件旁边，和那次运行的摘要里。标题都是「Layers (advisory)」。觉得它说得不对，文件不用动，在 PR 里说一句就行。要不要改成拦，等这些页面和任务的旧文件都搬完了，由维护者定。
+在客户端的那几层和智能体的那些包里写错了，测试不过：用反了方向，存东西绕过了它的归属，没有页面打得开。在客户端，名字和只是看着像又判断了一遍的词，在哪里都只提醒。客户端别的文件夹里，拦的只有方向：小工具去看 store，store 用服务，服务用组件。拿两周里的 435 次提交试过，会拦下 29 次，没有一次拦错。在那里看到的别的都只提醒，不拦，和 `DESIGN.md` 的「架构检查」一样。提醒写在测试的输出里；在 GitHub 上，还写在 PR 的「Files changed」里那个文件旁边，和那次运行的摘要里。标题都是「Layers (advisory)」。觉得它说得不对，文件不用动，在 PR 里说一句就行。要不要改成拦，等这些页面和任务的旧文件都搬完了，由维护者定。
 
 会拦人的每一条规则，测试里都有两个例子：一个正当的、只是写法不同的，放行；一个真会出错的，拦下。写不全这两个的，只能提醒。
 
@@ -100,7 +100,7 @@
 
 新的功能包不用在任何测试里登记：里面有 `wiring/` 的就是，智能体的这些测试自己找得到它，照同样的规则查。
 
-只能从上往下用，管的是上面表里的文件夹和包。在客户端，从上往下是 `features/`、`components/items/`、`flows/`、`runs/`、`tasks/`、`records/`、`catalog/`。每个任务都要经过 `runs/`，所以它不认识任何一份玩家记录：`records/` 里它只能用 `records/reading`、`records/account` 和 `records/device`，要用到某一份的，由跑这个任务的 `flows/` 交进来。不然下一个任务也把自己的记录带进来，改一处就得懂全部。任务结束后显示谁的，每个任务都一样，由 `runs/` 告诉 `records/account`；开着的页面自己会重读，`flows/` 不用管是哪个账号、哪几份记录。`stores/` 和 `services/` 不在这几层里，它们是整个程序的，同样只有一个方向。最下面是给它什么就算什么的 `utils/`、`types/`、`notifications/`，和它们旁边的 `catalog/`、`records/`、`tasks/`：都不用 `stores/`、`services/`，也不用组件。`stores/` 在中间，是程序的设置和现在的状态，它可以自己问主机端，不用服务。`services/` 在 `stores/` 上面，看得到程序现在怎样，不用组件和 hook。只写出一个类型不算用。不然拿一个小工具，会把整个 store 一起带进来，再多一个引用就绕成一圈。`runs/` 和它上面的几层都能用 `services/`，`records/` 和 `catalog/` 不能：看一份记录，不会占用游戏窗口，也不会上网。和主机端说话的 `utils/hostClient.ts` 在最底下，`records/` 和 `stores/` 用的就是它。文件挪了位置，而别人还在用原来的名字，就在原处留一行 `export … from '@/…'` 转过去，没有人用了再删，现在有 `services/hostClient.ts` 和 `services/workbenchTask.ts`。智能体别的任务能用 `layers/` 和 `shared/`，不能用一处自己的层。
+只能从上往下用，管的是上面表里的文件夹和包。在客户端，从上往下是 `features/`、`components/options/`、`components/items/`、`flows/`、`runs/`、`tasks/`、`records/`、`catalog/`。每个任务都要经过 `runs/`，所以它不认识任何一份玩家记录：`records/` 里它只能用 `records/reading`、`records/account` 和 `records/device`，要用到某一份的，由跑这个任务的 `flows/` 交进来。不然下一个任务也把自己的记录带进来，改一处就得懂全部。任务结束后显示谁的，每个任务都一样，由 `runs/` 告诉 `records/account`；开着的页面自己会重读，`flows/` 不用管是哪个账号、哪几份记录。`stores/` 和 `services/` 不在这几层里，它们是整个程序的，同样只有一个方向。最下面是给它什么就算什么的 `utils/`、`types/`、`notifications/`，和它们旁边的 `catalog/`、`records/`、`tasks/`：都不用 `stores/`、`services/`，也不用组件。`stores/` 在中间，是程序的设置和现在的状态，它可以自己问主机端，不用服务。`services/` 在 `stores/` 上面，看得到程序现在怎样，不用组件和 hook。只写出一个类型不算用。不然拿一个小工具，会把整个 store 一起带进来，再多一个引用就绕成一圈。`runs/` 和它上面的几层都能用 `services/`，`records/` 和 `catalog/` 不能：看一份记录，不会占用游戏窗口，也不会上网。和主机端说话的 `utils/hostClient.ts` 在最底下，`records/` 和 `stores/` 用的就是它。文件挪了位置，而别人还在用原来的名字，就在原处留一行 `export … from '@/…'` 转过去，没有人用了再删，现在有 `services/hostClient.ts` 和 `services/workbenchTask.ts`。智能体别的任务能用 `layers/` 和 `shared/`，不能用一处自己的层。
 
 ## 约束
 
@@ -116,7 +116,7 @@
 - 已经点了开始、被打断后结果不明时不自动重做；认不出、料不对、结果对不上就停下并说明原因，不猜。限定份数或指定了食材时，只有读出份数且不超过本轮上限才开火，按读到的份数记账，读不出就停下。参数不合法，或者有智能体不认识的，在操作游戏之前就拒绝（`layers/l4/task_params.py`）：照样跑，做的就不是玩家选的；执行失败和结果不明都报告未完成。
 - 列表读到底、槽位换好这类完成条件，要看到目标状态本身（例如列表底部空出一行），不只凭原来的东西消失。
 - 工作台不操作游戏，只读写数据文件和账号记录。
-- 客户端的页面、`components/items/` 和 `flows/` 不自己存东西，也不自己问主机：留在这台设备上的归 `records/`，问主机的归 `records/` 和 `services/`。还没开放的料理店是例外，它的两个文件由 `flows/dishShop.ts` 自己读。这几个文件夹里，直接碰浏览器存储的只有 `records/device/deviceRecord.ts`。自动流的页面（`features/tasks/`）是后来原样搬进来的，它自己存的、自己问的只提醒，谁改到那里就挪到该在的地方。`features/` 里的每个文件都要有页面用到它，只当类型引用也算；一个页面也不经过别处的文件用到另一个页面，会报出最短的那条路。由 `client/tests/layers.test.ts` 检查。页面不写在侧栏哪一组，通不过类型检查。
+- 客户端的页面、`components/options/`、`components/items/` 和 `flows/` 不自己存东西，也不自己问主机：留在这台设备上的归 `records/`，问主机的归 `records/` 和 `services/`。选项的控件自己问主机的只提醒，例如请主机忘掉一份记录的按钮。还没开放的料理店是例外，它的两个文件由 `flows/dishShop.ts` 自己读。这几个文件夹里，直接碰浏览器存储的只有 `records/device/deviceRecord.ts`。自动流的页面（`features/tasks/`）是后来原样搬进来的，它自己存的、自己问的只提醒，谁改到那里就挪到该在的地方。`features/` 里的每个文件都要有页面用到它，只当类型引用也算；一个页面也不经过别处的文件用到另一个页面，会报出最短的那条路。由 `client/tests/layers.test.ts` 检查。页面不写在侧栏哪一组，通不过类型检查。
 - 输入经 `Runtime` 发送，支持 16:9 和 16:10；等待都可被暂停和停止信号打断。
 
 ## 要改这件事，去哪里
@@ -365,7 +365,7 @@
 | 做菜时看到的一件事，或者为了别的事做菜 | 见料理框架的[扩展方式](cooking-framework.md#扩展方式)：认它一处，看得到它的那几步各一行，L4 一个模块说它算什么 | `CookRun.used`；`ExplorePlan` | `tests/test_cooking_task.py`：看到了没人听；`tests/test_cooking_stove.py`：一道菜换着食材做几次，合起来漏了它；类型检查：`Plan` 答得不对 |
 | 一个花系，或者花系里的一种花色 | 客户端 `catalog/flowerHybrid.ts` 里的花系、花色和配方，别处有哪些花都从这里数；品质、售价、从哪来在 `data/handbook/flowerDetails.json`，染发的用色在 `data/handbook/flowerHairDye.json`，游戏里的编号在 `resource/data/flower_ids.json`。别的语言的名字由 `scripts/sync_handbook_locales.py` 和 `scripts/sync_handbook_vi_names.py` 取来，英文的花系名写在 `catalog/flowerLabels.ts`。要扫描得到、摆得了，再用 `scripts/build_flower_atlas.py` 重做图样 | 矮牵牛 `petunia` | 类型检查：少了英文名。客户端 `handbook.test.ts`、`handbookIds.test.ts`、`flowerInventory.test.ts`、`flowerHairDye.test.ts`。图样没有重做，没有东西会说 |
 | 一种作物 | 客户端 `catalog/cropPlantingData.ts` 的 `CROP_CATALOG`，和 `data/handbook/cropDetails.json`；第一茬不是一天熟的，还要在 `catalog/cropPlannerData.ts` 里写明核对过的天数 | 小麦 | 客户端 `cropPlannerData.test.ts`、`handbook.test.ts` |
-| 任务选项的一个专用控件 | `components/options/` 里一个文件：占着一个字段的收 `FieldControlProps`，放在几个选项旁边的按钮收 `ChoiceControlProps`；`specialControls.tsx` 的清单里一行，说它管哪个选项。编辑器不用改。文案六种语言 | `MovementStepsEditor.tsx`；`CastAimResetButton.tsx` | 客户端 `specialControls.test.ts`：清单里的一行等不到它的选项，或者一个选项有两个。`tests/test_i18n_integrity.py`：少了一种语言 |
+| 任务选项的一个专用控件 | `components/options/` 里一个文件：占着一个字段的收 `FieldControlProps`，放在几个选项旁边的按钮收 `ChoiceControlProps`；`specialControls.tsx` 的清单里一行，说它管哪个选项。编辑器不用改，选了什么也由它存，控件自己不存东西。文案六种语言 | `MovementStepsEditor.tsx`；`CastAimResetButton.tsx` | 客户端 `specialControls.test.ts`：清单里的一行等不到它的选项，或者一个选项有两个。`layers.test.ts`：控件自己存了东西。`tests/test_i18n_integrity.py`：少了一种语言 |
 | 一个页面 | 自己的文件夹，放在 `features/` 下；名字和别的文案也在自己的文件夹里，放在 `i18n/locales/` 下，每种语言一个文件；`components/shell/pages.tsx` 里一条，说它叫什么、图标、在侧栏哪一组、哪些平台能用、显示哪个组件。页头用 `PageHeader`，「返回」自己就有。要能从别的页面打开到某一样东西上，就在自己的 `PageProps` 里写明是什么，那边用 `openPage`。东西怎么显示放 `components/items/`，关于玩家的问题在 `records/` 里回答，不从别的页面引用 | 星海：`features/starsea/StarseaPage.tsx` | 类型检查：那一条缺了哪一项，打开到的东西对不对。客户端 `layers.test.ts`：没有登记，引用了别的页面；`shellPages.test.ts`：没有名字。`tests/test_i18n_integrity.py`：少了一种语言 |
 | 聚合站再多一个频道 | `catalog/listing.ts` 的 `CHANNEL_ENDPOINT_MAP`，再照类型检查说的补：这里的一条怎么下架、用哪种凭证（`services/aggregatorPosts.ts`），网站上的地址，表单和它的草稿。六种语言的名字：`aggregator.channels` | 求购物品：`wanted` | 类型检查 |
 | 聚合站上再有一样东西，到了就告诉玩家 | `flows/` 里一个文件：什么时候该查、问什么、说什么，交给 `useSubscriptionCheck`；玩家在等的是什么，放 `records/` 的一个模块；`hooks/app/useRuntimeMonitors.ts` 加一行；主机端加一种 `kind` | `flows/priceAlerts.ts` 和 `records/priceAlerts/` | `kind` 有类型检查；只发一次，由客户端 `subscriptionChecks.test.ts` 看着，要先加进那里的清单 |

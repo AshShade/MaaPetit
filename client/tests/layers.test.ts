@@ -9,7 +9,8 @@ import { report } from './report';
  * The pages stand in layers. Each uses itself and those below it: `catalog` (what the game has, the same for everybody who plays) <-
  * `records` (what is the player's own, and what is worked out from it) <- `tasks` (what a task of the queue is, which options it has, and
  * what a run is given of them) <- `runs` (how a task in the game is run, whichever it is) <- `flows` (one thing somebody wants done with
- * several of these, a file each) <- `components/items` (how a thing is shown) <- `features` (pages). Pages do not use each other, and no layer
+ * several of these, a file each) <- `components/items` (how a thing is shown) <- `components/options` (how an option of a task is shown and
+ * filled in, on the queue as in the settings) <- `features` (pages). Pages do not use each other, and no layer
  * gets to a higher one by way of a module outside the layers. The general controls (`components/ui`) use none of them: they do not
  * know what is put into them.
  *
@@ -137,13 +138,16 @@ const PAGES = 'components/shell/pages.tsx';
 /** Who shows whichever page is open, and so loads all of them */
 const OPEN_PAGES = [PAGES, 'App.tsx'];
 /** What a flow, what shows a thing and a page leave to `records` and `services`: to keep something on this device, be it by a record of their own, and to ask the host */
-const KEEPS_OR_ASKS = /\b(?:localStorage|sessionStorage|indexedDB|createDeviceRecord|createWorkingCopy(?:InTurn)?|saved?Text)\b|\b(?:fetch|invoke|api(?:Get|Put|Post|Delete))[<(]|\/hostClient'/;
+const KEEPS = /\b(?:localStorage|sessionStorage|indexedDB|createDeviceRecord|createWorkingCopy(?:InTurn)?|saved?Text)\b/;
+const ASKS_HOST = /\b(?:fetch|invoke|api(?:Get|Put|Post|Delete))[<(]|\/hostClient'/;
+/** One button beside an option may have the host forget something, and nobody else ever needs that question. So a control that asks is only reported */
+const IS_OPTION = /^components\/options\//;
 
 /**
  * The pages that stood elsewhere for long, and came into `features/` as they were. What they keep and ask the host for by themselves is only reported: whoever changes
  * it next puts it where it belongs. A new page is not in this list, and is held to the rule from its first day.
  */
-const CAME_LATER = /^features\/(?:tasks)\//;
+const CAME_LATER = /^features\/(?:settings|tasks)\//;
 
 /** In no page yet, and why */
 const HELD_BACK = { 'features/cooking/DishShopPanel.tsx': 'the maintainers have not opened the dish shop to players yet (#1542)' };
@@ -192,8 +196,8 @@ const asksNetwork = (sources: Sources, file: string) => file.startsWith('service
 /** The questions of the guide, in short */
 const WHERE = 'what the game has, the same for everybody, goes to catalog/. A task in the game, and what takes two modules or more and changes what is kept for the '
   + 'player, goes to flows/, however many pages use it. What is the player\'s own, or worked out from it, goes to records/, how a thing is shown to '
-  + 'components/items/, and what is a page\'s own to features/<page>/. What a task of the queue is goes to tasks/, how one is run, whichever it is, to runs/, and only what '
-  + 'asks the network to services/.';
+  + 'components/items/, how an option of a task is filled in to components/options/, and what is a page\'s own to features/<page>/. What a task of '
+  + 'the queue is goes to tasks/, how one is run, whichever it is, to runs/, and only what asks the network to services/.';
 /** What is somebody's own, by the names it has as an argument. With a word behind it it is a key: `wanted` is one of the lists of the aggregator, too. A
  * number of plants belongs to the layout that is handed in */
 const SOMEBODYS = /\b(owned|collected|marked|met|visited|caught|planted(?!\??:\s*number\b)|inventory|stock|wishes|wanted|wants)\??:(?!\s*['"`])/g;
@@ -285,20 +289,22 @@ function secondAnswers(sources: Sources): { certain: string[]; likely: string[] 
   const again = (surely: boolean) => OWNERS.filter(({ certain = false }) => certain === surely).flatMap((owner) => ours
     .filter(([file, source]) => answersOf(source).has(owner) && !owner.files.includes(file) && (owner.within?.test(file) ?? true))
     .map(([file]) => `${file}: ${owner.decides} is decided in ${owner.files[0]}`));
-  const themselves = ours.filter(([file, source]) => /^(?:flows|components\/items|features)\//.test(file) && KEEPS_OR_ASKS.test(source));
+  const above = ours.filter(([file]) => layerOf(file) >= layerOf('flows/'));
+  const asking = above.filter(([, source]) => ASKS_HOST.test(source)).map(([file]) => `${file}: what the host is asked for goes to records/ or services/`);
   const asked = all.filter(([file]) => inLayers(file) || file.startsWith('services/')).map(([file, source]) => [file, questionsOf(source)] as const);
   const questions = new Set(asked.filter(([file]) => ASKS.test(file)).flatMap(([, theirs]) => theirs));
   const askers = [...questions].map((question) => [question, asked.filter(([, theirs]) => theirs.includes(question)).map(([file]) => file)] as const);
   const names = [...sources.get(PAGES)!.matchAll(/\b(?:title|shortTitle): '([^']+)'/g)].map(([, name]) => name);
   const lists = all.filter(([file, source]) => file !== PAGES && (inLayers(file) || file.startsWith('components/shell/')) && names.filter((name) => keysIn(source).has(name)).length > 2);
   const surely = [
-    ...themselves.map(([file]) => `${file}: what is kept on this device goes to records/, and what the host is asked for to records/ or services/`),
+    ...above.filter(([, source]) => KEEPS.test(source)).map(([file]) => `${file}: what is kept on this device goes to records/`),
+    ...asking.filter((problem) => !IS_OPTION.test(problem)),
     ...again(true),
     ...askers.filter(([, files]) => files.length > 1).map(([question, files]) => `${files.join(' and ')}: both ask the host for ${question}. One of them does, and is asked by the others`),
   ];
   return {
     certain: surely.filter((problem) => !CAME_LATER.test(problem)),
-    likely: [...surely.filter((problem) => CAME_LATER.test(problem)), ...again(false), ...lists.map(([file]) => `${file}: which pages there are and what they are called is in ${PAGES}`)],
+    likely: [...surely.filter((problem) => CAME_LATER.test(problem)), ...asking.filter((problem) => IS_OPTION.test(problem)), ...again(false), ...lists.map(([file]) => `${file}: which pages there are and what they are called is in ${PAGES}`)],
   };
 }
 
@@ -675,6 +681,14 @@ describe('client layers', () => {
     const twoPages = secondAnswers(new Map([...tidy, ...['cooking', 'tasks'].map((page) => [`features/${page}/history.ts`, "import { query } from '@/utils/hostClient';"] as const)]));
     expect([twoPages.certain, twoPages.likely].map((problems) => problems.map((problem) => problem.split(':')[0]))).toEqual([['features/cooking/history.ts'], ['features/tasks/history.ts']]);
     expect(adding('features/cooking/note.ts', '// not localStorage')).toEqual([]);
+    // The control of an option keeps nothing either: the option has its place in the queue, and what goes beyond that has one in `records`. What it asks the host is reported
+    const control = (source: string) => secondAnswers(new Map([...tidy, ['components/options/LastCastPicker.tsx', source]]));
+    expect(control("export const last = () => localStorage.getItem('maapetit-last-cast-v1');").certain[0]).toContain('LastCastPicker.tsx: what is kept on this device goes to records/');
+    expect(control("import { savedText } from '@/records/device';\nexport const last = () => savedText('maapetit-last-cast-v1');").certain).toHaveLength(1);
+    expect(control("import { apiPost } from '@/services/hostClient';\nexport const forget = () => apiPost('/fishing/last-cast/reset', {});"))
+      .toEqual({ certain: [], likely: ['components/options/LastCastPicker.tsx: what the host is asked for goes to records/ or services/'] });
+    expect(control("import { useCookingRecordStore } from '@/records/cooking/store';\nexport const Picker = ({ value, onChange }: FieldControlProps) => <RecipeList picked={value} onPick={onChange} />;"))
+      .toEqual({ certain: [], likely: [] });
     // Under a key of its own a flow finds its last run again also where that one has not started, and the next flow does it once more in its own way
     expect(refusing('flows/giveGifts.ts', "import { saveText } from '@/records/device';\nexport const begin = (session) => saveText('maapetit-gifts-session-v1', session);")[0]).toContain('goes to records/');
     expect(refusing('flows/giveGifts.ts', "const run = createReportRun({ read: reportReader('gifts'), lastKey: 'maapetit-gifts-session-v1' });\nexport const again = () => run.last();")).toEqual([]);
@@ -943,6 +957,11 @@ describe('client layers', () => {
     expect(problem('flows/a.ts', 'records/b')).toBeNull();
     expect(problem('components/items/A.tsx', 'flows/b')).toBeNull();
     expect(problem('components/items/A.tsx', 'runs/index')).toBeNull();
+    // A control shows a dish by its card. The card of a dish knows of no option
+    expect(problem('components/options/A.tsx', 'components/items/B')).toBeNull();
+    expect(problem('components/items/A.tsx', 'components/options/B')).toBeTruthy();
+    expect(problem('features/settings/A.tsx', 'components/options/B')).toBeNull();
+    expect(problem('components/options/A.tsx', 'features/settings/B')).toBeTruthy();
     expect(problem('features/living/A.tsx', 'components/items/B')).toBeNull();
     expect(problem('components/items/A.tsx', 'components/ui/Modal')).toBeNull();
     expect(problem('components/ui/A.tsx', 'components/items/B')).toBeTruthy();

@@ -13,7 +13,7 @@ export {
   NumberField,
   FileField,
 } from '@/components/ui/FormControls';
-export { OptionEditor } from './OptionEditor';
+export { OptionEditor } from '@/components/options/OptionEditor';
 export { AddTaskPanel } from './AddTaskPanel';
 export { Toolbar } from './Toolbar';
 export { LogsPanel } from './LogsPanel';

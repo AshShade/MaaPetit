@@ -4,7 +4,7 @@ import { RefreshCw } from 'lucide-react';
 import { apiGet } from '@/services/hostClient';
 import { useAppStore } from '@/stores/appStore';
 import { isWindowsOS } from '@/utils/paths';
-import { SelectDropdown, type SelectDropdownOption } from './ui/SelectDropdown';
+import { SelectDropdown, type SelectDropdownOption } from '@/components/ui/SelectDropdown';
 
 interface Adapter {
   id: string | null;

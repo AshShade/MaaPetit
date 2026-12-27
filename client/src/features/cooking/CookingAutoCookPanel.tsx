@@ -5,7 +5,7 @@ import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ExploreFirstDialog } from '@/components/items/PlanButton';
 import { IngredientGroupManager } from './IngredientGroupManager';
-import { AutoCookAddRecipe, AutoCookPlanList, AutoCookReserveList } from './CookingAutoCookPlanEditor';
+import { AutoCookAddRecipe, AutoCookPlanList, AutoCookReserveList } from '@/components/items/CookingAutoCookPlanEditor';
 import type { Inventory } from '@/records/inventory';
 import { startAutoCook } from '@/flows/autoCook';
 import { cookingRunAvailable, stopCookingRun, useCookingRun } from '@/flows/cookingRun';

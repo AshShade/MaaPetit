@@ -18,7 +18,7 @@ import { isWindowsOS } from '@/utils/paths';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { DirectMLDevicePicker } from '@/components/DirectMLDevicePicker';
+import { DirectMLDevicePicker } from '@/components/options/DirectMLDevicePicker';
 import { runInferenceBenchmark } from '@/services/benchmarkService';
 import type {
   BenchmarkBackendReport,

@@ -68,14 +68,14 @@ import { cookingOptionKind } from '@/records/cookingOption';
 import {
   SelectDropdown,
   useDropdownPosition,
-} from './ui/SelectDropdown';
+} from '@/components/ui/SelectDropdown';
 import { RichLabel } from './RichLabel';
-import { Tooltip } from './ui/Tooltip';
-import { HelpTip } from './ui/HelpTip';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { HelpTip } from '@/components/ui/HelpTip';
 
 // 自动做菜的菜谱清单 / 保留数量编辑器带着菜谱和食材资料，用到时再加载
 const CookingPlanOptionEditor = lazy(() =>
-  import('@/features/cooking/CookingPlanOptionEditor').then((module) => ({ default: module.CookingPlanOptionEditor })),
+  import('./CookingPlanOptionEditor').then((module) => ({ default: module.CookingPlanOptionEditor })),
 );
 
 /** 判断 switch 类型的选项是否有子选项 */

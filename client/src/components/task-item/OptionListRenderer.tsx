@@ -5,7 +5,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
 import { isControllerAllowed, isResourceAllowed, isOptionModifiedFromDefault, splitPrimaryAndAdvancedOptions, findMxuOptionByKey } from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
-import { OptionEditor, SwitchGrid, switchHasNestedOptions } from '@/components/OptionEditor';
+import { OptionEditor, SwitchGrid, switchHasNestedOptions } from '@/components/options/OptionEditor';
 import { getInterfaceLangKey } from '@/i18n';
 
 /** 选项分组项类型 */

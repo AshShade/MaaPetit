@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AutoCookAddRecipe, AutoCookPlanList, AutoCookReserveList } from './CookingAutoCookPlanEditor';
+import { AutoCookAddRecipe, AutoCookPlanList, AutoCookReserveList } from '@/components/items/CookingAutoCookPlanEditor';
 import { useCookingRecordStore } from '@/records/cooking/store';
 import { loadBackpack, useBackpack, useIngredientStock, useNoStock } from '@/records/inventory/store';
 import { useIngredientGroups } from '@/records/ingredientGroups/store';

@@ -7,7 +7,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FileInput, HotkeyInput, NumberInput, TextInput } from '@/components/ui/FormControls';
-import { OptionEditor } from '@/components/OptionEditor';
+import { OptionEditor } from '@/components/options/OptionEditor';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageFrame';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';

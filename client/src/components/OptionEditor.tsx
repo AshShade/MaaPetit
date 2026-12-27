@@ -58,7 +58,7 @@ import i18n, { getInterfaceLangKey } from '@/i18n';
 import { screenshotDirectories } from '@/utils/screenshotFolder';
 import { stripInlineRichText } from '@/utils/richText';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
-import { SwitchButton, TextInput, FileInput, TimeInput, HotkeyInput, ColorInput } from './FormControls';
+import { SwitchButton, TextInput, FileInput, TimeInput, HotkeyInput, ColorInput } from '@/components/ui/FormControls';
 import { FlickResetButton } from './FlickResetButton';
 import { CastAimResetButton } from './CastAimResetButton';
 import { GameKeyInput } from './GameKeyInput';

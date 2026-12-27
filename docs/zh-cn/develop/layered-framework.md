@@ -327,8 +327,8 @@
 | 说一声成了、没成 | `utils/notifyToast.ts` |
 | 跟玩家说是哪个账号 | `records/account/accountName.ts` 的 `accountName`，遮住 UID 中间几位 |
 | 点一下就改，改完能撤销 | `components/ui/undoToast.ts` |
-| 改之前先问一句；别的弹窗 | `components/ConfirmDialog.tsx`；`components/ui/DialogFrame.tsx` |
-| 开关；填数的框 | `components/FormControls.tsx` 的 `SwitchButton`；`NumberInput` |
+| 改之前先问一句；别的弹窗 | `components/ui/ConfirmDialog.tsx`；`components/ui/DialogFrame.tsx` |
+| 开关；填数的框 | `components/ui/FormControls.tsx` 的 `SwitchButton`；`NumberInput` |
 | 写出是什么时候；写一串名字 | `utils/uiText.ts` 的 `timeText`；`nameList` |
 | 是不是客户端现在的账号；主机端有没有这个账号 | `records/account/accountRecord.ts` 的 `isActive`；`isKnown` |
 | 在游戏里跑一个任务，知道忙不忙，能停 | 从 `runs/` 取：扫描用 `createScanRun`，照着一份清单做的用 `createChecklistRun`，别的会写报告的用 `createReportRun`，都不是的用 `createWorkbenchRun` |

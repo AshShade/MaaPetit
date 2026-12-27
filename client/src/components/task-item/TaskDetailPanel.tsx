@@ -20,7 +20,7 @@ import {
 } from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
 import { useResolvedContent } from '@/services/contentResolver';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { taskStartService } from '@/services/taskStartService';
 import type { SelectedTask } from '@/types/interface';
 import { getInterfaceLangKey } from '@/i18n';

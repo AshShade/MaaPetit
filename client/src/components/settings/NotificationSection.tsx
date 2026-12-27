@@ -7,7 +7,7 @@ import { defaultWebhookBody } from '@/notifications/webhook';
 import { NotificationPreview } from './notification/NotificationPreview';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { isTauri } from '@/utils/paths';
 import { hasLockedSecrets, isChannelLocked } from '@/utils/lockedSecrets';
 import { Plus, QrCode, Send } from 'lucide-react';
@@ -28,7 +28,7 @@ import { ChannelAutomatic } from './notification/ChannelAutomatic';
 import { WebhookAccess } from './notification/WebhookAccess';
 import { useDesktopNotification } from './notification/useDesktopNotification';
 import { useWeixinPanel } from './notification/weixin/useWeixinPanel';
-import { SwitchButton } from '@/components/FormControls';
+import { SwitchButton } from '@/components/ui/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { reportPreview } from '@/services/reportPreview';
 

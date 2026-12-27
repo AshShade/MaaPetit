@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { isTauri } from '@/utils/paths';
-import { SwitchButton } from '@/components/FormControls';
+import { SwitchButton } from '@/components/ui/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { command } from '@/services/hostClient';
@@ -19,7 +19,7 @@ import {
   type CleanupStats,
 } from '@/services/logRetention';
 import { useExplorationStore } from '@/services/explorationService';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useExportLogs } from '@/hooks/useExportLogs';
 import { ExportLogsModal } from './ExportLogsModal';
 import { DirectoryButton } from './DirectoryButton';

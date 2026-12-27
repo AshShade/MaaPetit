@@ -41,7 +41,7 @@ import {
   checkForUpdateNow,
   updateStatusTranslationKey,
 } from '@/services/silentUpdater';
-import { SwitchButton } from '@/components/FormControls';
+import { SwitchButton } from '@/components/ui/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { ChangelogModal } from '../ChangelogModal';
 import { GithubTokenGuideDialog } from './system/GithubTokenGuideDialog';

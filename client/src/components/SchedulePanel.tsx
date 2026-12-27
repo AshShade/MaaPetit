@@ -13,17 +13,17 @@ import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import type { SchedulePolicy } from '@/types/interface';
 import clsx from 'clsx';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SegmentedButton } from './ui/Segmented';
 import { DialogFrame } from './ui/DialogFrame';
 import { ModalPortal } from './ui/Modal';
-import { SwitchButton } from './FormControls';
+import { SwitchButton } from '@/components/ui/FormControls';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { ScheduleReset } from './ScheduleReset';
 import { resolveSchedulePanel, type SchedulePanelTarget } from './toolbar/schedule';
 import { applyRangeEdits, ScheduleTimeRanges, type RangeEdit } from './ScheduleTimeRanges';
 import { isTargetInsideOwnedSelectMenu } from './ui/SelectDropdown';
-import { MobileSheet } from './shell/MobileSheet';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 

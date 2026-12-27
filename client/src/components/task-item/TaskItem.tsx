@@ -13,10 +13,10 @@ import {
   SlidersHorizontal,
   Pencil,
 } from 'lucide-react';
-import { MobileSheet } from '@/components/shell/MobileSheet';
-import { ContextMenu } from '@/components/ContextMenu';
+import { MobileSheet } from '@/components/ui/MobileSheet';
+import { ContextMenu } from '@/components/ui/ContextMenu';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { InlineNameEditor } from '@/components/listItemShared';
 import { TriStateCheckbox } from '@/components/ui/TriStateCheckbox';
 import { stripInlineRichText } from '@/utils/richText';

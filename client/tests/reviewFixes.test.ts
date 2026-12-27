@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveDevProjectFile } from '../devProjectFiles';
 import { formatDuration } from '../src/components/FishingReportPanel';
-import { computeAnchoredPopoverStyle } from '../src/components/shell/popoverPosition';
+import { computeAnchoredPopoverStyle } from '../src/components/ui/popoverPosition';
 import { STARSEA_OPTION_B_REGIONS } from '../src/features/starsea/starseaMapAssets';
 import { StarseaMap } from '../src/features/starsea/StarseaMap';
 import { starMaps } from '../src/catalog/handbookStarsea';

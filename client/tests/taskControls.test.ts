@@ -6,7 +6,7 @@ import { AddTaskPanel } from '@/components/AddTaskPanel';
 import { FlowerPlacementPanel } from '@/features/flowers/FlowerPlacementPanel';
 import { TaskItem } from '@/components/TaskItem';
 import { useAppStore } from '@/stores/appStore';
-import { TextInput } from '@/components/FormControls';
+import { TextInput } from '@/components/ui/FormControls';
 import { MaskedOptionInput, OptionEditor } from '@/components/OptionEditor';
 import { maskUid, maskUidInText } from '@/utils/uid';
 import treeChopping from '../../tasks/TreeChopping.json';

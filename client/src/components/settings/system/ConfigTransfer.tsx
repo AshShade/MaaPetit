@@ -10,7 +10,7 @@ import {
   Loader2,
   type LucideIcon,
 } from 'lucide-react';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { apiGet, apiPost } from '@/services/hostClient';
 import { backupLabel, importConfiguration } from '@/stores/configFile';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Compass, Flame, Square } from 'lucide-react';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ExploreFirstDialog } from '@/components/items/PlanButton';
 import { IngredientGroupManager } from './IngredientGroupManager';
 import { AutoCookAddRecipe, AutoCookPlanList, AutoCookReserveList } from './CookingAutoCookPlanEditor';

@@ -1,9 +1,9 @@
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MobileSheet } from '@/components/shell/MobileSheet';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 import { SelectDropdown, useDropdownPosition } from '@/components/ui/SelectDropdown';
-import { SwitchButton } from '@/components/FormControls';
+import { SwitchButton } from '@/components/ui/FormControls';
 import { ScheduleButton } from '@/components/toolbar/ScheduleButton';
 import { SchedulePanel } from '@/components/SchedulePanel';
 import { useAppStore } from '@/stores/appStore';

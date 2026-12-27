@@ -12,7 +12,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from 'lucide-react';
-import type { MenuItem } from './ContextMenu';
+import type { MenuItem } from '@/components/ui/ContextMenu';
 import clsx from 'clsx';
 
 // ---------------------------------------------------------------------------

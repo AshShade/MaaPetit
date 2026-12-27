@@ -12,7 +12,7 @@ export {
   TextField,
   NumberField,
   FileField,
-} from './FormControls';
+} from '@/components/ui/FormControls';
 export { OptionEditor } from './OptionEditor';
 export { AddTaskPanel } from './AddTaskPanel';
 export { Toolbar } from './Toolbar';
@@ -21,8 +21,8 @@ export { SettingsPage } from './SettingsPage';
 export { AutoWelcomeDialog, ManualWelcomeDialog } from './WelcomeDialog';
 export { ConnectionPanel } from './ConnectionPanel';
 export { SchedulePanel } from './SchedulePanel';
-export { ContextMenu, useContextMenu } from './ContextMenu';
-export type { MenuItem, ContextMenuState } from './ContextMenu';
+export { ContextMenu, useContextMenu } from '@/components/ui/ContextMenu';
+export type { MenuItem, ContextMenuState } from '@/components/ui/ContextMenu';
 export { InstallConfirmModal } from './InstallConfirmModal';
 export { ChangelogModal } from './ChangelogModal';
 export { VCRedistModal } from './VCRedistModal';

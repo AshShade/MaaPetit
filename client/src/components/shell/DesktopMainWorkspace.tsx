@@ -40,14 +40,14 @@ import { TaskList, AddTaskPanel, LogsPanel } from '@/components';
 import { EmptyInstanceGuide } from '@/components/TaskList';
 import { CheckboxMark } from '@/components/ui/TriStateCheckbox';
 import { TaskDetailPanel } from '@/components/TaskItem';
-import { ContextMenu, useContextMenu, type MenuItem } from '@/components/ContextMenu';
+import { ContextMenu, useContextMenu, type MenuItem } from '@/components/ui/ContextMenu';
 import {
   FlowTabCloseController,
   getFlowTabCloseVisualState,
   INITIAL_FLOW_TAB_CLOSE_SNAPSHOT,
   type FlowTabCloseSnapshot,
 } from '@/components/shell/flowTabCloseState';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { getInterfaceLangKey } from '@/i18n';
 import { resolveI18nText } from '@/services/contentResolver';
 import { stripPlaintextSecretsForDegradedImport } from '@/utils/lockedSecrets';
@@ -63,7 +63,7 @@ import {
 import type { PresetItem } from '@/types/interface';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useShell } from './ShellContext';
-import { MobileSheet } from './MobileSheet';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 import { TabRail } from '@/components/ui/TabRail';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';

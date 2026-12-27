@@ -327,8 +327,8 @@ What every feature needs is there once. Look here before you write it yourself.
 | Saying that something worked, or did not | `utils/notifyToast.ts` |
 | Telling the player which account it is | `accountName` in `records/account/accountName.ts`, which masks the middle of the UID |
 | A change at one click that can be undone | `components/ui/undoToast.ts` |
-| Asking before a change; any other dialog | `components/ConfirmDialog.tsx`; `components/ui/DialogFrame.tsx` |
-| A switch; a field for a number | `SwitchButton` in `components/FormControls.tsx`; `NumberInput` there |
+| Asking before a change; any other dialog | `components/ui/ConfirmDialog.tsx`; `components/ui/DialogFrame.tsx` |
+| A switch; a field for a number | `SwitchButton` in `components/ui/FormControls.tsx`; `NumberInput` there |
 | Saying when something was; names one after the other | `timeText` in `utils/uiText.ts`; `nameList` there |
 | Whether an account is the one the client has now; whether the host has it | `isActive` in `records/account/accountRecord.ts`; `isKnown` |
 | Running a task in the game, knowing whether it is busy, and stopping it | From `runs/`: `createScanRun` for a scan, `createChecklistRun` for a task that does what is on a list, `createReportRun` for any other that writes a report, `createWorkbenchRun` for the rest |

@@ -39,7 +39,7 @@ import { getCustomAccentLabel, type CustomAccent } from '@/themes';
 import { isTauri } from '@/utils/paths';
 import { playInterfaceEntry } from '@/utils/interfaceMotion';
 import { SelectionIndicator } from '@/components/ui/SelectionIndicator';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   AppearanceSection,
   OverlaySection,

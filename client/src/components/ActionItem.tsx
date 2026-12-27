@@ -14,12 +14,12 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { ContextMenu, useContextMenu } from './ContextMenu';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ContextMenu, useContextMenu } from '@/components/ui/ContextMenu';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { buildListItemMenuItems, InlineNameEditor } from './listItemShared';
 import type { ActionConfig } from '@/types/interface';
 import clsx from 'clsx';
-import { FileField, TextField, SwitchField } from './FormControls';
+import { FileField, TextField, SwitchField } from '@/components/ui/FormControls';
 
 interface ActionItemProps {
   instanceId: string;

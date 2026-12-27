@@ -4,7 +4,7 @@ import { Loader2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiPost } from '@/services/hostClient';
 import { useAppStore } from '@/stores/appStore';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export function CastAimResetButton({ mode, disabled }: { mode: 'coastal' | 'pond'; disabled: boolean }) {
   const { t } = useTranslation();

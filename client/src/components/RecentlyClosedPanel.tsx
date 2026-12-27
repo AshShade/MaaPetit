@@ -7,11 +7,11 @@ import type { RecentlyClosedInstance } from '@/types/config';
 import type { ProjectInterface } from '@/types/interface';
 import clsx from 'clsx';
 import { getInterfaceLangKey, uiLanguage } from '@/i18n';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ModalPortal } from './ui/Modal';
-import { computeAnchoredPopoverStyle } from './shell/popoverPosition';
+import { computeAnchoredPopoverStyle } from '@/components/ui/popoverPosition';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { MobileSheet } from './shell/MobileSheet';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 
 interface RecentlyClosedPanelProps {
   onClose: () => void;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Sprout } from 'lucide-react';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { uiLanguage } from '@/i18n';
 import { useFertilizerTimer } from '@/records/fertilizerTimer/store';
 import { useAppStore } from '@/stores/appStore';

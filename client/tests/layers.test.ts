@@ -57,7 +57,7 @@ const OF_ANY_TASK = /^records\/(?:reading|account|device)(?:\/|$)/;
 /** What asks the network, by itself or by way of the host: the site of the aggregator, in the words of its contract, and the download of pictures */
 const ASKS_NETWORK = ['services/aggregatorService', 'services/aggregatorContract', 'services/livingIconService'];
 /** Components outside the layers that the layers may use: general controls */
-const SHARED = ['components/ui/', 'components/ConfirmDialog', 'components/FormControls'];
+const SHARED = ['components/ui/', 'components/ui/ConfirmDialog', 'components/ui/FormControls'];
 
 /** What may be asked by whoever answers from his arguments */
 const PLAIN = ['catalog/', 'utils/', 'i18n/'];

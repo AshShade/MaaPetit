@@ -12,7 +12,7 @@ import { AccentOrbGrid } from './AccentOrbGrid';
 import { ThemeModePicker } from './ThemeModePicker';
 import { isTauri } from '@/utils/windowUtils';
 import { getApiBase } from '@/utils/backendApi';
-import { SwitchButton } from '@/components/FormControls';
+import { SwitchButton } from '@/components/ui/FormControls';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { useMediaQuery } from '@/hooks/useIsMobile';
 

@@ -24,24 +24,15 @@ import numpy as np
 from maapetit.agent import rhythm_vision
 from maapetit.agent.client_events import confirmed, trace_now
 from maapetit.agent.img_types import F32Array, Frame, I16Array
-from maapetit.agent.client_config import node_action_params
 from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
-from maapetit.agent.daily.runtime import RESOURCE, Runtime
-from maapetit.agent.game_keys import Binding
-from maapetit.agent.game_view import (
-    DisplayProfile,
-    GameFrameSizeError,
-    panel_roi,
-    require_game_frame,
-    scale_bottom_anchored_roi,
-)
+from maapetit.agent.game_view import DisplayProfile, panel_roi, scale_bottom_anchored_roi
 from maapetit.agent.mouse_guard import has_unmodified_key_down, is_any_key_down
 from maapetit.agent.navigation.beacon_nav import VK_LSHIFT, sprint_button_state
-from maapetit.agent.navigation.controller import ForegroundInput, scroll_controller, swipe_controller
+from maapetit.agent.navigation.controller import ForegroundInput
 from maapetit.agent.navigation.models import GameWindowClosed
 from maapetit.agent.scheduling import PeriodicSchedule
 from maapetit.agent.task_control import TaskStopped, active_session
-from maapetit.agent.vision import anisotropic_scale
+from .hands import Hands
 from .pickup_prompt import (
     INTERACT_F_ROI,
     PICKUP_PILL_X,
@@ -89,7 +80,7 @@ if TYPE_CHECKING:
 AUTO_JUMP_PROMPT_MISSING_STREAK_REQUIRED = 2
 
 
-class Exploration(Runtime):
+class Exploration(Hands):
     """Resident assist runner invoked by `MaaPetit_Exploration`."""
 
     # Unified harmonic polling grid (0.10s base + 0.035s coalescing) keeps IPC
@@ -164,7 +155,6 @@ class Exploration(Runtime):
         self._pickup = PickupDetector(
             horizontal_scale_fn=lambda: self.capture_horizontal_scale,
         )
-        self._fishing_vision: FishingVision | None = None
         self._food_vision: FoodVision | None = None
         self._tongs_vision: TongsVision | None = None
         self._bug_vision: BugNetVision | None = None
@@ -175,9 +165,6 @@ class Exploration(Runtime):
         self._cooking_vision: CookingVision | None = None
         self._crafting_vision: CraftingVision | None = None
         self._collection_vision: CollectionAssistVision | None = None
-        self._tool_tab_tpl: Frame | None = None
-        self._scaled_tool_tab_tpl: dict[float, Frame] = {}
-        self._last_frame_size_error: str | None = None
         self._coastal_reticle_checked: bool = False
         self._coastal_reticle_vision: CoastalVision | None = None
 
@@ -287,10 +274,6 @@ class Exploration(Runtime):
             if can_bg_capture:
                 return cls.DIALOGUE_ACTIVE_BG_INTERVAL
         return cls.FOREGROUND_INTERVAL if foreground else cls.BACKGROUND_INTERVAL
-
-    def _feature_enabled(self, node: str, default: bool = True) -> bool:
-        params = node_action_params(self.context, node)
-        return bool(params.get("value", default))
 
     def _open_rhythm_audio(self) -> RhythmAudioRuntime | None:
         """Start the game audio capture for audio rhythm charts; ``None`` means use vision."""
@@ -408,7 +391,7 @@ class Exploration(Runtime):
             controller=self.controller,
             adapter=adapter,
             now_fn=wall_time.perf_counter,
-            sleep_fn=self._assist_pause,
+            sleep_fn=self.pause,
             is_stopped=lambda: self.stopped,
             allow_background=False,
         )
@@ -417,12 +400,12 @@ class Exploration(Runtime):
             self.log(f"节奏挑战：自由按键阶段试按 {key}，提示自动节奏已生效。", detail=True)
 
     def _choice_mode(self) -> str:
-        params = node_action_params(self.context, "MaaPetit_Assist_DialogueChoice")
+        params = self.settings("MaaPetit_Assist_DialogueChoice")
         mode = str(params.get("mode", "first")).strip().lower()
         return mode if mode in {"first", "single", "pause"} else "first"
 
     def _choice_blacklist_config(self) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
-        params = node_action_params(self.context, "MaaPetit_Assist_DialogueChoice")
+        params = self.settings("MaaPetit_Assist_DialogueChoice")
         skip_npc_menu = bool(params.get("skip_npc_menu", True))
         custom_blacklist = parse_dialogue_choice_keywords(params.get("blacklist", ""))
         combined = parse_dialogue_choice_keywords((
@@ -511,48 +494,13 @@ class Exploration(Runtime):
         cache.empty_streak = 0
         return (matched is not None, matched)
 
-    def _assist_pause(self, seconds: float) -> bool:
-        deadline = wall_time.monotonic() + max(0.0, float(seconds))
-        while True:
-            if self.stopped:
-                return False
-            if self._input is not None and not self._input.window_alive():
-                raise GameWindowClosed("连接的游戏窗口已经关闭，请重新连接。")
-            remaining = deadline - wall_time.monotonic()
-            if remaining <= 0:
-                return True
-            wall_time.sleep(min(0.05, remaining))
-
-    def _capture_assist(self):
-        self.frame_viewport = None
-        job = self.controller.post_screencap()
-        job.wait()
-        if not job.succeeded:
-            return None
-        frame = self.controller.cached_image
-        if frame is None or not frame.size:
-            return None
-        try:
-            viewport = require_game_frame(frame, self.display_profile)
-        except GameFrameSizeError as error:
-            message = str(error)
-            if message != self._last_frame_size_error:
-                self._last_frame_size_error = message
-                self.log(message)
-            return None
-        self._last_frame_size_error = None
-        self.frame_viewport = viewport
-        session = active_session()
-        self._viewport_generation = session.generation if session is not None else None
-        return viewport.normalize(frame)
-
     def _advance_dialogue(self, adapter: ForegroundInput, foreground: bool, *, prefer_bg_click: bool = False) -> bool:
         binding = self.game_keys.get("skip")
         if binding.kind == "mouse":
             if foreground:
                 return adapter.click_mouse(binding.code, seconds=0.04)
             if binding.code == 0:
-                return self._click_point(adapter, (640, 620), foreground=False, seconds=0.06)
+                return self.click_at((640, 620), False, seconds=0.06)
             return False
         # Foreground uses native Maa key input (zero cursor movement).
         if foreground:
@@ -560,83 +508,12 @@ class Exploration(Runtime):
         # Background dialogue: prefer invisible window-scoped key first; fall back to
         # borrowed-cursor click on the dialogue bubble only if the key stops advancing.
         if prefer_bg_click:
-            return self._click_point(adapter, (640, 620), foreground=False, seconds=0.06)
-        return adapter.click_window_key(binding.code, self._assist_pause, seconds=0.06)
+            return self.click_at((640, 620), False, seconds=0.06)
+        return adapter.click_window_key(binding.code, self.pause, seconds=0.06)
 
     def _click_choice(self, adapter: ForegroundInput, box: tuple[int, int, int, int], foreground: bool) -> bool:
         x, y, w, h = box
-        return self._click_point(adapter, (x + w // 2, y + h // 2), foreground)
-
-    def _click_point(
-        self, adapter: ForegroundInput, point: tuple[int, int], foreground: bool, *, seconds: float = 0.05,
-    ) -> bool:
-        viewport = self._input_viewport()
-        cx, cy = viewport.to_capture(*point)
-        if foreground:
-            return bool(self.controller.post_click(cx, cy).wait().succeeded)
-        return adapter.click_window_pos(cx, cy, self._assist_pause, seconds=seconds, ref_size=viewport.frame_size)
-
-    def _click_point_restore_cursor(
-        self, adapter: ForegroundInput, point: tuple[int, int], foreground: bool, *, seconds: float = 0.04,
-    ) -> bool:
-        """Click a safe screen point and immediately restore the user's cursor position."""
-        viewport = self._input_viewport()
-        cx, cy = viewport.to_capture(*point)
-        if not foreground:
-            return adapter.click_window_pos(cx, cy, self._assist_pause, seconds=seconds, ref_size=viewport.frame_size)
-        with adapter.restore_cursor():
-            return bool(self.controller.post_click(cx, cy).wait().succeeded)
-
-    def _press_escape(self, adapter: ForegroundInput, foreground: bool) -> bool:
-        if foreground:
-            return bool(self.controller.post_click_key(27).wait().succeeded)
-        return adapter.click_window_key(27, self._assist_pause, seconds=0.06)
-
-    def _load_tool_tab_template(self) -> Frame | None:
-        if self._tool_tab_tpl is not None:
-            return self._tool_tab_tpl
-        path = RESOURCE / "image" / "fishing" / "tool_tab.png"
-        if not path.is_file():
-            return None
-        raw = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
-        if raw is not None and raw.ndim == 3:
-            self._tool_tab_tpl = np.ascontiguousarray(raw)
-        return self._tool_tab_tpl
-
-    def _scaled_tool_tab_template(self, scale: float) -> Frame | None:
-        """Cache the horizontally squeezed fallback Tab template per capture scale."""
-        tpl = self._tool_tab_tpl
-        if tpl is None:
-            return None
-        key = round(min(1.0, max(0.4, float(scale))), 3)
-        if key >= 0.999:
-            return tpl
-        cached = self._scaled_tool_tab_tpl.get(key)
-        if cached is None:
-            cached = np.ascontiguousarray(anisotropic_scale(tpl, scale_x=key))
-            self._scaled_tool_tab_tpl[key] = cached
-        return cached
-
-    def _is_tab_hud_visible(self, frame: Frame) -> bool | None:
-        """Fast (<0.08ms) check for whether the 3D idle HUD (`Tab` tool badge) is visible.
-
-        Returns True/False when the template is loaded, or None when unavailable.
-        """
-        if frame.ndim != 3 or frame.shape[0] < 630 or frame.shape[1] < 1265:
-            return None
-        if self._fishing_vision is not None and self._fishing_vision.tool_tab_ready:
-            return self._fishing_vision.is_tool_visible(frame)
-        scale = self.capture_horizontal_scale
-        tpl = self._scaled_tool_tab_template(scale)
-        if tpl is None:
-            return None
-        from maapetit.agent.fishing_vision import (
-            TOOL_TAB_CC_THRESHOLD, TOOL_TAB_ROI, TOOL_TAB_SQ_THRESHOLD, tool_tab_match_scores,
-        )
-        from maapetit.agent.game_view import hud_roi
-
-        cc, sq = tool_tab_match_scores(frame, tpl, roi=hud_roi(TOOL_TAB_ROI, scale))
-        return cc >= TOOL_TAB_CC_THRESHOLD and sq >= TOOL_TAB_SQ_THRESHOLD
+        return self.click_at((x + w // 2, y + h // 2), foreground)
 
     def _is_auto_eat_hud_clear(self, frame: Frame, *, tab_visible: bool | None) -> bool:
         """确认常驻自动吃食物按 Z 前既未在使用工具（含抛竿），也未打开大地图/来电/菜单等界面。"""
@@ -649,7 +526,7 @@ class Exploration(Runtime):
             is_map_overlay_frame,
         )
 
-        fv = self._fishing_vision
+        fv = self.fishing_vision
         if fv is not None:
             if is_cast_line_active(fv, frame):
                 return False
@@ -665,121 +542,8 @@ class Exploration(Runtime):
             self._detector.ready and self._detector.detect(frame, include_waiting=True) is not None
         )
 
-    def _assist_click(self, adapter: ForegroundInput, x: int, y: int, post_delay: float = 0.65) -> bool:
-        if self.stopped or not adapter.foreground():
-            return False
-        ok = self._click_point(adapter, (x, y), True)
-        if ok and post_delay > 0:
-            self._assist_pause(post_delay)
-        return ok
-
-    def _assist_press_key(self, adapter: ForegroundInput, key: int, post_delay: float = 0.65) -> bool:
-        if self.stopped or not adapter.foreground():
-            return False
-        code = int(key)
-        ok = (
-            self._press_escape(adapter, True)
-            if code == 27
-            else bool(self.controller.post_click_key(code).wait().succeeded)
-        )
-        if ok and post_delay > 0:
-            self._assist_pause(post_delay)
-        return ok
-
-    def _assist_swipe(
-        self,
-        adapter: ForegroundInput,
-        x1: int,
-        y1: int,
-        x2: int,
-        y2: int,
-        duration_ms: int = 160,
-        post_delay: float = 0.25,
-        *,
-        end_hold_ms: int = 300,
-    ) -> bool:
-        if self.stopped or not adapter.foreground():
-            return False
-        viewport = self._input_viewport()
-        ok = swipe_controller(
-            self.controller,
-            viewport.to_capture(x1, y1),
-            viewport.to_capture(x2, y2),
-            duration_ms=max(80, int(duration_ms)),
-            end_hold_ms=max(0, int(end_hold_ms)),
-            frame_size=viewport.frame_size,
-            stopped=lambda: self.stopped,
-            ready=adapter.foreground,
-            sleep_fn=self._assist_pause,
-            release_fallback=lambda: adapter.force_release_mouse(0),
-        )
-        if ok and post_delay > 0:
-            self._assist_pause(post_delay)
-        return ok
-
-    def _assist_scroll(
-        self,
-        adapter: ForegroundInput,
-        x: int,
-        y: int,
-        dy: int = -120,
-        steps: int = 4,
-        post_delay: float = 0.25,
-    ) -> bool:
-        if self.stopped or not adapter.foreground():
-            return False
-        viewport = self._input_viewport()
-        sx, sy = viewport.to_capture(x, y)
-        ok = scroll_controller(
-            self.controller,
-            sx,
-            sy,
-            0,
-            int(dy),
-            steps=max(1, int(steps)),
-            frame_size=viewport.frame_size,
-            stopped=lambda: self.stopped,
-            ready=adapter.foreground,
-            sleep_fn=self._assist_pause,
-        )
-        if ok and post_delay > 0:
-            self._assist_pause(post_delay)
-        return ok
-
-    def _tap_binding(self, adapter: ForegroundInput, binding: Binding) -> bool:
-        if binding.kind == "mouse":
-            return adapter.click_mouse(binding.code, seconds=0.04)
-        return bool(self.controller.post_click_key(binding.code).wait().succeeded)
-
-    def _hold_binding_interruptible(
-        self,
-        adapter: ForegroundInput,
-        binding: Binding,
-        seconds: float,
-    ) -> bool:
-        if binding.kind == "mouse":
-            return adapter.click_mouse(binding.code, seconds=min(max(float(seconds), 0.01), 1.0))
-        code = binding.code
-        if code in adapter.held:
-            return False
-        adapter.held.add(code)
-        pressed = False
-        try:
-            pressed = bool(self.controller.post_key_down(code).wait().succeeded)
-            if not pressed:
-                return False
-            deadline = wall_time.monotonic() + max(0.0, float(seconds))
-            while not self.stopped and adapter.foreground():
-                remaining = deadline - wall_time.monotonic()
-                if remaining <= 0:
-                    break
-                self._assist_pause(min(0.05, remaining))
-        finally:
-            adapter.release_key(code, strict=True)
-        return pressed
-
     def _pickup_mode(self) -> str:
-        params = node_action_params(self.context, "MaaPetit_Assist_PickupFilter")
+        params = self.settings("MaaPetit_Assist_PickupFilter")
         mode = str(params.get("mode", "tap")).strip().lower()
         return mode if mode in self.PICKUP_MODES else "tap"
 
@@ -794,9 +558,9 @@ class Exploration(Runtime):
             return False
         binding = self.game_keys.get("interact")
         if mode == "hold":
-            return self._hold_binding_interruptible(adapter, binding, self.PICKUP_HOLD_SECONDS)
+            return self.hold(binding, self.PICKUP_HOLD_SECONDS)
         if mode == "step_forward":
-            acted = self._hold_binding_interruptible(adapter, binding, self.PICKUP_HOLD_SECONDS)
+            acted = self.hold(binding, self.PICKUP_HOLD_SECONDS)
             if not acted or self.stopped or not adapter.foreground():
                 return acted
             forward = self.game_keys.get("forward")
@@ -806,13 +570,13 @@ class Exploration(Runtime):
                 else True
             )
             if can_step_forward:
-                self._hold_binding_interruptible(adapter, forward, self.PICKUP_STEP_FORWARD_SECONDS)
+                self.hold(forward, self.PICKUP_STEP_FORWARD_SECONDS)
             if not self.stopped and adapter.foreground():
-                self._assist_pause(self.PICKUP_STEP_SETTLE_SECONDS)
+                self.pause(self.PICKUP_STEP_SETTLE_SECONDS)
                 if not self.stopped and adapter.foreground():
-                    self._hold_binding_interruptible(adapter, binding, self.PICKUP_HOLD_SECONDS)
+                    self.hold(binding, self.PICKUP_HOLD_SECONDS)
             return True
-        return self._tap_binding(adapter, binding)
+        return self.tap(binding)
 
     def _run_auto_reel(self, adapter: ForegroundInput, vision: FishingVision):
         """Reel a hooked fish with initial lift hold, red-line pulsing, and background support."""
@@ -836,8 +600,8 @@ class Exploration(Runtime):
         return run_reel_loop(
             adapter,
             vision,
-            capture_frame=self._capture_assist,
-            sleep_fn=self._assist_pause,
+            capture_frame=self.take_picture,
+            sleep_fn=self.pause,
             is_stopped=lambda: self.stopped,
             now_fn=wall_time.monotonic,
             detect_dialogue=self._detector.detect if self._detector.ready else None,
@@ -848,7 +612,7 @@ class Exploration(Runtime):
         )
 
     def _pickup_filter_config(self) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-        params = node_action_params(self.context, "MaaPetit_Assist_PickupFilter")
+        params = self.settings("MaaPetit_Assist_PickupFilter")
         allow_pick = bool(params.get("allow_pick", True))
         allow_harvest = bool(params.get("allow_harvest", False))
         if "allow_snowball" in params:
@@ -871,23 +635,23 @@ class Exploration(Runtime):
         return (tuple(exact_labels), blacklist, extra_whitelist)
 
     def run_assist(self) -> bool:
-        dialogue_on = self._feature_enabled("MaaPetit_Assist_Dialogue", True)
-        pickup_on = self._feature_enabled("MaaPetit_Assist_Pickup", False)
-        fishing_on = self._feature_enabled("MaaPetit_Assist_Fishing", False)
-        auto_eat_on = self._feature_enabled("MaaPetit_Assist_AutoEat", False)
-        auto_jump_on = self._feature_enabled("MaaPetit_Assist_AutoJump", False)
-        auto_sprint_on = self._feature_enabled("MaaPetit_Assist_AutoSprint", False)
-        auto_catch_on = self._feature_enabled("MaaPetit_Assist_AutoCatch", False)
-        auto_bug_on = self._feature_enabled("MaaPetit_Assist_AutoBug", False)
-        rhythm_on = self._feature_enabled("MaaPetit_Assist_Rhythm", False)
-        rhythm_audio_on = rhythm_on and self._feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)
-        rhythm_free_press_on = rhythm_on and self._feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)
-        cooking_on = self._feature_enabled("MaaPetit_Assist_Cooking", False)
-        crafting_on = self._feature_enabled("MaaPetit_Assist_Crafting", False)
-        footprints_on = self._feature_enabled("MaaPetit_Assist_Footprints", False)
-        encyclopedia_on = self._feature_enabled("MaaPetit_Assist_Encyclopedia", False)
-        harvest_stats_on = self._feature_enabled("MaaPetit_Assist_HarvestStats", True)
-        fertilizer_on = self._feature_enabled("MaaPetit_Assist_FertilizerReminder", False)
+        dialogue_on = self.switched_on("MaaPetit_Assist_Dialogue", True)
+        pickup_on = self.switched_on("MaaPetit_Assist_Pickup", False)
+        fishing_on = self.switched_on("MaaPetit_Assist_Fishing", False)
+        auto_eat_on = self.switched_on("MaaPetit_Assist_AutoEat", False)
+        auto_jump_on = self.switched_on("MaaPetit_Assist_AutoJump", False)
+        auto_sprint_on = self.switched_on("MaaPetit_Assist_AutoSprint", False)
+        auto_catch_on = self.switched_on("MaaPetit_Assist_AutoCatch", False)
+        auto_bug_on = self.switched_on("MaaPetit_Assist_AutoBug", False)
+        rhythm_on = self.switched_on("MaaPetit_Assist_Rhythm", False)
+        rhythm_audio_on = rhythm_on and self.switched_on("MaaPetit_Assist_Rhythm_Audio", True)
+        rhythm_free_press_on = rhythm_on and self.switched_on("MaaPetit_Assist_Rhythm_FreePress", False)
+        cooking_on = self.switched_on("MaaPetit_Assist_Cooking", False)
+        crafting_on = self.switched_on("MaaPetit_Assist_Crafting", False)
+        footprints_on = self.switched_on("MaaPetit_Assist_Footprints", False)
+        encyclopedia_on = self.switched_on("MaaPetit_Assist_Encyclopedia", False)
+        harvest_stats_on = self.switched_on("MaaPetit_Assist_HarvestStats", True)
+        fertilizer_on = self.switched_on("MaaPetit_Assist_FertilizerReminder", False)
         if not any((
             dialogue_on,
             pickup_on,
@@ -928,11 +692,11 @@ class Exploration(Runtime):
                     pickup_on = False
         if fishing_on:
             from maapetit.agent.fishing_vision import FishingVision
-            self._fishing_vision = FishingVision(
+            self.fishing_vision = FishingVision(
                 fullscreen=self.display_profile == DisplayProfile.FULLSCREEN,
                 horizontal_scale_fn=lambda: self.capture_horizontal_scale,
             )
-            if not self._fishing_vision.bite_ready:
+            if not self.fishing_vision.bite_ready:
                 self.log("缺少咬钩图标模板（resource/image/fishing/bite_icon.png），自动提竿将跳过。")
                 fishing_on = False
         if auto_eat_on:
@@ -1037,16 +801,6 @@ class Exploration(Runtime):
                 self.log("缺少橙色礼物角标模板（resource/image/ui/gift_badge.png），足迹手册/万象收藏自动领取将跳过。")
                 footprints_on = False
                 encyclopedia_on = False
-        if (
-            dialogue_on
-            or auto_eat_on
-            or cooking_on
-            or crafting_on
-            or footprints_on
-            or encyclopedia_on
-            or harvest_stats_on
-        ) and not fishing_on:
-            self._load_tool_tab_template()
         from .harvest_ledgers import ResidentHarvestCoordinator
 
         harvest_coord = ResidentHarvestCoordinator(
@@ -1293,7 +1047,7 @@ class Exploration(Runtime):
                         cook_ctrl.reset()
                     if craft_ctrl is not None:
                         craft_ctrl.reset()
-                    if not self._assist_pause(0.25):
+                    if not self.pause(0.25):
                         break
                     continue
 
@@ -1372,7 +1126,7 @@ class Exploration(Runtime):
                     due.remove("auto_sprint")
                 if not due:
                     wait_for = max(0.02, schedule.deadline() - now)
-                    if not self._assist_pause(min(wait_for, 0.12)):
+                    if not self.pause(min(wait_for, 0.12)):
                         break
                     continue
 
@@ -1390,7 +1144,7 @@ class Exploration(Runtime):
                     continue
 
                 capture_started = wall_time.monotonic()
-                frame = self._capture_assist()
+                frame = self.take_picture()
                 # The rhythm session clock: the clock of the game audio blocks, at 0.1 ms or
                 # better (``time.monotonic`` moves in 15.6 ms steps on Windows).
                 frame_ts = wall_time.perf_counter()
@@ -1412,7 +1166,7 @@ class Exploration(Runtime):
 
                 def _get_tab_visible() -> bool | None:
                     return frame_cache.get_tab_visible(
-                        lambda: self._is_tab_hud_visible(frame) if frame is not None else None
+                        lambda: self.tab_hud_visible(frame) if frame is not None else None
                     )
 
                 if "rhythm" in due and self._rhythm_vision is not None and run_rhythm_session is not None:
@@ -1439,8 +1193,8 @@ class Exploration(Runtime):
                                 adapter,
                                 self.controller,
                                 self._rhythm_vision,
-                                capture_frame=self._capture_assist,
-                                sleep_fn=self._assist_pause,
+                                capture_frame=self.take_picture,
+                                sleep_fn=self.pause,
                                 is_stopped=lambda: self.stopped,
                                 now_fn=wall_time.perf_counter,
                                 initial_phase=b_hit.phase,
@@ -1773,7 +1527,7 @@ class Exploration(Runtime):
                     if walking:
                         last_walk_at = now_s
                         walking_frames += 1
-                    if walking_frames >= 3:
+                    if walking_frames >= 3 and frame is not None:
                         walking_frames = 0
                         if not dialogue_on and self._detector.ready and self._detector.detect(frame, include_waiting=True) is not None:
                             last_dialogue_seen_at = now_s
@@ -1805,7 +1559,7 @@ class Exploration(Runtime):
                             not dialogue_active_now and now - last_dialogue_seen_at >= 0.60
                             and self._is_auto_eat_hud_clear(img, tab_visible=_get_tab_visible())
                         ),
-                        close_bag=lambda: self._press_escape(adapter, foreground=True),
+                        close_bag=lambda: self.escape(True),
                         dialogue_visible=dialogue_active_now,
                     )
                     eats += tick.eaten
@@ -1818,7 +1572,7 @@ class Exploration(Runtime):
                 if "auto_eat" in due and self._food_vision is not None:
                     _check_auto_eat(force_schedule_mark=True)
 
-                if "fishing" in due and self._fishing_vision is not None:
+                if "fishing" in due and self.fishing_vision is not None:
                     fishing_acted = False
                     can_reel_now = adapter.foreground() or (
                         not adapter.capture_requires_foreground and adapter.capturable()
@@ -1830,13 +1584,13 @@ class Exploration(Runtime):
                         and can_reel_now
                         and not self.stopped
                     ):
-                        bite = self._fishing_vision.detect_assist_bite(frame, tab_visible=_get_tab_visible())
+                        bite = self.fishing_vision.detect_assist_bite(frame, tab_visible=_get_tab_visible())
                         # 鱼咬钩瞬间鱼竿正抛在水中，强行按 Z 既吃不到食物又会错过提竿时机；
                         # 已通过上方 `not eat_blocks_stamina_tools` 避免与正在进行的进食动画冲突。
                         if bite is not None:
                             fishing_acted = True
                             reels += 1
-                            result = self._run_auto_reel(adapter, self._fishing_vision)
+                            result = self._run_auto_reel(adapter, self.fishing_vision)
                             harvest_coord.record_assist_fishing_reel(
                                 used_background=bool(result.used_background),
                             )
@@ -2144,10 +1898,9 @@ class Exploration(Runtime):
                         )
                         if decision.action == "esc" and not self.stopped and adapter.window_alive():
                             if decision.kind == "skip":
-                                cook_acted = self._press_escape(adapter, is_fg)
+                                cook_acted = self.escape(is_fg)
                             else:
-                                cook_acted = self._click_point_restore_cursor(
-                                    adapter,
+                                cook_acted = self.click_and_give_back_the_cursor(
                                     cook_continue_pt,
                                     is_fg,
                                     seconds=0.04,
@@ -2185,13 +1938,12 @@ class Exploration(Runtime):
                         )
                         if decision.action != "none" and not self.stopped and adapter.window_alive():
                             if decision.action == "esc":
-                                craft_acted = self._press_escape(adapter, is_fg)
+                                craft_acted = self.escape(is_fg)
                             elif decision.action == "click" and decision.click_point is not None:
                                 # Bounded UI button (`继续制作`): avoid instant SetCursorPos snap-back
                                 # right after LBUTTONUP, which makes Unity EventSystem cancel OnPointerClick
                                 # as a pointer-exit drag-out.
-                                craft_acted = self._click_point(
-                                    adapter,
+                                craft_acted = self.click_at(
                                     decision.click_point,
                                     is_fg,
                                     seconds=0.06,
@@ -2289,15 +2041,11 @@ class Exploration(Runtime):
                                     self,
                                     self._collection_vision.badge_template,
                                     resident_mode=True,
-                                    capture_fn=self._capture_assist,
-                                    click_fn=lambda x, y, d: self._assist_click(adapter, x, y, d),
-                                    scroll_fn=lambda x, y, dy, st, d: self._assist_scroll(
-                                        adapter, x, y, dy, st, d
-                                    ),
-                                    swipe_fn=lambda x1, y1, x2, y2, dur, d: self._assist_swipe(
-                                        adapter, x1, y1, x2, y2, dur, d
-                                    ),
-                                    sleep_fn=self._assist_pause,
+                                    capture_fn=self.take_picture,
+                                    click_fn=self.page_click,
+                                    scroll_fn=self.page_scroll,
+                                    swipe_fn=self.page_swipe,
+                                    sleep_fn=self.pause,
                                     now_fn=wall_time.monotonic,
                                     is_stopped=_fp_stopped,
                                 )
@@ -2383,14 +2131,6 @@ class Exploration(Runtime):
                                 enc_reject_sig = hdr_sig
                             else:
                                 enc_reject_sig = None
-                                enc_click = lambda x, y, d: self._assist_click(adapter, x, y, d)
-                                enc_scroll = lambda x, y, dy, st, d: self._assist_scroll(
-                                    adapter, x, y, dy, st, d
-                                )
-                                enc_swipe = lambda x1, y1, x2, y2, dur, d: self._assist_swipe(
-                                    adapter, x1, y1, x2, y2, dur, d
-                                )
-                                enc_press_key = lambda k, d: self._assist_press_key(adapter, k, d)
                                 enc_aborted = False
 
                                 def _enc_stopped() -> bool:
@@ -2405,12 +2145,12 @@ class Exploration(Runtime):
                                         self,
                                         self._collection_vision.badge_template,
                                         resident_mode=True,
-                                        capture_fn=self._capture_assist,
-                                        click_fn=enc_click,
-                                        scroll_fn=enc_scroll,
-                                        swipe_fn=enc_swipe,
-                                        press_key_fn=enc_press_key,
-                                        sleep_fn=self._assist_pause,
+                                        capture_fn=self.take_picture,
+                                        click_fn=self.page_click,
+                                        scroll_fn=self.page_scroll,
+                                        swipe_fn=self.page_swipe,
+                                        press_key_fn=self.page_key,
+                                        sleep_fn=self.pause,
                                         now_fn=wall_time.monotonic,
                                         is_stopped=_enc_stopped,
                                     )
@@ -2419,10 +2159,10 @@ class Exploration(Runtime):
                                         self,
                                         self._collection_vision.badge_template,
                                         return_to_main=False,
-                                        capture_fn=self._capture_assist,
-                                        click_fn=enc_click,
-                                        press_key_fn=enc_press_key,
-                                        sleep_fn=self._assist_pause,
+                                        capture_fn=self.take_picture,
+                                        click_fn=self.page_click,
+                                        press_key_fn=self.page_key,
+                                        sleep_fn=self.pause,
                                         now_fn=wall_time.monotonic,
                                         is_stopped=_enc_stopped,
                                     )
@@ -2431,12 +2171,12 @@ class Exploration(Runtime):
                                         self,
                                         self._collection_vision.badge_template,
                                         return_to_main=False,
-                                        capture_fn=self._capture_assist,
-                                        click_fn=enc_click,
-                                        scroll_fn=enc_scroll,
-                                        swipe_fn=enc_swipe,
-                                        press_key_fn=enc_press_key,
-                                        sleep_fn=self._assist_pause,
+                                        capture_fn=self.take_picture,
+                                        click_fn=self.page_click,
+                                        scroll_fn=self.page_scroll,
+                                        swipe_fn=self.page_swipe,
+                                        press_key_fn=self.page_key,
+                                        sleep_fn=self.pause,
                                         is_stopped=_enc_stopped,
                                     )
                                 if got > 0:
@@ -2449,7 +2189,7 @@ class Exploration(Runtime):
                                     )
                                 else:
                                     if not enc_aborted and not _enc_stopped():
-                                        post_frame = self._capture_assist()
+                                        post_frame = self.take_picture()
                                         enc_stalled_sig = (
                                             self._collection_vision.header_signature(
                                                 post_frame, claim_helpers.BADGE_SCAN_ROI

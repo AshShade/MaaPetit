@@ -289,7 +289,7 @@ class TestExplorationFreePressPoll(unittest.TestCase):
             _rhythm_free_press=fp,
             _rhythm_vision=_FreePressVision(),
             controller=object(),
-            _assist_pause=lambda seconds: True,
+            pause=lambda seconds: True,
             stopped=False,
             log=lambda message, detail=False: logs.append(message),
         )
@@ -318,7 +318,7 @@ class TestExplorationFreePressPoll(unittest.TestCase):
             _rhythm_free_press=fp,
             _rhythm_vision=vision,
             controller=object(),
-            _assist_pause=lambda seconds: True,
+            pause=lambda seconds: True,
             stopped=False,
             log=lambda message, detail=False: None,
         )
@@ -370,7 +370,7 @@ class TestExplorationFreePressPoll(unittest.TestCase):
             _rhythm_free_press=fp,
             _rhythm_vision=_FreePressVision(True),
             controller=controller,
-            _assist_pause=lambda seconds: True,
+            pause=lambda seconds: True,
             stopped=False,
             log=lambda message, detail=False: None,
         )
@@ -394,7 +394,7 @@ class TestExplorationFreePressPoll(unittest.TestCase):
             _rhythm_free_press=fp,
             _rhythm_vision=_FreePressVision(True),
             controller=object(),
-            _assist_pause=lambda seconds: True,
+            pause=lambda seconds: True,
             stopped=False,
             log=lambda message, detail=False: None,
         )
@@ -428,7 +428,7 @@ class TestExplorationFreePressPoll(unittest.TestCase):
             _rhythm_free_press=fp,
             _rhythm_vision=_FreePressVision(),
             controller=object(),
-            _assist_pause=lambda seconds: True,
+            pause=lambda seconds: True,
             stopped=False,
             log=lambda message, detail=False: None,
         )

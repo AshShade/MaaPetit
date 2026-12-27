@@ -190,17 +190,13 @@ class TestPickupFilter(unittest.TestCase):
         assist = object.__new__(exp_mod.Exploration)
         assist.context = mock.Mock()
 
-        with mock.patch.object(exp_mod, "node_action_params", return_value={}):
+        with mock.patch.object(assist, "settings", return_value={}):
             exact, bl, wl = assist._pickup_filter_config()
             self.assertEqual(exact, (PICKUP_LABEL_PICK,))
             self.assertEqual(bl, ())
             self.assertEqual(wl, ())
 
-        with mock.patch.object(
-            exp_mod,
-            "node_action_params",
-            return_value={"allow_pick": True, "allow_open": True},
-        ):
+        with mock.patch.object(assist, "settings", return_value={"allow_pick": True, "allow_open": True}):
             exact, _, _ = assist._pickup_filter_config()
             self.assertEqual(exact, (PICKUP_LABEL_PICK, PICKUP_LABEL_OPEN))
 
@@ -277,7 +273,7 @@ class TestPickupModes(unittest.TestCase):
         def fake_pause(sec: float) -> None:
             now[0] += sec
 
-        assist._assist_pause = fake_pause
+        assist.pause = fake_pause
 
         # Use real platform release_key so held-tracking, focus-loss
         # force_key_up, and post_key_up fallback are exercised verbatim.
@@ -291,6 +287,7 @@ class TestPickupModes(unittest.TestCase):
         adapter.click_mouse = mock.Mock(return_value=True)
         adapter.force_key_up = lambda code: events.append((now[0], "force_up", code))
         adapter.release_key = types.MethodType(adapter_cls.release_key, adapter)
+        assist._foreground_input = lambda: adapter
 
         node_params = {} if mode_param is None else {"mode": mode_param}
         return assist, adapter, events, now, fg_state, node_params
@@ -309,7 +306,7 @@ class TestPickupModes(unittest.TestCase):
             ("invalid_mode", "tap"),
         ]:
             assist, _, _, _, _, node_params = self._make_assist(raw)
-            with mock.patch.object(exp_mod, "node_action_params", return_value=node_params):
+            with mock.patch.object(assist, "settings", return_value=node_params):
                 self.assertEqual(assist._pickup_mode(), expected)
 
     def test_trigger_pickup_tap_mode(self) -> None:
@@ -389,7 +386,7 @@ class TestPickupModes(unittest.TestCase):
             now[0] += sec
             fg_state[0] = False
 
-        assist._assist_pause = lose_focus_on_pause
+        assist.pause = lose_focus_on_pause
         with mock.patch.object(exp_mod.wall_time, "monotonic", side_effect=lambda: now[0]):
             self.assertTrue(assist._trigger_pickup(adapter, True, mode="hold"))
         self.assertLess(now[0], assist.PICKUP_HOLD_SECONDS)
@@ -406,7 +403,7 @@ class TestPickupModes(unittest.TestCase):
             now[0] += sec
             assist.context.tasker.stopping = True
 
-        assist._assist_pause = stop_on_pause
+        assist.pause = stop_on_pause
         with mock.patch.object(exp_mod.wall_time, "monotonic", side_effect=lambda: now[0]):
             self.assertTrue(assist._trigger_pickup(adapter, True, mode="hold"))
         self.assertLess(now[0], assist.PICKUP_HOLD_SECONDS)

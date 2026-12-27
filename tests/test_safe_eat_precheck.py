@@ -14,6 +14,7 @@ from maapetit.agent import fishing_vision as fv_mod
 from maapetit.agent.action import bazaar_bridge_fishing as bf_mod
 from maapetit.agent.action import coastal_fishing as cf_mod
 from maapetit.agent.action.assist import loop as exp_mod
+from maapetit.agent.action.assist.hands import Hands
 from maapetit.agent.coastal_ai import PierAbsent
 from maapetit.agent.game_keys import Binding
 from maapetit.agent.game_view import DisplayProfile
@@ -1009,8 +1010,8 @@ class TestAssistTabBadge(unittest.TestCase):
                 with patch.object(overlays, "is_map_overlay_frame", return_value=True):
                     exp = object.__new__(exp_mod.Exploration)
                     exp._detector = SimpleNamespace(ready=False)
-                    exp._fishing_vision = vision
-                    self.assertTrue(exp._is_tab_hud_visible(frame))
+                    exp.fishing_vision = vision
+                    self.assertTrue(exp.tab_hud_visible(frame))
                     self.assertFalse(exp._is_auto_eat_hud_clear(frame, tab_visible=True))
                 frame[y:y + h, 1217:1217 + w] = 0
                 self.assertFalse(vision.is_tool_visible(frame))
@@ -1031,13 +1032,12 @@ class TestAssistTabBadge(unittest.TestCase):
         rx, ry, _rw, _rh = hud_roi(fv_mod.TOOL_TAB_ROI, scale)
         frame[ry:ry + tpl.shape[0], rx:rx + tpl.shape[1]] = tpl
 
-        exp = object.__new__(exp_mod.Exploration)
-        exp._fishing_vision = None
-        exp._tool_tab_tpl = vision._tool_tab
-        exp._scaled_tool_tab_tpl = {}
-        exp.frame_viewport = viewport
-        self.assertTrue(exp._is_tab_hud_visible(frame))
-        self.assertIn(round(scale, 3), exp._scaled_tool_tab_tpl)
+        hands = object.__new__(Hands)
+        hands.fishing_vision = None
+        hands._tab = {1.0: vision._tool_tab}
+        hands.frame_viewport = viewport
+        self.assertTrue(hands.tab_hud_visible(frame))
+        self.assertIn(round(scale, 3), hands._tab)
 
 if __name__ == "__main__":
     unittest.main()

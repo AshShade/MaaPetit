@@ -12,6 +12,7 @@ import numpy as np
 
 from maapetit.agent import task_control
 from maapetit.agent import fishing_vision as fv_mod
+from maapetit.agent.action.assist.hands import Hands
 from maapetit.agent.action.assist.loop import Exploration
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import (
@@ -157,15 +158,16 @@ class TestDisplayProfiles(unittest.TestCase):
     def test_fullscreen_letterbox_resident_click_keeps_content_offset(self):
         capture = np.zeros((800, 1280, 3), dtype=np.uint8)
         capture[40:760] = 60
-        assist = Exploration(self.make_context(capture, profile=DisplayProfile.FULLSCREEN))
-        frame = assist._capture_assist()
+        hands = Hands(self.make_context(capture, profile=DisplayProfile.FULLSCREEN))
+        frame = hands.take_picture()
         self.assertIsNotNone(frame)
         self.assertTrue(np.all(frame == 60))
-        self.assertEqual(assist.capture_vertical_scale, 1)
+        self.assertEqual(hands.capture_vertical_scale, 1)
         adapter = SimpleNamespace(click_window_pos=Mock(return_value=True))
-        self.assertTrue(assist._click_point(adapter, (640, 620), foreground=False))
+        hands._foreground_input = lambda: adapter
+        self.assertTrue(hands.click_at((640, 620), False))
         adapter.click_window_pos.assert_called_once_with(
-            640, 660, assist._assist_pause, seconds=0.05, ref_size=(1280, 800),
+            640, 660, hands.pause, seconds=0.05, ref_size=(1280, 800),
         )
 
     def test_fullscreen_letterbox_tolerates_corner_and_center_hud_overlay(self):

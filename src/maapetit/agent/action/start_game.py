@@ -43,7 +43,6 @@ from maapetit.agent.ui_overlays import (
 from maapetit.agent.zh_text import normalize_zh_ocr
 
 
-BOTTOM_LEFT_HUD_ROI = (0, 610, 220, 110)
 TITLE_BTN_ROI = (480, 545, 320, 95)
 PHONE_APPS_ROI = (90, 140, 410, 440)
 CENTER_DIALOG_ROI = (320, 180, 640, 380)
@@ -94,8 +93,6 @@ def _is_in_game_ready(runtime: Runtime, frame: Frame) -> bool:
     if shows_world(frame, scales_of(runtime), RuntimeOps(runtime).read):
         return True
     if runtime.find_text(PHONE_APP_KEYWORDS, roi=PHONE_APPS_ROI, frame=frame) is not None:
-        return True
-    if runtime.find_text("显示鼠标", roi=BOTTOM_LEFT_HUD_ROI, frame=frame) is not None:
         return True
     return False
 

@@ -16,7 +16,6 @@ from maapetit.agent.daily.ui import GameUI
 from maapetit.agent import fishing_vision as fv_mod
 from maapetit.agent.game_view import GameViewport, hud_roi, panel_x
 from maapetit.agent.network_recovery import (
-    BOTTOM_LEFT_HUD_ROI,
     NETWORK_MODAL_ROI,
     NETWORK_RECONNECT_NODE,
     NetworkFatal,
@@ -894,7 +893,7 @@ class TestNetworkReconnectStateMachine(unittest.TestCase):
         )
 
         # 2. _is_main_world_ready blocks false ready when a 21:9 modal is visible even if
-        #    blurred HUD text or Tab icon matches behind it, and looks at both edges on clean frames.
+        #    blurred HUD text or Tab icon matches behind it.
         blurred_vision = SimpleNamespace(
             tool_tab_ready=True,
             rod_action_ready=False,
@@ -902,23 +901,7 @@ class TestNetworkReconnectStateMachine(unittest.TestCase):
             is_fishing_rod_equipped=lambda _fr: False,
         )
         self.assertFalse(_is_main_world_ready(rt, modal_tagged, fishing_vision=blurred_vision))
-        seen_anchors.clear()
-        ocr_map_bl = {
-            "world_bl": {BOTTOM_LEFT_HUD_ROI: [OCRHit("显示鼠标", (40, 660, 70, 24))]},
-        }
-        rt_bl = _make_stub_runtime(
-            frames_fn=lambda: _tag(world_frame, "world_bl"),
-            ocr_map=ocr_map_bl,
-            clock=clock,
-            clicks=clicks,
-            logs=logs,
-            diagnostics=diags,
-            horizontal_scale=hs,
-            ocr_anchors=seen_anchors,
-        )
-        self.assertTrue(_is_main_world_ready(rt_bl, _tag(world_frame, "world_bl")))
-        self.assertIn((buttons, "world"), seen_anchors)
-        self.assertIn((BOTTOM_LEFT_HUD_ROI, "hud"), seen_anchors)
+        self.assertTrue(_is_main_world_ready(rt, world_tagged))
 
         # 3. Full NetworkReconnectGuard.check_and_recover with require_visual_hint=True on 21:9.
         seen_anchors.clear()

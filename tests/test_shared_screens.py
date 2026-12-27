@@ -1,9 +1,13 @@
 """What tells one screen of the game from the others (``agent/shared``), on what each of them says and where, or drawn."""
 
+from types import SimpleNamespace
+
 import cv2
 import numpy as np
 import pytest
 
+from maapetit.agent import network_recovery
+from maapetit.agent.action import start_game
 from maapetit.agent.navigation import map_session
 from maapetit.agent.shared import dialogue, world_hud
 from maapetit.agent.shared.dialogue import shows_dialogue
@@ -101,6 +105,17 @@ def behind_a_dialog() -> np.ndarray:
 ], ids=["the phone", "names in the album", "a cutscene", "the open backpack", "the shelves of the shop", "the world behind a dialog"])
 def test_what_is_not_the_world(picture, says):
     assert not shows_world(picture, PLAIN, Says(*says).read)
+
+
+@pytest.mark.parametrize("ready", [network_recovery._is_main_world_ready, start_game._is_in_game_ready])
+def test_a_cutscene_is_not_waited_for_as_the_world(ready):
+    """It shows the hint that the world has at its lower left as well."""
+    def shows(*lines):
+        return ready(SimpleNamespace(capture_vertical_scale=1.0, find_text=lambda *_, **__: None,
+                                     ocr=lambda *, roi, frame, **_: Says(*lines).read(frame, roi)), PICTURE)
+
+    hint, skip = ("显示鼠标", 75, 660), ("跳过", 1215, 40)
+    assert shows(*BUTTONS, hint) and not shows(hint, skip)
 
 
 def test_the_task_video_marks_the_buttons(monkeypatch):

@@ -84,7 +84,6 @@ DEFAULT_RECONNECT_WINDOW_SECONDS = 600.0
 
 NETWORK_MODAL_ROI = (340, 160, 600, 360)
 TITLE_BTN_ROI = (480, 545, 320, 95)
-BOTTOM_LEFT_HUD_ROI = (0, 610, 220, 110)
 CENTER_DIALOG_ROI = (320, 180, 640, 380)
 LOGIN_TOAST_ROI = (380, 70, 520, 140)
 POPUP_DISMISS_ROI = (300, 520, 680, 200)
@@ -715,8 +714,6 @@ def _is_main_world_ready(
     if detect_center_prompt_modal(frame, vertical_scale=vscale, horizontal_scale=hscale):
         return False
     if shows_world(frame, (hscale, vscale), RuntimeOps(runtime).read):
-        return True
-    if _find_text_roi(runtime, ("显示鼠标",), roi=BOTTOM_LEFT_HUD_ROI, frame=frame, anchor="hud") is not None:
         return True
     if fishing_vision is not None:
         from maapetit.agent.fishing_vision import is_idle_hud

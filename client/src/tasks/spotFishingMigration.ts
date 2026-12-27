@@ -3,14 +3,14 @@ import {
   isBackgroundModeEnabled,
   isTaskBackgroundAllowed,
   isTaskCompatible,
-} from '@/stores/helpers';
+} from './optionValues';
 import type { AppState } from '@/stores/types';
 import type { SavedInstance } from '@/types/config';
 import type { OptionValue, ProjectInterface } from '@/types/interface';
-import { isPretaskName } from '@/types/pretasks';
-import { isMxuSpecialTask } from '@/types/specialTasks';
-import { isTaskAvailable } from '@/utils/developerTasks';
-import { isStartGameTaskName } from '@/utils/startGameTask';
+import { isPretaskName } from './pretasks';
+import { isMxuSpecialTask } from './specialTasks';
+import { isTaskAvailable } from './developerTasks';
+import { isStartGameTaskName } from './startGameTask';
 import type { TabExportPayload } from '@/utils/tabExportImport';
 
 type Flow = Omit<SavedInstance, 'id' | 'name'>;

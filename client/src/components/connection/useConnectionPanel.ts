@@ -4,7 +4,7 @@ import { maaService } from '@/services/maaService';
 import { queueWindowWork } from '@/services/explorationService';
 import { syncDisplayProfile } from '@/services/displayProfileService';
 import { useAppStore } from '@/stores/appStore';
-import { isControllerAllowed } from '@/stores/helpers';
+import { isControllerAllowed } from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
 import { resolveI18nText } from '@/services/contentResolver';
 import { LinuxInputMethod, parseLinuxInputMethod } from '@/types/maa';

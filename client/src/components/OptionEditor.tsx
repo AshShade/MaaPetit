@@ -25,11 +25,23 @@ import {
   isSpecialTaskLocked,
 } from '@/utils/lockedSecrets';
 import { useAppStore } from '@/stores/appStore';
-import { createDefaultOptionValue, isControllerAllowed, isResourceAllowed } from '@/stores/helpers';
+import {
+  createDefaultOptionValue,
+  isControllerAllowed,
+  isResourceAllowed,
+  findMxuOptionByKey,
+  findSwitchCase,
+  getCheckboxMaxCount,
+  getCheckboxMinCount,
+  countFilledInputs,
+  getInputFieldPatternError,
+  getInputMinFilled,
+  normalizeInputFieldValue,
+  nodeParams,
+} from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
 import { loadIconAsDataUrl, resolveI18nText, useResolvedContent } from '@/services/contentResolver';
 import type { OptionValue, CaseItem, InputItem, OptionDefinition } from '@/types/interface';
-import { findMxuOptionByKey } from '@/types/specialTasks';
 import clsx from 'clsx';
 import {
   AlertCircle,
@@ -43,14 +55,6 @@ import {
   Check,
 } from 'lucide-react';
 import i18n, { getInterfaceLangKey } from '@/i18n';
-import { findSwitchCase } from '@/utils/optionHelpers';
-import { getCheckboxMaxCount, getCheckboxMinCount } from '@/utils/checkboxOptionValidation';
-import {
-  countFilledInputs,
-  getInputFieldPatternError,
-  getInputMinFilled,
-  normalizeInputFieldValue,
-} from '@/utils/inputOptionValidation';
 import { screenshotDirectories } from '@/utils/screenshotFolder';
 import { stripInlineRichText } from '@/utils/richText';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
@@ -61,7 +65,6 @@ import { GameKeyInput } from './GameKeyInput';
 import { DirectMLDevicePicker } from './DirectMLDevicePicker';
 import { MovementStepsEditor } from './MovementStepsEditor';
 import { cookingOptionKind } from '@/records/cookingOption';
-import { nodeParams } from '@/utils/nodeParams';
 import {
   SelectDropdown,
   useDropdownPosition,

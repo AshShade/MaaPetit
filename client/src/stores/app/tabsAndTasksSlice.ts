@@ -7,28 +7,15 @@ import {
   stripLockedSecretsFromPreAction,
   stripLockedSecretsFromTask,
 } from '@/utils/lockedSecrets';
-import { isTaskAvailable } from '@/utils/developerTasks';
-import type { RecentlyClosedInstance } from '@/types/config';
-import type {
-  ActionConfig,
-  Instance,
-  OptionDefinition,
-  OptionValue,
-  SelectedTask,
-} from '@/types/interface';
-import { getMxuSpecialTask } from '@/types/specialTasks';
 import {
+  isTaskAvailable,
+  getMxuSpecialTask,
   getPretaskItems,
   buildPretaskDef,
   pretaskName,
   isPretaskName,
   resolveCompatTaskDef,
-} from '@/types/pretasks';
-import { normalizeLegacyTaskName } from '@/utils/startGameTask';
-import { loggers } from '@/utils/logger';
-import { patchWebUILayout } from '@/stores/appearanceStorage';
-import { isTauri } from '@/utils/paths';
-import {
+  normalizeLegacyTaskName,
   convertPresetOptionValue,
   generateId,
   getCurrentControllerAndResource,
@@ -43,8 +30,19 @@ import {
   mapInstanceTasks,
   mapTask,
   moveItem,
-} from '../helpers';
-import { cacheTaskEnabledForController } from '@/utils/taskControllerCache';
+  cacheTaskEnabledForController,
+} from '@/tasks';
+import type { RecentlyClosedInstance } from '@/types/config';
+import type {
+  ActionConfig,
+  Instance,
+  OptionDefinition,
+  OptionValue,
+  SelectedTask,
+} from '@/types/interface';
+import { loggers } from '@/utils/logger';
+import { patchWebUILayout } from '@/stores/appearanceStorage';
+import { isTauri } from '@/utils/paths';
 import type { AppState } from '../types';
 import type { AppStore } from './storeTypes';
 import {

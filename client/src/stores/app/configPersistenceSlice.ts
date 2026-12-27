@@ -17,12 +17,11 @@ import type { ExternalNotificationConfig, MirrorChyanSettings, MxuConfig, SavedT
 import { defaultMirrorChyanSettings, normalizeAutoUpdateInterval } from '@/types/config';
 import type { OptionValue, ProjectInterface } from '@/types/interface';
 import { reconcileLegacyChannelSlots, serializeExternalNotificationSettings } from '@/utils/notificationConfig';
-import { preparePasswordOptionValues } from '@/utils/passwordOptionValues';
+import { preparePasswordOptionValues, cacheTaskEnabledForController } from '@/tasks';
 import { loggers } from '@/utils/logger';
 import { shallow } from 'zustand/shallow';
 import { getBackendAppearance, getBackendLayout } from '@/stores/appearanceStorage';
 import { isTauri } from '@/utils/paths';
-import { cacheTaskEnabledForController } from '@/utils/taskControllerCache';
 import type { AppState } from '../types';
 import type { AppStore } from './storeTypes';
 import {

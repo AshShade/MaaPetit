@@ -8,7 +8,7 @@ import {
   resolvePreferredController,
 } from './controller';
 import { computeResourcePaths } from '@/utils/resourcePath';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
+import { generateTaskPipelineOverride } from '@/tasks';
 import { buildPiEnvVars } from '@/utils/piEnv';
 import { getInterfaceLangKey } from '@/i18n';
 import { isTauri } from '@/utils/paths';

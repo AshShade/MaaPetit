@@ -1,5 +1,5 @@
 import { type TaskRunStatus } from '@/stores/appStore';
-import { isStartGameTaskName } from '@/utils/startGameTask';
+import { isStartGameTaskName } from '@/tasks';
 
 /**
  * 运行中只有「未参与本轮（idle）」或「已入当前分段原生队列（存在 maaTaskId）且非 start_game」的 pending 任务可热编辑。

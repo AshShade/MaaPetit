@@ -8,7 +8,23 @@ import {
   isResourceAllowed,
   isTaskBackgroundAllowed,
   isTaskCompatible,
-} from '@/stores/helpers';
+  collectPasswordPlaintextsFromRunnableTasks,
+  generateTaskPipelineOverride,
+  getMxuSpecialTask,
+  isPretaskName,
+  getPretaskItem,
+  buildPretaskArgs,
+  buildPretaskDef,
+  resolveCompatTaskDef,
+  filterTasksForRun,
+  buildStartGameLaunchCommand,
+  isStartGameTaskName,
+  isTaskAvailable,
+  formatCheckboxCountViolation,
+  validateInstanceCheckboxCounts,
+  formatInputOptionViolation,
+  validateInstanceInputOptions,
+} from '@/tasks';
 import { maaService } from '@/services/maaService';
 import { configRevision } from '@/stores/configFile';
 import {
@@ -22,20 +38,10 @@ import {
 } from '@/services/taskRuntimeSync';
 import { syncDisplayProfile } from '@/services/displayProfileService';
 import { buildTaskOptionSummary } from '@/services/telemetryService';
-import { collectPasswordPlaintextsFromRunnableTasks } from '@/utils/passwordOptionValues';
 import { findLockedRunBlocker } from '@/utils/lockedSecrets';
 import { loggers } from '@/utils/logger';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { computeResourcePaths } from '@/utils/resourcePath';
 import { isResourceDirty, verifyAndFinalizeResourceLoad } from '@/utils/resourceLoadGuard';
-import { getMxuSpecialTask } from '@/types/specialTasks';
-import {
-  isPretaskName,
-  getPretaskItem,
-  buildPretaskArgs,
-  buildPretaskDef,
-  resolveCompatTaskDef,
-} from '@/types/pretasks';
 import type { TaskConfig, ControllerConfig } from '@/types/maa';
 import { normalizeAgentConfigs } from '@/types/interface';
 import {
@@ -53,14 +59,9 @@ import { startGlobalCallbackListener, waitForResResult } from '@/services/callba
 import type { TaskStartOptions, TaskStartOutcome } from '@/services/taskStartService';
 import { reserveDailyWindow } from '@/services/explorationService';
 import { starVisitBusy } from '@/services/starVisitService';
-import { filterTasksForRun } from '@/utils/taskRunFilter';
-import { buildStartGameLaunchCommand, isStartGameTaskName } from '@/utils/startGameTask';
-import { isTaskAvailable } from '@/utils/developerTasks';
 import { isTauri } from '@/utils/paths';
 import { onStateChanged } from '@/services/wsService';
 import { buildPiEnvVars } from '@/utils/piEnv';
-import { formatCheckboxCountViolation, validateInstanceCheckboxCounts } from '@/utils/checkboxOptionValidation';
-import { formatInputOptionViolation, validateInstanceInputOptions } from '@/utils/inputOptionValidation';
 
 const log = loggers.task;
 const PRE_ACTION_CANCELLED_ERROR = 'MXU_PRE_ACTION_CANCELLED';

@@ -16,11 +16,29 @@ import {
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { maaService } from '@/services/maaService';
-import { isDeveloperTask, isTaskAvailable } from '@/utils/developerTasks';
+import {
+  isDeveloperTask,
+  isTaskAvailable,
+  generateTaskPipelineOverride,
+  type MxuSpecialTaskDefinition,
+  getAllMxuSpecialTasks,
+  MXU_LAUNCH_TASK_NAME,
+  MXU_KILLPROC_TASK_NAME,
+  MXU_WEBHOOK_TASK_NAME,
+  getPretaskItems,
+  pretaskName,
+  pretaskItemId,
+  buildPretaskDef,
+  isStartGameTaskName,
+  generateId,
+  isBackgroundModeEnabled,
+  isControllerAllowed,
+  isResourceAllowed,
+  isTaskBackgroundAllowed,
+} from '@/tasks';
 import { matchesPinyinQuery } from '@/utils/pinyinSearch';
 import { useResolvedContent } from '@/services/contentResolver';
 import { loggers } from '@/utils/logger';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
 import { getInterfaceLangKey } from '@/i18n';
 import {
   addTaskPanelHeightMax,
@@ -30,22 +48,6 @@ import {
 import { Tooltip } from './ui/Tooltip';
 import { TaskMedallion } from './TaskItem';
 import type { TaskItem, ActionConfig, GroupItem, PretaskItem } from '@/types/interface';
-import type { MxuSpecialTaskDefinition } from '@/types/specialTasks';
-import {
-  getAllMxuSpecialTasks,
-  MXU_LAUNCH_TASK_NAME,
-  MXU_KILLPROC_TASK_NAME,
-  MXU_WEBHOOK_TASK_NAME,
-} from '@/types/specialTasks';
-import { getPretaskItems, pretaskName, pretaskItemId, buildPretaskDef } from '@/types/pretasks';
-import { isStartGameTaskName } from '@/utils/startGameTask';
-import {
-  generateId,
-  isBackgroundModeEnabled,
-  isControllerAllowed,
-  isResourceAllowed,
-  isTaskBackgroundAllowed,
-} from '@/stores/helpers';
 import { isTauri, getProcessNameFromPath } from '@/utils/paths';
 import { toast } from 'sonner';
 import clsx from 'clsx';

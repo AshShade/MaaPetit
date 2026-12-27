@@ -8,7 +8,7 @@ import type {
   SwitchOption,
   SelectOption,
   OptionDefinition,
-} from './interface';
+} from '@/types/interface';
 
 /**
  * MXU 特殊任务定义接口

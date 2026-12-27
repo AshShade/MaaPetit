@@ -1,15 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { ProjectInterface } from '@/types/interface';
-import { isTaskBackgroundAllowed } from '@/stores/helpers';
+import { isTaskBackgroundAllowed } from '@/tasks/optionValues';
 import { canEditTaskOptions } from '@/components/TaskItem';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
-import { migrateSpotFlow } from '@/utils/spotFishingMigration';
+import { generateTaskPipelineOverride } from '@/tasks/pipelineOverride';
+import { migrateSpotFlow } from '@/tasks/spotFishingMigration';
 import {
   buildStartGameLaunchCommand,
   getStartGameTimeoutSeconds,
   isStartGameTaskName,
   normalizeLegacyTaskName,
-} from '@/utils/startGameTask';
+} from '@/tasks/startGameTask';
 import {
   buildTabConfigExportText,
   importTabConfigFromText,

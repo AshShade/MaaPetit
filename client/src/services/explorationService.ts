@@ -15,7 +15,7 @@ import {
   resolvePreferredController,
 } from './controller';
 import { computeResourcePaths } from '@/utils/resourcePath';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
+import { generateTaskPipelineOverride } from '@/tasks';
 import { findLockedRunBlocker } from '@/utils/lockedSecrets';
 import { buildPiEnvVars } from '@/utils/piEnv';
 import i18n, { getInterfaceLangKey } from '@/i18n';

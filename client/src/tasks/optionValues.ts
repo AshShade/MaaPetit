@@ -7,9 +7,9 @@ import type {
   SelectedTask,
   TaskItem,
 } from '@/types/interface';
-import { findSwitchCase } from '@/utils/optionHelpers';
-import { migrateRecoverySteps } from '@/utils/movementSteps';
-import type { AppState } from './types';
+import { findSwitchCase } from './optionHelpers';
+import { migrateRecoverySteps } from './movementSteps';
+import type { AppState } from '@/stores/types';
 
 /** 生成唯一 ID */
 export const generateId = () => Math.random().toString(36).substring(2, 9);

@@ -10,11 +10,11 @@ import type {
   OptionValue,
   OptionDefinition,
 } from '@/types/interface';
-import { isMxuSpecialTask, getMxuSpecialTask } from '@/types/specialTasks';
-import { resolveCompatTaskDef } from '@/types/pretasks';
-import { loggers } from './logger';
+import { isMxuSpecialTask, getMxuSpecialTask } from './specialTasks';
+import { resolveCompatTaskDef } from './pretasks';
+import { loggers } from '@/utils/logger';
 import { findSwitchCase } from './optionHelpers';
-import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from '@/stores/helpers';
+import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from './optionValues';
 
 /**
  * 检查选项是否与当前控制器/资源不兼容

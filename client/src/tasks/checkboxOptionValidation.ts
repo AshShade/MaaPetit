@@ -1,4 +1,4 @@
-import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from '@/stores/helpers';
+import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from './optionValues';
 import type {
   CheckboxOption,
   OptionDefinition,
@@ -6,8 +6,8 @@ import type {
   ProjectInterface,
   SelectedTask,
 } from '@/types/interface';
-import { getPretaskItem, isPretaskName } from '@/types/pretasks';
-import { getMxuSpecialTask, isMxuSpecialTask } from '@/types/specialTasks';
+import { getPretaskItem, isPretaskName } from './pretasks';
+import { getMxuSpecialTask, isMxuSpecialTask } from './specialTasks';
 import type { TFunction } from 'i18next';
 import { findSwitchCase } from './optionHelpers';
 

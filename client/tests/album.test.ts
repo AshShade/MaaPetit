@@ -108,7 +108,7 @@ vi.mock('@/services/controller', () => ({
 vi.mock('@/utils/resourcePath', () => ({
   computeResourcePaths: mocks.computeResourcePaths,
 }));
-vi.mock('@/utils/pipelineOverride', () => ({
+vi.mock('@/tasks/pipelineOverride', () => ({
   generateTaskPipelineOverride: mocks.generateTaskPipelineOverride,
 }));
 vi.mock('@/utils/piEnv', () => ({

@@ -11,7 +11,7 @@ import { useAppStore } from '@/stores/appStore';
 import { EXPLORATION_INSTANCE_ID } from '@/types/exploration';
 import { loggers } from '@/utils/logger';
 import i18n, { getInterfaceLangKey } from '@/i18n';
-import { getMxuSpecialTask } from '@/types/specialTasks';
+import { getMxuSpecialTask } from '@/tasks';
 import { isDesktopWindowControllerType, getLinuxDeviceName } from '@/services/controller';
 import * as wsService from '@/services/wsService';
 import {

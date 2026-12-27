@@ -14,9 +14,8 @@ import type {
   InstanceRuntimeInfo,
   ReleaseControllerOutcome,
 } from '@/types/maa';
-import { MXU_LAUNCH_ENTRY, MXU_NOTIFY_ENTRY, MXU_WEBHOOK_ENTRY } from '@/types/specialTasks';
+import { MXU_LAUNCH_ENTRY, MXU_NOTIFY_ENTRY, MXU_WEBHOOK_ENTRY, redactSecretsInText } from '@/tasks';
 import { loggers } from '@/utils/logger';
-import { redactSecretsInText } from '@/utils/passwordOptionValues';
 import { isTauri } from '@/utils/paths';
 import i18n from '@/i18n';
 import { apiDelete, apiGet, apiPost, apiPut, getApiBase } from '@/utils/backendApi';

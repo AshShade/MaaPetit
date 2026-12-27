@@ -6,7 +6,7 @@
 // - 埋点主体在 Rust（sentry Rust SDK），前端仅做接线，网络发送不阻塞主流程。
 // - WebUI（非 Tauri）远程模式不初始化，仅本机 Tauri 进程上报。
 
-import { createDefaultOptionValue, sanitizeOptionValue } from '@/stores/helpers';
+import { createDefaultOptionValue, sanitizeOptionValue, findSwitchCase, isPasswordInput } from '@/tasks';
 import type {
   InputItem,
   OptionDefinition,
@@ -14,8 +14,6 @@ import type {
   SelectedTask,
 } from '@/types/interface';
 import { loggers } from '@/utils/logger';
-import { findSwitchCase } from '@/utils/optionHelpers';
-import { isPasswordInput } from '@/utils/passwordOptionValues';
 import { isTauri } from '@/utils/paths';
 
 const log = loggers.telemetry;

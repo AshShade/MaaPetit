@@ -319,13 +319,13 @@ const ONE_WAY: { which: RegExp; past: RegExp; instead: string }[] = [
 ];
 /** What still goes the other way, by file and by what it uses, and what will end it. Only what was there before the rule: a new file has no line here */
 const NOT_YET: Readonly<Record<string, string>> = {
-  'types/pretasks.ts -> stores/helpers.ts': 'what a task of the queue is gets a place of its own',
-  'utils/checkboxOptionValidation.ts -> stores/helpers.ts': 'the same',
+  'tasks/pretasks.ts -> tasks/optionValues.ts': 'what a task of the queue is gets a place of its own',
+  'tasks/checkboxOptionValidation.ts -> tasks/optionValues.ts': 'the same',
   'utils/fishingSummary.ts -> stores/accountStateStore.ts': 'fishing has not moved yet',
-  'utils/inputOptionValidation.ts -> stores/helpers.ts': 'what a task of the queue is gets a place of its own',
-  'utils/pipelineOverride.ts -> stores/helpers.ts': 'the same',
-  'utils/spotFishingMigration.ts -> stores/helpers.ts': 'the same',
-  'utils/tabExportImport.ts -> stores/helpers.ts': 'the same',
+  'tasks/inputOptionValidation.ts -> tasks/optionValues.ts': 'what a task of the queue is gets a place of its own',
+  'tasks/pipelineOverride.ts -> tasks/optionValues.ts': 'the same',
+  'tasks/spotFishingMigration.ts -> tasks/optionValues.ts': 'the same',
+  'utils/tabExportImport.ts -> tasks/optionValues.ts': 'the same',
 };
 
 /** Who goes the wrong way, by what he uses, loaded at once or later */

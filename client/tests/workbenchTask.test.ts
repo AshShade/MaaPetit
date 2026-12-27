@@ -10,7 +10,7 @@ vi.mock('@/services/controller', () => ({
   requiresUnlockedWorkstation: () => false,
   connectPreferredController: async () => (host.gameOpen ? { config: {}, deviceName: 'game', targetType: 'window' } : null),
 }));
-vi.mock('@/utils/pipelineOverride', () => ({ generateTaskPipelineOverride: () => '[]' }));
+vi.mock('@/tasks/pipelineOverride', () => ({ generateTaskPipelineOverride: () => '[]' }));
 vi.mock('@/services/callbackCache', () => ({
   startGlobalCallbackListener: async () => undefined,
   waitForCtrlResult: async () => 'succeeded',

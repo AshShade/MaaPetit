@@ -12,14 +12,17 @@ import {
   isControllerAllowed,
   isResourceAllowed,
   isTaskBackgroundAllowed,
-} from '@/stores/helpers';
+  isMxuSpecialTask,
+  getMxuSpecialTask,
+  isPretaskName,
+  getPretaskItem,
+  buildPretaskDef,
+} from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
 import { useResolvedContent } from '@/services/contentResolver';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { taskStartService } from '@/services/taskStartService';
 import type { SelectedTask } from '@/types/interface';
-import { isMxuSpecialTask, getMxuSpecialTask } from '@/types/specialTasks';
-import { isPretaskName, getPretaskItem, buildPretaskDef } from '@/types/pretasks';
 import { getInterfaceLangKey } from '@/i18n';
 import { getTaskDocsPath, openDocsPage } from '@/utils/docsLinks';
 import clsx from 'clsx';

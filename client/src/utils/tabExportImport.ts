@@ -10,14 +10,16 @@ import {
   findMxuOptionByKey,
   getAllMxuSpecialTasks,
   getAllMxuSpecialTasksOptions,
-} from '@/types/specialTasks';
-import { generateId, initializeAllOptionValues, sanitizeOptionValues } from '@/stores/helpers';
+  generateId,
+  initializeAllOptionValues,
+  sanitizeOptionValues,
+  decryptPasswordOptionValues,
+  migrateAutoCookTask,
+  normalizeLegacyTaskName,
+  cacheTaskEnabledForController,
+} from '@/tasks';
 import { loggers } from '@/utils/logger';
 import { isTauri } from '@/utils/paths';
-import { decryptPasswordOptionValues } from '@/utils/passwordOptionValues';
-import { migrateAutoCookTask } from '@/utils/autoCookMigration';
-import { normalizeLegacyTaskName } from '@/utils/startGameTask';
-import { cacheTaskEnabledForController } from '@/utils/taskControllerCache';
 import { toast } from 'sonner';
 
 const PROTOCOL_SEGMENT = 'tab-sharing';

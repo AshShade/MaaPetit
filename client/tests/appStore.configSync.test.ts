@@ -1,6 +1,6 @@
-import { migrateSharedTab, migrateSpotFlow } from '@/utils/spotFishingMigration';
+import { migrateSharedTab, migrateSpotFlow } from '@/tasks/spotFishingMigration';
 import { computeNextScheduleLabel } from '@/components/toolbar/schedule';
-import { filterTasksForRun } from '@/utils/taskRunFilter';
+import { filterTasksForRun } from '@/tasks/taskRunFilter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -33,8 +33,8 @@ const h = vi.hoisted(() => ({
 }));
 
 // Use real availability rules instead of the permissive Vitest stub for migration tests.
-vi.mock('@/utils/developerTasks', () => import('../src/utils/developerTasks'));
-vi.mock('@/types/pretasks', () => import('../src/types/pretasks'));
+vi.mock('@/tasks/developerTasks', () => import('../src/tasks/developerTasks'));
+vi.mock('@/tasks/pretasks', () => import('../src/tasks/pretasks'));
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(async () => undefined),
@@ -104,7 +104,7 @@ import {
 import { pinnedOpacity, type MxuConfig } from '@/types/config';
 import { makeLegacyChannelId } from '@/utils/lockedSecrets';
 import type { ProjectInterface } from '@/types/interface';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
+import { generateTaskPipelineOverride } from '@/tasks/pipelineOverride';
 
 const initialState = useAppStore.getState();
 

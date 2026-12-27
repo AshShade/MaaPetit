@@ -64,7 +64,7 @@ vi.mock('@/services/controller', () => ({
   resolvePreferredController: () => ({ type: 'Win32', name: 'test' }),
 }));
 vi.mock('@/utils/resourcePath', () => ({ computeResourcePaths: () => [] }));
-vi.mock('@/utils/pipelineOverride', () => ({ generateTaskPipelineOverride: () => undefined }));
+vi.mock('@/tasks/pipelineOverride', () => ({ generateTaskPipelineOverride: () => undefined }));
 vi.mock('@/utils/piEnv', () => ({ buildPiEnvVars: () => ({}) }));
 vi.mock('@/types/exploration', async (original) => ({
   ...await original<typeof import('@/types/exploration')>(),

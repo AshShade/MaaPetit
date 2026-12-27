@@ -4,7 +4,7 @@ import { defaultConfig, defaultExternalNotificationSettings } from '@/types/conf
 import { apiPut } from '@/utils/backendApi';
 import type { Instance, OptionDefinition } from '@/types/interface';
 import { buildTabConfigExportText, importTabConfigFromText } from '@/utils/tabExportImport';
-import { decryptPasswordOptionValues, preparePasswordOptionValues } from '@/utils/passwordOptionValues';
+import { decryptPasswordOptionValues, preparePasswordOptionValues } from '@/tasks/passwordOptionValues';
 
 function encodeLegacySecret(plaintext: string, keyMaterial: string): string {
   const key = new TextEncoder().encode(keyMaterial);

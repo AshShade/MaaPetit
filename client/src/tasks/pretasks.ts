@@ -13,10 +13,10 @@ import type {
   TaskItem,
   OptionValue,
   OptionDefinition,
-} from './interface';
-import { normalizePretaskConfigs } from './interface';
-import { findSwitchCase } from '@/utils/optionHelpers';
-import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from '@/stores/helpers';
+} from '@/types/interface';
+import { normalizePretaskConfigs } from '@/types/interface';
+import { findSwitchCase } from './optionHelpers';
+import { createDefaultOptionValue, isScopeCompatible, sanitizeOptionValue } from './optionValues';
 import { loggers } from '@/utils/logger';
 
 /** pretask 伪任务在流程中的入口节点名（pretask 不进 Tasker，仅作占位） */

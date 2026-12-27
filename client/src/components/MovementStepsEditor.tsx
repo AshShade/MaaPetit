@@ -9,9 +9,8 @@ import {
   SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { moveItem } from '@/stores/helpers';
+import { moveItem, directions, movementStepsSummary, parseSteps, validStep, type Direction, type MovementStep } from '@/tasks';
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
-import { directions, movementStepsSummary, parseSteps, validStep, type Direction, type MovementStep } from '@/utils/movementSteps';
 
 interface Props {
   label: ReactNode;

@@ -19,13 +19,21 @@ import {
   isControllerAllowed,
   isResourceAllowed,
   isTaskBackgroundAllowed,
-} from '@/stores/helpers';
+  generateTaskPipelineOverride,
+  validateInstanceInputOptions,
+  movementStepsSummary,
+  isMxuSpecialTask,
+  getMxuSpecialTask,
+  findMxuOptionByKey,
+  isPretaskName,
+  getPretaskItem,
+  buildPretaskDef,
+  isStartGameTaskName,
+  isPasswordInput,
+} from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
 import { maaService } from '@/services/maaService';
 import { useResolvedContent } from '@/services/contentResolver';
-import { generateTaskPipelineOverride } from '@/utils/pipelineOverride';
-import { validateInstanceInputOptions } from '@/utils/inputOptionValidation';
-import { movementStepsSummary } from '@/utils/movementSteps';
 import { cookingOptionKind, cookingOptionSummary, nestedCookingSummaries } from '@/records/cookingOption';
 import { useContextMenu } from '@/components/ContextMenu';
 import { buildListItemMenuItems } from '@/components/listItemShared';
@@ -33,12 +41,8 @@ import { getTaskCheckboxState } from '@/components/ui/TriStateCheckbox';
 import { taskStartService } from '@/services/taskStartService';
 import type { MenuItem } from '@/components/ContextMenu';
 import type { SelectedTask, CaseItem } from '@/types/interface';
-import { isMxuSpecialTask, getMxuSpecialTask, findMxuOptionByKey } from '@/types/specialTasks';
-import { isPretaskName, getPretaskItem, buildPretaskDef } from '@/types/pretasks';
-import { isStartGameTaskName } from '@/utils/startGameTask';
 import { getInterfaceLangKey } from '@/i18n';
 import { loggers } from '@/utils/logger';
-import { isPasswordInput } from '@/utils/passwordOptionValues';
 import { isSealedSecretValue } from '@/utils/lockedSecrets';
 import { canEditTaskOptions } from './taskState';
 

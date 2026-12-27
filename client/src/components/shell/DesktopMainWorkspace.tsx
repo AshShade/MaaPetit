@@ -1,7 +1,7 @@
 import { useTabEntry } from '@/components/ui/useTabEntry';
 import { ResizeHandle } from '@/components/ui/ResizeHandle';
 import { PageFrame, PageHeader, PageToolbar } from '@/components/ui/PageFrame';
-import { migrateSharedTab } from '@/utils/spotFishingMigration';
+import { migrateSharedTab, isBackgroundModeEnabled, isTaskBackgroundAllowed, isTaskCompatible, isTaskAvailable } from '@/tasks';
 import {
   lazy,
   Suspense,
@@ -36,11 +36,6 @@ import { useDropdownPosition } from '@/components/ui/SelectDropdown';
 import { useMenuNavigation } from '@/components/ui/useMenuNavigation';
 import { GAME_ICONS } from '@/assets/gameIcons';
 import { useAppStore } from '@/stores/appStore';
-import {
-  isBackgroundModeEnabled,
-  isTaskBackgroundAllowed,
-  isTaskCompatible,
-} from '@/stores/helpers';
 import { TaskList, AddTaskPanel, LogsPanel } from '@/components';
 import { EmptyInstanceGuide } from '@/components/TaskList';
 import { CheckboxMark } from '@/components/ui/TriStateCheckbox';
@@ -55,7 +50,6 @@ import {
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { getInterfaceLangKey } from '@/i18n';
 import { resolveI18nText } from '@/services/contentResolver';
-import { isTaskAvailable } from '@/utils/developerTasks';
 import { stripPlaintextSecretsForDegradedImport } from '@/utils/lockedSecrets';
 import {
   exportFileWithToast,

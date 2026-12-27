@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  isBackgroundModeEnabled,
-  isTaskBackgroundAllowed,
-  isTaskCompatible,
-} from '@/stores/helpers';
+import { isBackgroundModeEnabled, isTaskBackgroundAllowed, isTaskCompatible, isTaskSelectedForRun, isTaskAvailable } from '@/tasks';
 import { maaService } from '@/services/maaService';
 import { refreshBackendStates } from '@/services/taskRuntimeSync';
 import clsx from 'clsx';
@@ -25,8 +21,6 @@ import {
   type AutoConnectPhase,
 } from '@/services/taskStartService';
 import { useStarVisitStore } from '@/services/starVisitService';
-import { isTaskSelectedForRun } from '@/utils/taskRunFilter';
-import { isTaskAvailable } from '@/utils/developerTasks';
 import { StartStopButton } from './StartStopButton';
 import { TaskListButtons } from './TaskListButtons';
 import { useToolbarHotkeys } from './useToolbarHotkeys';

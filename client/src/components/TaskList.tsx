@@ -1,5 +1,5 @@
 import { FloatingScroll } from '@/components/ui/FloatingScroll';
-import { migrateSharedTab } from '@/utils/spotFishingMigration';
+import { migrateSharedTab, isTaskAvailable, isPretaskName } from '@/tasks';
 import { useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,7 +34,6 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
-import { isTaskAvailable } from '@/utils/developerTasks';
 import { TaskItem } from './TaskItem';
 import { ActionItem } from './ActionItem';
 import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu';
@@ -53,7 +52,6 @@ import {
   hasLegacyUnidentifiedLockedPreAction,
   stripPlaintextSecretsForDegradedImport,
 } from '@/utils/lockedSecrets';
-import { isPretaskName } from '@/types/pretasks';
 import { toast } from 'sonner';
 import clsx from 'clsx';
 

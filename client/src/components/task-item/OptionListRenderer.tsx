@@ -3,11 +3,9 @@ import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
-import { isControllerAllowed, isResourceAllowed } from '@/stores/helpers';
+import { isControllerAllowed, isResourceAllowed, isOptionModifiedFromDefault, splitPrimaryAndAdvancedOptions, findMxuOptionByKey } from '@/tasks';
 import { useShallow } from 'zustand/react/shallow';
 import { OptionEditor, SwitchGrid, switchHasNestedOptions } from '@/components/OptionEditor';
-import { isOptionModifiedFromDefault, splitPrimaryAndAdvancedOptions } from '@/utils/optionHelpers';
-import { findMxuOptionByKey } from '@/types/specialTasks';
 import { getInterfaceLangKey } from '@/i18n';
 
 /** 选项分组项类型 */

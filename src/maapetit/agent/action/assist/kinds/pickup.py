@@ -11,7 +11,7 @@ from maapetit.agent.action.assist.pickup_prompt import (
 from maapetit.agent.mouse_guard import is_any_key_down
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 MODES = {"tap": "点按拾取", "hold": "长按拾取", "step_forward": "向前一步拾取"}
 STEP_SECONDS, SETTLE_SECONDS = 0.22, 0.06

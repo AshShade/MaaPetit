@@ -20,7 +20,7 @@ from maapetit.agent.shared.dialogue import CHOICE_ROI, DialogueHit
 from maapetit.agent.zh_text import normalize_zh_ocr
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 type Box = tuple[int, int, int, int]
 
@@ -111,12 +111,12 @@ class Dialogue(Help):
             self.every = self.front if front else self.away
 
     def gap(self, why: Gap) -> None:
-        if why in (Gap.MINIMIZED, Gap.SONG, Gap.REEL):
+        if why in (Gap.MINIMIZED, Gap.BUSY, Gap.ANEW):
             self.lively, self.missing_since, self.leaving = False, None, False
-        if why is Gap.REEL:  # the next dialogue is about the catch
+        if why is Gap.ANEW:
             self.line = _Line()
             self.ignored, self.last_behind = 0, None
-        if why in (Gap.MISSED, Gap.REEL):
+        if why in (Gap.MISSED, Gap.ANEW):
             self._pace(self.hands.window.foreground())
 
     # ── what ────────────────────────────────────────────────────────────

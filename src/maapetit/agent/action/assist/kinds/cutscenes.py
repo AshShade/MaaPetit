@@ -13,7 +13,7 @@ from maapetit.agent.cooking.vision import CookingVision
 from maapetit.agent.shared.cutscene import CutsceneStep
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class _Scenes(Help):

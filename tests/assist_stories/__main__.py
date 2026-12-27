@@ -4,6 +4,7 @@
 
 It plays 3,000 stories to the ``src`` of both, a few minutes in four processes, and shows where they first go apart. For a
 change that is to leave the assist as it is, that is nowhere. For any other, what it shows is what the player would notice.
+One more kind of help leaves the others as they are, and that shows as long as it is not in ``SWITCHES`` (``chance.py``) yet.
 ``--stories`` and ``--processes`` say how many. ``--show 17`` prints a story by its number, as this version plays it.
 
 Both play the stories of this checkout, each with its own stand-ins (``outside.py``), since these go by the files of the
@@ -14,6 +15,7 @@ end, may stand in another order.
 from __future__ import annotations
 
 import argparse
+from ast import literal_eval
 from collections import Counter
 from collections.abc import Iterable, Sequence
 import io
@@ -41,10 +43,16 @@ def numbers(count: int) -> list[int]:
     return [*range(count - short), *range(BLINKS, BLINKS + short)]
 
 
+def what_was_counted(statistics: str) -> str:
+    """A number that is 0 says nothing, and one more kind of help brings one of its own."""
+    name, brace, numbers = statistics.partition("{")
+    return f"{name}{ {key: value for key, value in literal_eval(brace + numbers).items() if value != 0} }"
+
+
 def lines(notes: Sequence[Note]) -> list[str]:
     """What is held against the other version."""
     def line(note: Note) -> str:
-        return f"{note.time:9.4f}  {note.kind:10} {note.what}"
+        return f"{note.time:9.4f}  {note.kind:10} {what_was_counted(note.what) if note.kind in ('counts', 'event') else note.what}"
 
     begins = next((place for place, note in enumerate(notes) if note.what.startswith(STARTED)), len(notes))
     made_ready = sorted(f"{note.kind:10} {note.what}" for note in notes[:begins])

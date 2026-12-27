@@ -22,6 +22,7 @@ import numpy as np
 from tests.assist_stories.screens import SIZE, Screen, Talk, draw, number_of
 
 START = 1000.0  # what the clock says when a story begins
+OLD = 2.0  # seconds: older than the longest that a key is held for picking something up
 KEYS = {70: "F", 90: "Z", 32: "Space", 87: "W", 65: "A", 83: "S", 68: "D", 27: "Esc", 160: "Shift", 18: "Alt"}
 CODES = {name: code for code, name in KEYS.items()}
 BUTTONS = {0: "left button", 1: "right button", 2: "middle button"}
@@ -182,6 +183,7 @@ class World:
         self.meals: list[tuple[float, str]] = []
         self.bag_closed = -1.0
         self.busy = False  # in a reel, a song or a claim
+        self.busy_since = -1.0  # when the last one began
         self.reel = Reel()  # the last one
         self.controller, self.window = Controller(self), Window(self)
         self._read_at, self._reads = -1.0, 0
@@ -213,6 +215,8 @@ class World:
         """What is on this picture, for the recogniser of ``asked``. One that takes the window for another shape than it is
         recognises nothing."""
         self.asked[asked] += 1
+        if picture is not None and not self.busy and (self.when(picture) < self.busy_since or self.time - self.when(picture) > OLD):
+            self.note("too late", f"{asked}{self.since(picture)}")  # somebody was busy since, and this one was not told
         for knows, real in ((wide, self.squeeze[0]), (high, self.squeeze[1])):
             if knows is not None and abs(knows - real) > 0.01:
                 return Screen()

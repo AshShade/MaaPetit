@@ -11,7 +11,7 @@ from maapetit.agent.action.assist.picture import Picture
 from maapetit.agent.img_types import Frame
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 type Badges = list[tuple[int, int]]
 
@@ -77,10 +77,11 @@ class _Claim(Help):
         if got:
             self.empty_page = None
             self.claimed += got
-            return self.done(got)
+            self.hands.log(self.what_it_got(got), detail=True)
+            return Look.TOOK_OVER
         if not self.player_left and not self._leaves():
             self.empty_page = self.as_it_looks_now(body)
-        return Look.NOTHING
+        return Look.IN_VAIN
 
     def _still(self, before: Frame | None, now: Frame | None) -> bool:
         return before is not None and not self.vision.sig_changed(before, now)
@@ -109,7 +110,7 @@ class _Claim(Help):
     def claim(self, page: str) -> int: ...
 
     @abstractmethod
-    def done(self, got: int) -> Look: ...
+    def what_it_got(self, got: int) -> str: ...
 
     def as_it_looks_now(self, body: Frame | None) -> Frame | None:
         return body
@@ -117,7 +118,7 @@ class _Claim(Help):
 
 class Footprints(_Claim):
     name, switch, counts = "footprints", "MaaPetit_Assist_Footprints", ("footprints_claims",)
-    leaves = Gap.CLAIM
+    leaves = Gap.BUSY
     said = "足迹手册自动领取（打开足迹手册时自动领取常驻与每日绕圈奖励）"
     HEADER, BODY = claim_assist.FOOTPRINTS_HEADER_ROI, (40, 68, 1200, 632)
     daily = 0
@@ -134,10 +135,9 @@ class Footprints(_Claim):
             self.hands, self.vision.badge_template, resident_mode=True, **self._with("scroll_fn", "swipe_fn", "now_fn"))
         return lasting + self.daily
 
-    def done(self, got: int) -> Look:
+    def what_it_got(self, got: int) -> str:
         parts = f"（常驻 {got - self.daily} 项，每日绕圈 {self.daily} 次）" if self.daily > 0 else ""
-        self.hands.log(f"常驻足迹手册自动领取完成：本次领取 {got} 项{parts}（累计 {self.claimed} 项）。", detail=True)
-        return Look.TOOK_OVER
+        return f"常驻足迹手册自动领取完成：本次领取 {got} 项{parts}（累计 {self.claimed} 项）。"
 
 
 class Album(_Claim):
@@ -169,9 +169,8 @@ class Album(_Claim):
             return claim_assist.claim_encyclopedia_collection_value_page(hands, badge, return_to_main=False, **self._with("press_key_fn", "now_fn"))
         return claim_assist.claim_encyclopedia_category_page(hands, badge, return_to_main=False, **self._with("scroll_fn", "swipe_fn", "press_key_fn"))
 
-    def done(self, got: int) -> Look:
-        self.hands.log(f"常驻万象收藏自动领取完成：本次领取 {got} 项收藏奖励（累计 {self.claimed} 项）。", detail=True)
-        return Look.ACTED
+    def what_it_got(self, got: int) -> str:
+        return f"常驻万象收藏自动领取完成：本次领取 {got} 项收藏奖励（累计 {self.claimed} 项）。"
 
     def as_it_looks_now(self, body: Frame | None) -> Frame | None:
         """Claiming may have turned to another tab."""

@@ -26,7 +26,7 @@
 | `src/maapetit/agent/rhythm_vision.py` | `run_rhythm_session` 的相位机与按键调度，`RhythmAudioSource` 接口，谱面回放与逐键定向，视觉对齐谱面（`_VisionChart`），自由按键提示识别（`detect_free_press`）与单键点击 `tap_rhythm_key` |
 | `src/maapetit/agent/rhythm_free_press.py` | 自由按键阶段的试按状态机：连续确认、随机间隔、随机按键与退出 |
 | `src/maapetit/agent/rhythm_report.py` | 一场的失败报告：会话运行时记录的类别、计数与时长，出错时生成匿名事件 `rhythm_session`（见「失败遥测」） |
-| `src/maapetit/agent/action/assist/loop.py` | 读取 `MaaPetit_Assist_Rhythm_Audio`，按游戏窗口所属进程启动和停止采集，读取谱库，在截屏循环里读曲目卡并交给会话（音频与视觉都用），检测自由按键阶段并随机试按，记录降级日志，为出错的一场发送失败遥测 |
+| `src/maapetit/agent/action/assist/kinds/rhythm.py` | 读取 `MaaPetit_Assist_Rhythm_Audio`，按游戏窗口所属进程启动和停止采集，读取谱库，在截屏循环里读曲目卡并交给会话（音频与视觉都用），检测自由按键阶段并随机试按，记录降级日志，为出错的一场发送失败遥测 |
 | `resource/audio/rhythm/` | `a.npy`、`w.npy`、`d.npy`、`whoosh.npy`、`countdown_beep.npy`、曲目卡音效 `song_card.npy`，以及 24 张预编码谱面 `charts.json` |
 | `resource/image/rhythm/song_card_header.png` | 曲目卡标题「本场曲目」的模板 |
 | `resource/image/rhythm/free_press_w.png` | 自由按键阶段 W 按键提示条「按W键，做向上动作」的模板（透明背景，只保留提示条与文字） |
@@ -184,7 +184,7 @@ whoosh 或倒数给出的起点精确到几毫秒，但 banner 看得晚时，�
 - 模板与阈值：只匹配居中的 W 提示条。`free_press_w.png` 是 1280×720 参考尺度的 184×51 RGBA 图，alpha 遮罩只保留圆角提示条和文字，透明背景不参与匹配。在参考坐标 ROI（x 520–760、y 495–590）里做 masked `TM_CCOEFF_NORMED`，不低于 `FREE_PRESS_MATCH_THRESHOLD = 0.85` 算命中。实机 16:9 窗口截图命中 0.987–0.990，21:9 超宽屏 0.996；W 模板匹配 A/D 提示条最高 0.74，提示行以外最高 0.40。提示条有上下/左右浮动动画，匹配本身按平移处理，ROI 留了余量。模板目前只适配简体中文提示条，其他语言界面不识别该阶段。
 - 显示比例：提示条居中，横向按 `panel_roi` 映射（21:9 压缩 0.75，模板同步按 `horizontal_scale` 缩放），纵向按底部锚定 `scale_bottom_anchored_roi` 映射（16:10 用 `vertical_scale`）。
 - 状态与去抖：先看 `detect_banner_fast`，有 LISTEN/PLAY 相位时直接不命中，正式阶段让位给 banner。连续 2 次轮询命中才进入自由按键阶段；连续 `FREE_PRESS_EXIT_SEC = 1.5 s` 不命中退出；动画过渡帧不会让状态抖动。banner 命中启动会话时立即复位。
-- 试按：阶段确认后先等 `0.2–0.5 s`（`FREE_PRESS_FIRST_DELAY_SEC`）按第一下，之后每次手势间隔随机 `0.6–1.4 s`（`FREE_PRESS_INTERVAL_SEC`）。每次手势是 1–3 个键的随机组合：单键、同键连按（如 A-A）或短连招（如 W-A-D），连招内相邻两键间隔 `0.10–0.18 s`（`FREE_PRESS_COMBO_GAP_SEC`）。手势首键从洗牌袋里抽，每 3 次手势内 A/W/D 各出现一次，W 不会被长期跳过；连招内后续键一半概率重复上一键，其余随机。按键用 `tap_rhythm_key` 做 22 ms 短按，只在游戏窗口处于前台时按，且显式禁用后台回退（外层检查后瞬间切窗也不会用 `click_window_key` 向后台发键）；发键前再用 `session.stopped(fresh=True)` 做一次新鲜停止核验，避开常驻循环 0.2 s 的停止查询缓存。试按不置 `rhythm_acted`，避免 `RHYTHM_COOLDOWN = 2.0 s` 拖慢下一次 banner 检测和下一次试按。
+- 试按：阶段确认后先等 `0.2–0.5 s`（`FREE_PRESS_FIRST_DELAY_SEC`）按第一下，之后每次手势间隔随机 `0.6–1.4 s`（`FREE_PRESS_INTERVAL_SEC`）。每次手势是 1–3 个键的随机组合：单键、同键连按（如 A-A）或短连招（如 W-A-D），连招内相邻两键间隔 `0.10–0.18 s`（`FREE_PRESS_COMBO_GAP_SEC`）。手势首键从洗牌袋里抽，每 3 次手势内 A/W/D 各出现一次，W 不会被长期跳过；连招内后续键一半概率重复上一键，其余随机。按键用 `tap_rhythm_key` 做 22 ms 短按，只在游戏窗口处于前台时按，且显式禁用后台回退（外层检查后瞬间切窗也不会用 `click_window_key` 向后台发键）；发键前再用 `Hands` 的 `stopped_by_now` 做一次新鲜停止核验，避开常驻循环 0.2 s 的停止查询缓存。试按以后 `look` 仍返回 `Look.NOTHING`，避免 `cooldown = 2.0` 秒拖慢下一次 banner 检测和下一次试按。
 - 音频与视觉模式都用这套检测：音频模式下常驻辅助在会话外仍每 0.1 s 截屏，试按的玩家键音与主持人示范音模板不匹配，不会影响随后 `begin_session` 的预卷。缺少 `free_press_w.png` 时只记录日志并跳过试按，不影响自动节奏挑战本身。
 
 ## 视觉对齐谱面
@@ -218,13 +218,13 @@ whoosh 或倒数给出的起点精确到几毫秒，但 banner 看得晚时，�
 - 它不计入「至少开启一个辅助功能」的判断，只开这一项不会启动空任务。
 - 关闭后不启动音频采集，节奏挑战走视觉识别，同样读曲目卡、对齐谱库（见「视觉对齐谱面」）。
 
-任务侧由 `AssistRhythmAudio` 的 `Yes` / `No` 写入 `MaaPetit_Assist_Rhythm_Audio` 的 `custom_action_param.value`。该节点在 `resource/pipeline/exploration.json` 中默认为 `true`，agent 用 `_feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)` 读取。
+任务侧由 `AssistRhythmAudio` 的 `Yes` / `No` 写入 `MaaPetit_Assist_Rhythm_Audio` 的 `custom_action_param.value`。该节点在 `resource/pipeline/exploration.json` 中默认为 `true`，agent 用 `switched_on("MaaPetit_Assist_Rhythm_Audio", True)` 读取。
 
 同一张卡片里还有「自由按键阶段随机试按」开关（`AssistRhythmFreePress`，默认关闭）：
 
 - 默认关闭，只有显式开启才创建 `RhythmFreePress` 并检测自由按键阶段；关闭时不做该阶段的模板匹配，也不试按。
 - 同样属于 `tasks/Exploration.json` 的全局选项，和音频识别一起放在「设置 → 运行与快捷键 → 自动节奏挑战」分组里；不计入「至少开启一个辅助功能」的判断。
-- 写入 `MaaPetit_Assist_Rhythm_FreePress` 的 `custom_action_param.value`，该节点在 `resource/pipeline/exploration.json` 中默认为 `false`，agent 用 `_feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)` 读取。它只依赖自动节奏挑战本身开启，与音频/视觉识别方式无关。
+- 写入 `MaaPetit_Assist_Rhythm_FreePress` 的 `custom_action_param.value`，该节点在 `resource/pipeline/exploration.json` 中默认为 `false`，agent 用 `switched_on("MaaPetit_Assist_Rhythm_FreePress", False)` 读取。它只依赖自动节奏挑战本身开启，与音频/视觉识别方式无关。
 
 降级顺序：
 
@@ -429,7 +429,7 @@ uv run --frozen pytest tests/test_rhythm_dsp.py tests/test_rhythm_audio.py tests
 - `src/maapetit/agent/rhythm_song_card.py`：`SongCardReader`、`SongCardCue`、`SongCard`、`match_card`。
 - `src/maapetit/agent/rhythm_vision.py`：`run_rhythm_session`、`RhythmAudioSource`、`sanitize_bar_duration`、`parse_listen_notes`、`listen_parse_window`、`_VisionChart`、`VisionEvidence`。
 - `src/maapetit/agent/rhythm_report.py`：`RhythmSessionReport`（`failures`、`event`）、`EVENTS_PER_RUN`。
-- `src/maapetit/agent/action/assist/loop.py`：`_open_rhythm_audio`、`_load_rhythm_charts`、`_open_rhythm_song_card`、`_read_rhythm_song_card`、`_rhythm_free_press_poll`、`_feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)`、`_feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)`。
+- `src/maapetit/agent/action/assist/kinds/rhythm.py`：`begin` 和 `_open_audio`、`_load_charts`、`_open_card_reader`、`_open_free_press`、`_read_the_card`、`_try_a_key`、`by_ear`。
 - `tasks/Exploration.json`：`AssistRhythmAudio`、`AssistRhythmFreePress` 选项与 `rhythm_assist` 设置分组。
 - `tests/rhythm_audio_debug/charts.py`：谱库保存、整段录屏上的谱面识别与对齐、逐轮选键、待核对规则。
 - `tests/rhythm_audio_debug/README.md`：调试 UI 的详细说明。

@@ -32,7 +32,7 @@ def _there(name: str) -> property:
 def _long(what: str, seconds: float) -> Generator[None]:
     world = playing()
     world.note("sent", f"{what} ({seconds:g} s)")
-    world.busy = True
+    world.busy, world.busy_since = True, world.time
     try:
         yield
     finally:
@@ -475,10 +475,13 @@ def the_ledgers():
 
     class ResidentHarvestCoordinator:
         def __init__(self, *, harvest_stats_on, log_fn=None):
-            playing().note("made", f"ledgers, watches for catches: {harvest_stats_on}")
-            self.watcher, self.log_fn = object() if harvest_stats_on else None, log_fn
+            playing().note("made", f"ledgers, watches for catches: {'HarvestStats' in playing().story.on}")
+            self.watches, self.log_fn = harvest_stats_on, log_fn
             self.shore_catches = self.insect_catches = 0
             self.pending, self.line = None, False
+
+        def watch(self):
+            self.watches = True
 
         def activity(self, scene):
             world = playing()
@@ -492,7 +495,7 @@ def the_ledgers():
 
         def observe_toast(self, runtime, frame, now):
             world = playing()
-            gained = world.on(frame, "gain").gain
+            gained = self.watches and world.on(frame, "gain").gain
             if gained:
                 world.note("ledger", f"a gain{world.since(frame)}", takes=world.story.takes.ledger)
                 self.shore_catches += 1
@@ -500,7 +503,7 @@ def the_ledgers():
             return gained
 
         def observe_dialogue(self, runtime, probe_frame, now, *, dialogue_sig=None, sig_changed=True):
-            if self.watcher is not None:
+            if self.watches:
                 self.line = True
                 playing().note("ledger", f"reads a line{playing().since(probe_frame)}", takes=playing().story.takes.ledger)
 

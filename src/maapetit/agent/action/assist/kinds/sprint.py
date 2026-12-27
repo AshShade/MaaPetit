@@ -10,7 +10,7 @@ from maapetit.agent.mouse_guard import has_unmodified_key_down
 from maapetit.agent.navigation.beacon_nav import VK_LSHIFT, sprint_button_state
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class Sprint(Help):
@@ -35,7 +35,7 @@ class Sprint(Help):
         return False
 
     def gap(self, why: Gap) -> None:
-        if why in (Gap.MINIMIZED, Gap.MISSED, Gap.REEL):
+        if why in (Gap.MINIMIZED, Gap.MISSED, Gap.ANEW):
             self.walking = 0
 
     def look(self, seen: Picture) -> Look:

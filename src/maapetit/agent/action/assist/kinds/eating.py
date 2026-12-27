@@ -12,7 +12,7 @@ from maapetit.agent.stamina import FoodVision, StaminaService
 from maapetit.agent.ui_overlays import detect_incoming_call_popup, has_blocking_popup_cue, is_map_overlay_frame
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class Eating(Help):
@@ -49,7 +49,7 @@ class Eating(Help):
     def eats_first(self, seen: Picture) -> bool:
         """Somebody is about to use a tool. When it was not yet its turn, it looks now."""
         if not self.asked and self._ask(seen):
-            self.assist.mark(self, True)
+            self.looked(acted=True)
         return self.assist.strength.blocked
 
     def _ask(self, seen: Picture) -> bool:

@@ -3,7 +3,7 @@
 A task has the game to itself: when the game loses the focus, it waits, or brings it back. The assist is a guest. It never
 waits for the game and never takes the focus. What it sends goes out only while the game is in front, or as a message to its
 window, and it goes on watching behind other windows. That is why it does not go through ``Runtime.capture`` and
-``Runtime.click``, nor through L1 of the layers.
+``Runtime.click``, nor through L1 of the layers. Another way to act that a kind of help needs becomes one more here.
 """
 from __future__ import annotations
 
@@ -43,6 +43,12 @@ class Hands(Runtime):
 
     def switched_on(self, node: str, default: bool = True) -> bool:
         return bool(self.settings(node).get("value", default))
+
+    @property
+    def stopped_by_now(self) -> bool:
+        """``stopped``, asked anew: the loop keeps an answer for a moment, and in it the player may have stopped the assist."""
+        session = active_session()
+        return self.stopped if session is None else session.stopped(fresh=True)
 
     # ── time and pictures ───────────────────────────────────────────────
     def pause(self, seconds: float) -> bool:

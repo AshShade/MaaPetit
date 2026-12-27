@@ -16,6 +16,9 @@ if TYPE_CHECKING:
 class Picture:
     hands: Hands
     frame: Frame
+    asked_at: float  # monotonic, before it was taken
+    at: float        # perf_counter, after it was taken: the clock of the game's audio
+    front: bool      # whether the game was in front when the turn began
     tool_used: bool = field(default=False, init=False)  # tongs or net went off on it already
 
     @property

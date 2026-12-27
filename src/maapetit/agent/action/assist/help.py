@@ -1,18 +1,19 @@
 """What a kind of help is.
 
 The loop (``loop.py``) takes the pictures, paces, stops, and shows each picture to the kinds of help in their order. It knows
-none of them by name. One more kind is one more file in ``kinds/`` with a ``Help`` in it, and a line in ``kinds/__init__.py``.
+none of them by name. One more kind is one more file in ``kinds/`` with a ``Help`` in it, and its lines in ``kinds/__init__.py``.
 The shortest to start from is ``kinds/jump.py``.
 """
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from enum import Enum
+import time as wall_time
 from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
+    from maapetit.agent.action.assist.facts import Assist
     from maapetit.agent.action.assist.hands import Hands
-    from maapetit.agent.action.assist.loop import Assist
     from maapetit.agent.action.assist.picture import Picture
 
 
@@ -21,7 +22,9 @@ class Look(Enum):
 
     NOTHING = 0
     ACTED = 1      # it sent something, and looks again after its ``cooldown``. Those after it still get this picture
-    TOOK_OVER = 2  # it was busy for a while, so the picture is old: nobody after it gets it, and all are told what it ``leaves``
+    # It was busy for a while, longer than for a key or a line of text. The picture is old by then, so nobody after it gets it:
+    TOOK_OVER = 2  # it did something, and looks again after its ``cooldown``. Its ``leaves`` says whether more is over
+    IN_VAIN = 3    # nothing came of it, and it looks again at its next turn
 
 
 class Gap(Enum):
@@ -32,10 +35,10 @@ class Gap(Enum):
     UNFOCUSED = 1  # said on every turn while the game is not in front
     NOT_TAKEN = 2  # somebody was due, and no picture was taken, for nobody could have acted
     FAILED = 3     # the picture could not be taken
-    MISSED = 4     # it was due and did not get to see a picture: there was none, or it was kept from it
-    SONG = 5       # a rhythm challenge was played
-    REEL = 6       # a fish was reeled in
-    CLAIM = 7      # rewards were claimed page by page
+    MISSED = 4     # it was due and did not get to see a picture: there was none, it was kept from it, or somebody was busy
+    # Somebody was busy for a while, and more is over than the picture (``Help.leaves``):
+    BUSY = 5       # a dialogue that went on before, and the turns of all who were to see that picture
+    ANEW = 6       # everything. No turn from before counts any more, and the same words in a dialogue are a new line
 
 
 class Missing(Exception):
@@ -60,7 +63,7 @@ class Help(ABC):
     # long as auto-dialogue looks for one. With that off nobody does: whoever presses something asks ``talk.hides`` before.
     hush: ClassVar[float | None] = 0.55     # those with a dialogue open, and for so long after one. None: it asks ``talk`` itself
     sees_all: ClassVar[bool] = False        # True: it also sees those on which nothing it sends would reach the game
-    leaves: ClassVar[Gap | None] = None     # after ``Look.TOOK_OVER``
+    leaves: ClassVar[Gap | None] = None     # after ``Look.TOOK_OVER``, when more is over than the picture: ``BUSY`` or ``ANEW``
 
     assist: Assist
     hands: Hands
@@ -86,11 +89,24 @@ class Help(ABC):
     def look(self, seen: Picture) -> Look:
         """It is due."""
 
+    def looked(self, acted: bool) -> None:
+        """When it looks again: after its ``cooldown`` when it acted, and at its next turn otherwise. The loop says so after each
+        look. Whoever acts out of his turn, because somebody else asked, says it himself."""
+        schedule = self.assist.schedule
+        schedule.intervals[self.name], schedule.cooldowns[self.name] = self.every, self.cooldown
+        schedule.checked(self.name, wall_time.monotonic(), acted=acted)
+
     def glance(self, seen: Picture) -> None:
         """A picture was taken, but it is not due, or kept from it."""
 
     def gap(self, why: Gap) -> None:
         """What comes next does not follow on what was seen before."""
+
+    def begin(self) -> None:
+        """The first turn comes next. Whatever is opened here is closed in ``close``."""
+
+    def close(self) -> None:
+        """The assist ends, for whatever reason."""
 
     def counted(self) -> dict[str, float]:
         return {name: getattr(self, name) for name in self.counts}

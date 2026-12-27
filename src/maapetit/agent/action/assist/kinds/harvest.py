@@ -10,7 +10,7 @@ from maapetit.agent.action.assist.picture import Picture
 from maapetit.agent.task_control import TaskStopped
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class HarvestStats(Help):
@@ -23,10 +23,11 @@ class HarvestStats(Help):
 
     def __init__(self, assist: Assist) -> None:
         super().__init__(assist)
+        assist.harvest.watch()
         self.line: BubbleText | None = None  # the last one of a dialogue that it read itself
 
     def gap(self, why: Gap) -> None:
-        if why is Gap.REEL:
+        if why is Gap.ANEW:
             self.line = None
             self.assist.harvest.reset_dialogue_sig()
 

@@ -8,7 +8,7 @@ from maapetit.agent.action.assist.picture import Picture
 from maapetit.agent.jump_vision import has_jump_prompt
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class Jump(Help):

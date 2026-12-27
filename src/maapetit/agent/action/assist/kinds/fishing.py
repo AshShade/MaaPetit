@@ -17,7 +17,7 @@ from maapetit.agent.img_types import Frame
 from maapetit.agent.task_control import TaskStopped
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class Fishing(Help):
@@ -26,7 +26,7 @@ class Fishing(Help):
     name, switch, counts = "fishing", "MaaPetit_Assist_Fishing", ("reels",)
     front, behind, cooldown = 0.10, 0.40, 0.80
     hush = 0.0  # a dialogue that has just closed may have been about the last catch
-    leaves = Gap.REEL
+    leaves = Gap.ANEW  # a dialogue may follow that is about the catch
 
     def __init__(self, assist: Assist) -> None:
         super().__init__(assist)

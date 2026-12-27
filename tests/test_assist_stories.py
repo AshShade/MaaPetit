@@ -656,14 +656,18 @@ def test_the_mouse_is_no_longer_watched_when_the_fertilizer_page_is_out_of_sight
 
 
 # ── how often it looks ──────────────────────────────────────────────────
-@pytest.mark.parametrize("kind, front, behind", [
-    ("FertilizerReminder", 0.35, None), ("Rhythm", 0.1, 0.4), ("Dialogue", 0.2, 0.5), ("AutoSprint", 0.2, None),
-    ("AutoEat", 0.6, None), ("Fishing", 0.1, 0.4), ("HarvestStats", 0.25, None), ("Pickup", 0.2, None),
-    ("AutoJump", 0.1, None), ("AutoCatch", 0.1, None), ("AutoBug", 0.1, None), ("Cooking", 0.2, 0.5),
-    ("Crafting", 0.2, 0.5), ("Footprints", 0.6, None), ("Encyclopedia", 0.6, None),
-])
-def test_how_often_each_looks_when_nothing_is_up(kind, front, behind):
-    """In front, and behind other windows. None: no picture is taken for it there."""
+# Seconds from one look to the next when nothing is up: in front, and behind other windows. None: no picture is taken for it there.
+PACE = {
+    "FertilizerReminder": (0.35, None), "Rhythm": (0.1, 0.4), "Dialogue": (0.2, 0.5), "AutoSprint": (0.2, None),
+    "AutoEat": (0.6, None), "Fishing": (0.1, 0.4), "HarvestStats": (0.25, None), "Pickup": (0.2, None),
+    "AutoJump": (0.1, None), "AutoCatch": (0.1, None), "AutoBug": (0.1, None), "Cooking": (0.2, 0.5),
+    "Crafting": (0.2, 0.5), "Footprints": (0.6, None), "Encyclopedia": (0.6, None),
+}
+
+
+@pytest.mark.parametrize("kind", PACE)
+def test_how_often_each_looks_when_nothing_is_up(kind):
+    front, behind = PACE[kind]
 
     def looked(**more):
         return play(kind, RUNNING, until=6, holds="W", **more).looked

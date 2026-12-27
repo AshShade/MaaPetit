@@ -8,7 +8,7 @@ from maapetit.agent.action.assist.picture import Picture
 from maapetit.agent.tongs_vision import BugNetVision, TongsVision, ToolCatchVision
 
 if TYPE_CHECKING:
-    from maapetit.agent.action.assist.loop import Assist
+    from maapetit.agent.action.assist.facts import Assist
 
 
 class _Tool(Help):

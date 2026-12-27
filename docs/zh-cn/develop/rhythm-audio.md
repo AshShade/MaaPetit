@@ -26,7 +26,7 @@
 | `src/maapetit/agent/rhythm_vision.py` | `run_rhythm_session` 的相位机与按键调度，`RhythmAudioSource` 接口，谱面回放与逐键定向，视觉对齐谱面（`_VisionChart`），自由按键提示识别（`detect_free_press`）与单键点击 `tap_rhythm_key` |
 | `src/maapetit/agent/rhythm_free_press.py` | 自由按键阶段的试按状态机：连续确认、随机间隔、随机按键与退出 |
 | `src/maapetit/agent/rhythm_report.py` | 一场的失败报告：会话运行时记录的类别、计数与时长，出错时生成匿名事件 `rhythm_session`（见「失败遥测」） |
-| `src/maapetit/agent/daily/exploration.py` | 读取 `MaaPetit_Assist_Rhythm_Audio`，按游戏窗口所属进程启动和停止采集，读取谱库，在截屏循环里读曲目卡并交给会话（音频与视觉都用），检测自由按键阶段并随机试按，记录降级日志，为出错的一场发送失败遥测 |
+| `src/maapetit/agent/action/assist/loop.py` | 读取 `MaaPetit_Assist_Rhythm_Audio`，按游戏窗口所属进程启动和停止采集，读取谱库，在截屏循环里读曲目卡并交给会话（音频与视觉都用），检测自由按键阶段并随机试按，记录降级日志，为出错的一场发送失败遥测 |
 | `resource/audio/rhythm/` | `a.npy`、`w.npy`、`d.npy`、`whoosh.npy`、`countdown_beep.npy`、曲目卡音效 `song_card.npy`，以及 24 张预编码谱面 `charts.json` |
 | `resource/image/rhythm/song_card_header.png` | 曲目卡标题「本场曲目」的模板 |
 | `resource/image/rhythm/free_press_w.png` | 自由按键阶段 W 按键提示条「按W键，做向上动作」的模板（透明背景，只保留提示条与文字） |
@@ -429,7 +429,7 @@ uv run --frozen pytest tests/test_rhythm_dsp.py tests/test_rhythm_audio.py tests
 - `src/maapetit/agent/rhythm_song_card.py`：`SongCardReader`、`SongCardCue`、`SongCard`、`match_card`。
 - `src/maapetit/agent/rhythm_vision.py`：`run_rhythm_session`、`RhythmAudioSource`、`sanitize_bar_duration`、`parse_listen_notes`、`listen_parse_window`、`_VisionChart`、`VisionEvidence`。
 - `src/maapetit/agent/rhythm_report.py`：`RhythmSessionReport`（`failures`、`event`）、`EVENTS_PER_RUN`。
-- `src/maapetit/agent/daily/exploration.py`：`_open_rhythm_audio`、`_load_rhythm_charts`、`_open_rhythm_song_card`、`_read_rhythm_song_card`、`_rhythm_free_press_poll`、`_feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)`、`_feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)`。
+- `src/maapetit/agent/action/assist/loop.py`：`_open_rhythm_audio`、`_load_rhythm_charts`、`_open_rhythm_song_card`、`_read_rhythm_song_card`、`_rhythm_free_press_poll`、`_feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)`、`_feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)`。
 - `tasks/Exploration.json`：`AssistRhythmAudio`、`AssistRhythmFreePress` 选项与 `rhythm_assist` 设置分组。
 - `tests/rhythm_audio_debug/charts.py`：谱库保存、整段录屏上的谱面识别与对齐、逐轮选键、待核对规则。
 - `tests/rhythm_audio_debug/README.md`：调试 UI 的详细说明。

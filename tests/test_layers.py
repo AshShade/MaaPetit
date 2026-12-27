@@ -866,7 +866,7 @@ from maapetit.agent.shared.l2.phone import Phone
 """
 
 
-@pytest.mark.parametrize("file", ["action/npc_chat.py", "glenn_food.py", "daily/exploration.py"])
+@pytest.mark.parametrize("file", ["action/npc_chat.py", "glenn_food.py", "action/assist/loop.py"])
 def test_what_is_common_is_for_every_task(file):
     tree = EMPTY.adding(EXAMPLE)
     assert mistakes({file: COMMON}, tree) == []

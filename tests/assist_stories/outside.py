@@ -71,7 +71,7 @@ def a_dialogue():
 
 def a_prompt():
     """The one beside [F], for what can be picked up."""
-    from maapetit.agent.daily import exploration_detectors
+    from maapetit.agent.action.assist import pickup_prompt as exploration_detectors
 
     class PickupDetector(exploration_detectors.PickupDetector):
         ready = _there("pickup")
@@ -317,7 +317,7 @@ def the_rhythm_challenge():
 
 def stove_and_workbench():
     """The pages. What follows from them their controllers know."""
-    from maapetit.agent import crafting_vision
+    from maapetit.agent.action.assist import crafting_vision
     from maapetit.agent.cooking import vision as cooking_vision
     from maapetit.agent.shared import cutscene
     from maapetit.agent.template_detector import TemplateHit
@@ -442,7 +442,7 @@ def footprints_and_album():
 
 
 def the_fertilizer_page():
-    from maapetit.agent import fertilizer
+    from maapetit.agent.action.assist.kinds import fertilizer
 
     class FertilizerWatcher:
         """The real one lets a thread watch the mouse as long as the page is open (``sampler``)."""
@@ -471,7 +471,7 @@ def the_fertilizer_page():
 
 # ── where it writes to ──────────────────────────────────────────────────
 def the_ledgers():
-    from maapetit.agent import resident_harvest
+    from maapetit.agent.action.assist import harvest_ledgers as resident_harvest
 
     class ResidentHarvestCoordinator:
         def __init__(self, *, harvest_stats_on, log_fn=None):

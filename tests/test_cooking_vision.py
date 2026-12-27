@@ -740,7 +740,7 @@ class TestCookingVision(unittest.TestCase):
         from types import SimpleNamespace
 
         from maapetit.agent.cooking.after_start import SAFE_CONTINUE_CLICK
-        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.action.assist.loop import Exploration
         from maapetit.agent.game_view import REFERENCE_VIEWPORT
 
         exp = Exploration.__new__(Exploration)

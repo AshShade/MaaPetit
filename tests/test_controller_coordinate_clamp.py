@@ -7,7 +7,7 @@ from unittest import mock
 import numpy as np
 import pytest
 
-from maapetit.agent.daily.exploration import Exploration
+from maapetit.agent.action.assist.loop import Exploration
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import DisplayProfile, GameViewport
 from maapetit.agent.img_types import Frame

@@ -10,11 +10,11 @@ from unittest.mock import patch
 
 import numpy as np
 
-from maapetit.agent.tree_chopping import side as sv
 from maapetit.agent.action import tree_chopping_side as side
+from maapetit.agent.action.assist.loop import Exploration, PickupDetector, PickupHit
 from maapetit.agent.action.tree_chopping import TreeChoppingAction, TreeChoppingResult, run_tree_chopping_loop
-from maapetit.agent.daily.exploration import Exploration, PickupDetector, PickupHit
 from maapetit.agent.game_keys import GameKeys
+from maapetit.agent.tree_chopping import side as sv
 from maapetit.agent.tree_chopping.vision import TreeChoppingVision
 
 from .test_tree_chopping import _VirtualTileWorld, _install_swing_recorder

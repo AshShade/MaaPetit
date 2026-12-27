@@ -11,10 +11,9 @@ import cv2
 import numpy as np
 
 from maapetit.agent import task_control
-from maapetit.agent.daily.exploration import Exploration
-from maapetit.agent.shared.dialogue import ARROW_ROI, DialogueDetector, QUOTE_ROI
-from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent import fishing_vision as fv_mod
+from maapetit.agent.action.assist.loop import Exploration
+from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import (
     DisplayProfile,
     GameFrameSizeError,
@@ -31,6 +30,7 @@ from maapetit.agent.game_view import (
     scale_bottom_anchored_roi,
 )
 from maapetit.agent.jump_vision import has_jump_prompt
+from maapetit.agent.shared.dialogue import ARROW_ROI, DialogueDetector, QUOTE_ROI
 from maapetit.agent.vision import anisotropic_scale, prepared_template
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -704,7 +704,7 @@ class TestUltrawideEndToEnd(unittest.TestCase):
         self.assertLess(unscaled.rod_action_score(normalized), ROD_ACTION_CC_THRESHOLD)
 
     def test_pickup_prompt_is_found_in_the_centred_band(self):
-        from maapetit.agent.daily.exploration import INTERACT_F_ROI, PICKUP_PILL_X, PICKUP_PILL_W, PickupDetector
+        from maapetit.agent.action.assist.loop import INTERACT_F_ROI, PICKUP_PILL_X, PICKUP_PILL_W, PickupDetector
 
         f_tpl = cv2.imdecode(
             np.fromfile(str(ROOT / "resource" / "image" / "exploration" / "interact_f.png"), np.uint8),
@@ -1275,10 +1275,7 @@ class TestRadiantHarvestUltrawide(unittest.TestCase):
         self.assertFalse(has_friend_subline_in_toast_slot(hits, roi=CATCH_TOAST_ROI, **kwargs))
 
     def test_harvest_toast_radiant_and_rarity_are_detected_on_ultrawide(self) -> None:
-        from maapetit.agent.harvest_vision import (
-            ResidentHarvestWatcher,
-            _compute_toast_text_mask,
-        )
+        from maapetit.agent.action.assist.harvest_vision import ResidentHarvestWatcher, _compute_toast_text_mask
         from maapetit.agent.fishing_vision import CATCH_TOAST_STACK_ROI
 
         frame = self._toast_frame()
@@ -1321,7 +1318,7 @@ class TestRadiantHarvestUltrawide(unittest.TestCase):
         self.assertGreater(int(np.count_nonzero(mask)), 0)
 
     def test_harvest_dialogue_radiant_uses_centred_panel_roi_on_ultrawide(self) -> None:
-        from maapetit.agent.harvest_vision import ResidentHarvestWatcher
+        from maapetit.agent.action.assist.harvest_vision import ResidentHarvestWatcher
         from maapetit.agent.fishing_vision import DIALOGUE_TEXT_ROI
 
         class _Hit:

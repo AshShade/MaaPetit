@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 from maapetit.agent.action.tree_chopping import TreeChoppingResult, run_tree_chopping_loop
-from maapetit.agent.daily.exploration import Exploration, PickupDetector, PickupHit
+from maapetit.agent.action.assist.loop import Exploration, PickupDetector, PickupHit
 from datetime import datetime, timedelta, timezone
 
 from maapetit.agent.tree_chopping.line import (

@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from maapetit.agent import rhythm_vision as rv
-from maapetit.agent.daily import exploration as exp_mod
-from maapetit.agent.daily.exploration import Exploration
+from maapetit.agent.action.assist import loop as exp_mod
+from maapetit.agent.action.assist.loop import Exploration
 from maapetit.agent.daily.runtime import RESOURCE
 from maapetit.agent.rhythm_free_press import RhythmFreePress
 

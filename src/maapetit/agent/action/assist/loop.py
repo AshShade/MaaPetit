@@ -42,7 +42,7 @@ from maapetit.agent.navigation.models import GameWindowClosed
 from maapetit.agent.scheduling import PeriodicSchedule
 from maapetit.agent.task_control import TaskStopped, active_session
 from maapetit.agent.vision import anisotropic_scale
-from maapetit.agent.daily.exploration_detectors import (
+from .pickup_prompt import (
     INTERACT_F_ROI,
     PICKUP_PILL_X,
     PICKUP_PILL_W,
@@ -75,7 +75,7 @@ if TYPE_CHECKING:
     from maapetit.agent.claim_assist import CollectionAssistVision
     from maapetit.agent.coastal_vision import CoastalVision
     from maapetit.agent.cooking.vision import CookingVision
-    from maapetit.agent.crafting_vision import CraftingVision
+    from .crafting_vision import CraftingVision
     from maapetit.agent.fishing_vision import FishingVision
     from maapetit.agent.stamina import FoodVision
     from maapetit.agent.rhythm_audio_runtime import RhythmAudioRuntime
@@ -1010,7 +1010,7 @@ class Exploration(Runtime):
                 )
         craft_ctrl = None
         if crafting_on:
-            from maapetit.agent.crafting_vision import CraftingSkipController, CraftingVision
+            from .crafting_vision import CraftingSkipController, CraftingVision
             self._crafting_vision = CraftingVision(
                 skip_vision=self._cooking_vision,
                 horizontal_scale_fn=lambda: self.capture_horizontal_scale,
@@ -1047,7 +1047,7 @@ class Exploration(Runtime):
             or harvest_stats_on
         ) and not fishing_on:
             self._load_tool_tab_template()
-        from maapetit.agent.resident_harvest import ResidentHarvestCoordinator
+        from .harvest_ledgers import ResidentHarvestCoordinator
 
         harvest_coord = ResidentHarvestCoordinator(
             harvest_stats_on=harvest_stats_on,
@@ -1146,7 +1146,7 @@ class Exploration(Runtime):
             enabled_desc.append("常驻收获统计（被动记录钓鱼 / 赶海 / 捕虫与焕彩）")
         fertilizer = None
         if fertilizer_on:
-            from maapetit.agent.fertilizer import FertilizerWatcher
+            from maapetit.agent.action.assist.kinds.fertilizer import FertilizerWatcher
             fertilizer = FertilizerWatcher(self)
             enabled_desc.append("配肥提醒")
         self.log(f"常驻辅助已启动：{'、'.join(enabled_desc)}。")

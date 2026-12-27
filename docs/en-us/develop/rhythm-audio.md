@@ -26,7 +26,7 @@ Auto-Rhythm Challenge reads the host's demonstration from the game audio by defa
 | `src/maapetit/agent/rhythm_vision.py` | `run_rhythm_session` phase machine and key scheduler, the `RhythmAudioSource` interface, chart replay and per-press keys, vision chart alignment (`_VisionChart`), free-press hint detection (`detect_free_press`) and the single-key tap `tap_rhythm_key` |
 | `src/maapetit/agent/rhythm_free_press.py` | The free-press heartbeat state machine: confirmation streak, random interval, random key and exit |
 | `src/maapetit/agent/rhythm_report.py` | A session's failure report: the categories, counts and timings the session records, and the anonymous `rhythm_session` event when something went wrong (see Failure Telemetry) |
-| `src/maapetit/agent/daily/exploration.py` | Reads `MaaPetit_Assist_Rhythm_Audio`, starts and stops capture for the process that owns the game window, loads the chart library, reads the song card in the capture loop and hands it to the session (audio and vision alike), detects the free-press phase and taps random keys, logs fallbacks, sends the failure telemetry of a session that went wrong |
+| `src/maapetit/agent/action/assist/loop.py` | Reads `MaaPetit_Assist_Rhythm_Audio`, starts and stops capture for the process that owns the game window, loads the chart library, reads the song card in the capture loop and hands it to the session (audio and vision alike), detects the free-press phase and taps random keys, logs fallbacks, sends the failure telemetry of a session that went wrong |
 | `resource/audio/rhythm/` | `a.npy`, `w.npy`, `d.npy`, `whoosh.npy`, `countdown_beep.npy`, the song card's sound `song_card.npy`, and the 24 pre-encoded charts in `charts.json` |
 | `resource/image/rhythm/song_card_header.png` | Template of the song card's "本场曲目" header |
 | `resource/image/rhythm/free_press_w.png` | Template of the W key hint "按W键，做向上动作" shown in the free-press phase (transparent background, only the pill and its text) |
@@ -429,7 +429,7 @@ End-to-end replay: the real `run_rhythm_session` and audio runtime replay 40 ses
 - `src/maapetit/agent/rhythm_song_card.py`: `SongCardReader`, `SongCardCue`, `SongCard`, `match_card`.
 - `src/maapetit/agent/rhythm_vision.py`: `run_rhythm_session`, `RhythmAudioSource`, `sanitize_bar_duration`, `parse_listen_notes`, `listen_parse_window`, `_VisionChart`, `VisionEvidence`.
 - `src/maapetit/agent/rhythm_report.py`: `RhythmSessionReport` (`failures`, `event`), `EVENTS_PER_RUN`.
-- `src/maapetit/agent/daily/exploration.py`: `_open_rhythm_audio`, `_load_rhythm_charts`, `_open_rhythm_song_card`, `_read_rhythm_song_card`, `_rhythm_free_press_poll`, `_feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)`, `_feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)`.
+- `src/maapetit/agent/action/assist/loop.py`: `_open_rhythm_audio`, `_load_rhythm_charts`, `_open_rhythm_song_card`, `_read_rhythm_song_card`, `_rhythm_free_press_poll`, `_feature_enabled("MaaPetit_Assist_Rhythm_Audio", True)`, `_feature_enabled("MaaPetit_Assist_Rhythm_FreePress", False)`.
 - `tasks/Exploration.json`: the `AssistRhythmAudio` and `AssistRhythmFreePress` options and the `rhythm_assist` settings group.
 - `tests/rhythm_audio_debug/charts.py`: saving the library, chart identification and alignment over a whole recording, per-round key choice, review rules.
 - `tests/rhythm_audio_debug/README.md`: full debug UI notes.

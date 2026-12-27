@@ -8,20 +8,20 @@ from unittest.mock import patch
 
 import numpy as np
 
-from maapetit.agent.action import bazaar_bridge_fishing as bf_mod
-from maapetit.agent.action import coastal_fishing as cf_mod
-from maapetit.agent.coastal_ai import PierAbsent
-from maapetit.agent.daily import exploration as exp_mod
 from maapetit.agent import ui_overlays as overlays
 from maapetit.agent import fishing_shared as fs_mod
 from maapetit.agent import fishing_vision as fv_mod
-from maapetit.agent.stamina import engine as food_mod
-from maapetit.agent.stamina.recovery import RecoveryGuard
-from maapetit.agent.stamina.engine import perform_safe_eat
-from maapetit.agent.stamina.vision import FoodStatus, VK_Z
+from maapetit.agent.action import bazaar_bridge_fishing as bf_mod
+from maapetit.agent.action import coastal_fishing as cf_mod
+from maapetit.agent.action.assist import loop as exp_mod
+from maapetit.agent.coastal_ai import PierAbsent
 from maapetit.agent.game_keys import Binding
 from maapetit.agent.game_view import DisplayProfile
 from maapetit.agent.navigation import controller as nav_ctrl
+from maapetit.agent.stamina import engine as food_mod
+from maapetit.agent.stamina.engine import perform_safe_eat
+from maapetit.agent.stamina.recovery import RecoveryGuard
+from maapetit.agent.stamina.vision import FoodStatus, VK_Z
 from tests._fishing_fakes import FakeFishingVision, FakeFoodVision, FakeForegroundInput, FakeRuntime
 
 

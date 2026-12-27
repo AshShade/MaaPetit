@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from maa.custom_action import CustomAction
 
-from maapetit.agent.daily.exploration import Exploration
+from maapetit.agent.action.assist.loop import Exploration
 from maapetit.agent.registration import agent_action
 
 

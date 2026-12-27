@@ -19,9 +19,9 @@ from maapetit.agent.action import tree_chopping as tc
 from maapetit.agent.action import tree_chopping_low_angle as low
 from maapetit.agent.action import tree_chopping_pickup as pickup
 from maapetit.agent.action import tree_chopping_side as side
+from maapetit.agent.action.assist.loop import Exploration, PickupHit
 from maapetit.agent.action.tree_chopping import TreeChoppingAction, run_tree_chopping_loop
 from maapetit.agent.action.tree_chopping_pickup import DropPickup, PickupResult, TreeChoppingPickupAction
-from maapetit.agent.daily.exploration import Exploration, PickupHit
 from maapetit.agent.img_types import OCRHit
 from maapetit.agent.navigation import line_route
 from maapetit.agent.navigation.line_contour import LineContour2DPlan, smooth_white_line_turnaround

@@ -12,7 +12,6 @@ import cv2
 import numpy as np
 import pytest
 
-from maapetit.agent.game_view import GameViewport, anchor_roi, hud_x, panel_x
 from maapetit.agent.claim_assist import (
     _get_badge_matcher,
     CollectionAssistVision,
@@ -51,6 +50,7 @@ from maapetit.agent.claim_assist import (
     is_encyclopedia_main_header,
     is_encyclopedia_value_header,
 )
+from maapetit.agent.game_view import GameViewport, anchor_roi, hud_x, panel_x
 from maapetit.agent.navigation.controller import scroll_controller, swipe_controller
 from maapetit.agent.scheduling import PeriodicSchedule
 from maapetit.agent.shared.reward_page import PROMPTS_ROI
@@ -1971,10 +1971,7 @@ class TestDialogueOnPictures(unittest.TestCase):
         self.assertEqual(hit.kind, "waiting")
 
     def test_choice_pills_separate_from_dark_shaded_wall_and_protect_shop_menu(self) -> None:
-        from maapetit.agent.daily.exploration import (
-            DEFAULT_DIALOGUE_CHOICE_BLACKLIST,
-            match_dialogue_choice_blacklist,
-        )
+        from maapetit.agent.action.assist.loop import DEFAULT_DIALOGUE_CHOICE_BLACKLIST, match_dialogue_choice_blacklist
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
@@ -2021,10 +2018,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_dialogue_detector_suppresses_overworld_f_interact_prompt_during_closing_bubble(self) -> None:
-        from maapetit.agent.daily.exploration import (
-            INTERACT_F_ROI,
-            PICKUP_PILL_X,
-        )
+        from maapetit.agent.action.assist.loop import INTERACT_F_ROI, PICKUP_PILL_X
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
         detector = DialogueDetector()
@@ -2074,7 +2068,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_unpacked_neighbor_and_functional_dialogue_blacklist_coverage(self) -> None:
-        from maapetit.agent.daily.exploration import DEFAULT_DIALOGUE_CHOICE_BLACKLIST, match_dialogue_choice_blacklist
+        from maapetit.agent.action.assist.loop import DEFAULT_DIALOGUE_CHOICE_BLACKLIST, match_dialogue_choice_blacklist
 
         # Every neighbor/functional menu variant observed in Issue #139 and unpacked game tables must be blocked.
         protected_menus = (
@@ -2114,7 +2108,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_dialogue_detector_suppresses_fading_stacked_and_unscaled_16x10_interact_f(self) -> None:
-        from maapetit.agent.daily.exploration import PICKUP_PILL_X
+        from maapetit.agent.action.assist.loop import PICKUP_PILL_X
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
         from maapetit.agent.game_view import scale_bottom_anchored_roi
 
@@ -2163,7 +2157,7 @@ class TestDialogueOnPictures(unittest.TestCase):
         self.assertIsNone(detector.detect(unscaled_16x10, include_waiting=True, vertical_scale=0.9))
 
     def test_bubble_text_sig_is_fade_invariant_yet_detects_typing_and_colored_text(self) -> None:
-        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.action.assist.loop import Exploration
 
         split_bg = np.full((720, 1280, 3), (40, 50, 45), dtype=np.float32)
         split_bg[:, 640:] = (200, 215, 220)
@@ -2195,7 +2189,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             self.assertTrue(Exploration._bubble_text_changed(sig_partial, sig_full))
 
     def test_bubble_text_sig_tolerates_closing_bounce_scale_yet_detects_new_text(self) -> None:
-        from maapetit.agent.daily.exploration import Exploration
+        from maapetit.agent.action.assist.loop import Exploration
 
         def _render_multiline(line_counts: tuple[int, ...], *, glyph_offset: int = 0) -> np.ndarray:
             frame = np.full((720, 1280, 3), (60, 85, 72), dtype=np.uint8)

@@ -1,6 +1,6 @@
 """Coordinator bridging resident assist (`Exploration.run_assist`) with fishing/harvest ledgers.
 
-Extracted from `daily/exploration.py` so `run_assist` stays concise while sharing a single
+Extracted from `action/assist/loop.py` so `run_assist` stays concise while sharing a single
 UID-truncation-safe `ResidentAccountResolver` across auto-reel fishing (`AssistFishing`)
 and passive resident harvest tracking (`AssistHarvestStats`).
 """
@@ -23,7 +23,7 @@ from maapetit.agent.stats_accounts import (
     is_multi_account_stats_enabled,
 )
 from maapetit.agent.harvest_stats import HarvestSessionTracker, amend_closed_catch
-from maapetit.agent.harvest_vision import CreatureCatchObservation, ResidentHarvestWatcher
+from .harvest_vision import CreatureCatchObservation, ResidentHarvestWatcher
 from maapetit.agent.img_types import Frame, OCRHit
 from maapetit.agent.stats_sessions import run_plan_id
 from maapetit.agent.task_control import TaskStopped

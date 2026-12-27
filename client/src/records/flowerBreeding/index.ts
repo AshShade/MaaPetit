@@ -1,1 +1,1 @@
-export { buildBreedRecommendations, nextNewFlowers, parentNeeds, unlockStages, type BreedRecommendation } from './flowerBreeding';
+export { buildBreedRecommendations, nextNewFlowers, parentNeeds, unlockStages } from './flowerBreeding';

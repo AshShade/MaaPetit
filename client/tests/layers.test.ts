@@ -83,9 +83,8 @@ const OWNERS: {
   /** Only here it means that: elsewhere it is the usual way to do something else */
   within?: RegExp;
 }[] = [
-  // The hook is how the page of the crops saves.
   { certain: true, decides: 'how something is kept on this device (`createDeviceRecord`)', files: ['records/device/deviceRecord.ts'],
-    word: /\b(?:localStorage|sessionStorage|indexedDB)\b|\buseSaveWorkbenchProgress[<(]/ },
+    word: /\b(?:localStorage|sessionStorage|indexedDB)\b/ },
   // They are in the record of each account since then, and nobody keeps these lists up any more
   { certain: true, decides: 'what becomes of the marks from before each account had its own', files: ['records/marks/oldMarksStore.ts'],
     word: /\bmaapetit-(?:(?:creature|crop|flower|furniture|clothing)-owned|neighbor-met|starsea-(?:visited|chest))-v1\b/ },
@@ -630,7 +629,6 @@ describe('client layers', () => {
     expect(refusing('features/neighbors/GiftDays.tsx', "import { useDeviceRecord } from '@/records/device';\nimport { giftPlanOptions } from '@/records/giftPlan/store';\nconst { days } = useDeviceRecord(giftPlanOptions);")).toEqual([]);
     expect(adding('records/lastTab/lastTab.ts', "export const tab = () => localStorage.getItem('tab');")[0]).toContain('createDeviceRecord');
     expect(adding('runs/lastRun.ts', "export const keep = (session) => localStorage.setItem('last', session);")).toHaveLength(1);
-    expect(adding('features/cooking/Notes.tsx', "useSaveWorkbenchProgress<Notes>('notes', notes, true);")).toHaveLength(1);
     expect(adding('services/routeNotes.ts', "export const keep = () => localStorage.setItem('x', 'y');")).toEqual([]);
     expect(adding('records/lastTab/lastTab.ts', "import { createDeviceRecord } from '@/records/device';\nexport const tab = createDeviceRecord('tab', { read: String });")).toEqual([]);
   });

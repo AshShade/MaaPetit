@@ -7,7 +7,7 @@ import i18n from '@/i18n';
 import type { GardenSnapshot } from '@/catalog/flowerGarden';
 import { getFlowerIconName, TRIAL_RECIPES } from '@/catalog/flowerHybrid';
 import { summarizeFlowerLayout } from '@/catalog/flowerLayout/flowerRequest';
-import type { Observation } from '@/records/flowerJournal';
+import type { Observation } from '@/records/flowerJournal/flowerJournal';
 import { getColorName, getFlowerDisplayName } from '@/catalog/flowerLabels';
 import { inspectFlowerLayout } from '@/catalog/flowerLayout/flowerSolver';
 import type { FlowerReply, FlowerRequest } from '@/features/flowers/flowerSolver.worker';

@@ -1,7 +1,7 @@
 /** What the player wrote down of the garden: what it adds up to, and how it is kept on this device (`records/flowerJournal`) */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GardenSnapshot } from '@/catalog/flowerGarden';
-import { summarizeJournal, type Observation } from '@/records/flowerJournal';
+import { summarizeJournal, type Observation } from '@/records/flowerJournal/flowerJournal';
 
 const garden: GardenSnapshot = { rows: 5, cols: 5, cells: Array(25).fill(null), obstacles: Array(25).fill(false),
   targets: ['lime'], boundaryMode: 'walled', family: 'daisy' };

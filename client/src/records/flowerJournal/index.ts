@@ -1,1 +1,1 @@
-export { summarizeJournal, type Observation } from './flowerJournal';
+export { summarizeJournal } from './flowerJournal';

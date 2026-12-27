@@ -7,8 +7,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StockNote } from '@/records/flowerInventory';
-import type { Observation } from '@/records/flowerJournal';
+import type { StockNote } from '@/records/flowerInventory/flowerInventory';
+import type { Observation } from '@/records/flowerJournal/flowerJournal';
 import type { SavedFlowerPlan } from '@/records/flowerPlan/flowerPlan';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

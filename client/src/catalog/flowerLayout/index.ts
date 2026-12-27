@@ -8,6 +8,6 @@
 export { searchFlowerPlan, type FlowerCheckpoint, type FlowerProgress, type FlowerResume } from './flowerSearch';
 export { inspectFlowerLayout, solveFlowerPlan } from './flowerSolver';
 export {
-  DEFAULT_FLOWER_SECONDS, MAX_FLOWER_SECONDS, MIN_FLOWER_SECONDS, flowerInputKey, flowerSeconds,
+  MAX_FLOWER_SECONDS, MIN_FLOWER_SECONDS, flowerInputKey, flowerSeconds,
   type FlowerMinimums, type QuantityMode, type SolveMultiRecipeParams, type SolveMultiRecipeResult, type SolveObjective,
 } from './flowerRequest';

@@ -12,8 +12,8 @@ import numpy as np
 
 from maapetit.agent import task_control
 from maapetit.agent import fishing_vision as fv_mod
+from maapetit.agent.action.assist.bubble_text import is_other_text, read_bubble
 from maapetit.agent.action.assist.hands import Hands
-from maapetit.agent.action.assist.loop import Exploration
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import (
     DisplayProfile,
@@ -1370,16 +1370,16 @@ class TestRadiantHarvestUltrawide(unittest.TestCase):
 
         one_line = _bubble([(420, 760)])
         two_lines = _bubble([(420, 640), (640, 780)])
-        ref_sig = Exploration._bubble_text_sig(one_line, 1.0)
+        ref_sig = read_bubble(one_line, 1.0)
         sq_one = self._squeeze_centre(one_line)
         sq_two = self._squeeze_centre(two_lines)
-        sig_one = Exploration._bubble_text_sig(sq_one, 1.0, horizontal_scale=self.H_SCALE)
-        sig_two = Exploration._bubble_text_sig(sq_two, 1.0, horizontal_scale=self.H_SCALE)
+        sig_one = read_bubble(sq_one, 1.0, horizontal_scale=self.H_SCALE)
+        sig_two = read_bubble(sq_two, 1.0, horizontal_scale=self.H_SCALE)
         # Without panel mapping the side world bars dominate the ink bbox (full 530x128 ROI).
-        unmapped = Exploration._bubble_text_sig(sq_one, 1.0)
+        unmapped = read_bubble(sq_one, 1.0)
         assert ref_sig is not None and sig_one is not None and sig_two is not None and unmapped is not None
-        self.assertEqual((unmapped.bbox_w, unmapped.bbox_h), (530, 128))
-        self.assertAlmostEqual(sig_one.bbox_w, ref_sig.bbox_w * self.H_SCALE, delta=4)
-        self.assertEqual(sig_one.bbox_h, ref_sig.bbox_h)
-        self.assertTrue(Exploration._bubble_text_changed(sig_one, sig_two))
-        self.assertFalse(Exploration._bubble_text_changed(sig_one, sig_one))
+        self.assertEqual((unmapped.width, unmapped.height), (530, 128))
+        self.assertAlmostEqual(sig_one.width, ref_sig.width * self.H_SCALE, delta=4)
+        self.assertEqual(sig_one.height, ref_sig.height)
+        self.assertTrue(is_other_text(sig_one, sig_two))
+        self.assertFalse(is_other_text(sig_one, sig_one))

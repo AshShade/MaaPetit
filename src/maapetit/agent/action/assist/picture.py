@@ -23,6 +23,12 @@ class Picture:
         """What is sent now reaches the game in front."""
         return self.hands.window.foreground() and not self.hands.stopped
 
+    @property
+    def reachable(self) -> bool:
+        """The same for those who can act behind other windows as well."""
+        window = self.hands.window
+        return (window.foreground() or not window.capture_requires_foreground and window.capturable()) and not self.hands.stopped
+
     @cached_property
     def tab_visible(self) -> bool | None:
         """The `Tab` badge of the tool: the player stands in the world with nothing open. None when nobody can tell."""

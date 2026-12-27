@@ -13,8 +13,8 @@ from maapetit.agent import fishing_shared as fs_mod
 from maapetit.agent import fishing_vision as fv_mod
 from maapetit.agent.action import bazaar_bridge_fishing as bf_mod
 from maapetit.agent.action import coastal_fishing as cf_mod
-from maapetit.agent.action.assist import loop as exp_mod
 from maapetit.agent.action.assist.hands import Hands
+from maapetit.agent.action.assist.kinds.eating import Eating
 from maapetit.agent.coastal_ai import PierAbsent
 from maapetit.agent.game_keys import Binding
 from maapetit.agent.game_view import DisplayProfile
@@ -1007,12 +1007,11 @@ class TestAssistTabBadge(unittest.TestCase):
                 frame[y - 12:y, 1207:1258] = (178, 186, 192)
                 frame[y:y + h, 1217:1217 + w] = key
                 self.assertTrue(vision.is_tool_visible(frame))
-                with patch.object(overlays, "is_map_overlay_frame", return_value=True):
-                    exp = object.__new__(exp_mod.Exploration)
-                    exp.assist = SimpleNamespace(talk=SimpleNamespace(detector=SimpleNamespace(ready=False)))
-                    exp.fishing_vision = vision
-                    self.assertTrue(exp.tab_hud_visible(frame))
-                    self.assertFalse(exp._is_auto_eat_hud_clear(frame, tab_visible=True))
+                hands = object.__new__(Hands)
+                hands.fishing_vision = vision
+                self.assertTrue(hands.tab_hud_visible(frame))
+                with patch("maapetit.agent.action.assist.kinds.eating.is_map_overlay_frame", return_value=True):
+                    self.assertFalse(Eating.in_the_world(SimpleNamespace(hands=hands), frame, tab_visible=True))
                 frame[y:y + h, 1217:1217 + w] = 0
                 self.assertFalse(vision.is_tool_visible(frame))
 

@@ -11,7 +11,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from maapetit.agent.action.assist.harvest_vision import extract_creature_dialogue_info
-from maapetit.agent.action.assist.pickup_prompt import PickupDetector, match_dialogue_choice_blacklist
+from maapetit.agent.action.assist.kinds.dialogue import match_dialogue_choice_blacklist
+from maapetit.agent.action.assist.pickup_prompt import PickupDetector
 from maapetit.agent.action.claim_tasks import _wait_redeem_submit_ready
 from maapetit.agent.action.daily_tasks import InspectUIAction
 from maapetit.agent.action.npc_chat import _compact_text, _is_chat_text, _is_exit_text, _is_submenu_text

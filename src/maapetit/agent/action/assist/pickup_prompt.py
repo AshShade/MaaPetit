@@ -11,10 +11,11 @@ from typing import Literal
 import cv2
 import numpy as np
 
-from maapetit.agent.img_types import F32Array, Frame, I16Array, MaskBool
+from maapetit.agent.action.assist.word_list import typed_words
 from maapetit.agent.daily.runtime import OCRHit, RESOURCE, Runtime
 from maapetit.agent.game_view import panel_roi, panel_x
-from maapetit.agent.shared.dialogue import CHOICE_ROI, INTERACT_F_CC_THRESHOLD
+from maapetit.agent.img_types import Frame, I16Array, MaskBool
+from maapetit.agent.shared.dialogue import INTERACT_F_CC_THRESHOLD
 from maapetit.agent.template_detector import match_scores
 from maapetit.agent.vision import anisotropic_scale
 from maapetit.agent.zh_text import normalize_zh_ocr
@@ -34,104 +35,15 @@ PICKUP_LABEL_OPEN = "打开"
 HOLD_SECONDS = 0.65  # some prompts want the key held
 
 DEFAULT_PICKUP_EXACT_LABELS: tuple[str, ...] = (PICKUP_LABEL_PICK,)
-_KEYWORD_SPLIT_RE = re.compile(r"[,，、;；\s]+")
 _PICKUP_SEP_RE = re.compile(r"[\s·•:：]+")
-_CHOICE_NORM_RE = re.compile(r"[\s·•:：，,。.!！?？~～…]+")
 
 
 def _normalize_pickup_text(text: str) -> str:
     return _PICKUP_SEP_RE.sub("", normalize_zh_ocr(text or ""))
 
 
-def _normalize_choice_text(text: str) -> str:
-    return _CHOICE_NORM_RE.sub("", normalize_zh_ocr(text or ""))
-
-
 def parse_pickup_keywords(raw: str | Iterable[str] | None) -> tuple[str, ...]:
-    """Parse comma/space/顿号-separated pickup filter keywords into a deduplicated tuple."""
-    if raw is None:
-        return ()
-    tokens = _KEYWORD_SPLIT_RE.split(raw) if isinstance(raw, str) else list(raw)
-    result: list[str] = []
-    seen: set[str] = set()
-    for token in tokens:
-        if not isinstance(token, str):
-            continue
-        cleaned = _normalize_pickup_text(token)
-        if cleaned and cleaned not in seen:
-            seen.add(cleaned)
-            result.append(cleaned)
-    return tuple(result)
-
-
-def parse_dialogue_choice_keywords(raw: str | Iterable[str] | None) -> tuple[str, ...]:
-    """Parse comma/space/顿号-separated dialogue-choice blacklist keywords into a deduplicated tuple."""
-    if raw is None:
-        return ()
-    tokens = _KEYWORD_SPLIT_RE.split(raw) if isinstance(raw, str) else list(raw)
-    result: list[str] = []
-    seen: set[str] = set()
-    for token in tokens:
-        if not isinstance(token, str):
-            continue
-        cleaned = _normalize_choice_text(token)
-        if cleaned and cleaned not in seen:
-            seen.add(cleaned)
-            result.append(cleaned)
-    return tuple(result)
-
-
-def match_dialogue_choice_blacklist(
-    texts: Iterable[str],
-    blacklist: Iterable[str],
-) -> str | None:
-    """Return the first blacklisted keyword hit by any visible choice text line, else None."""
-    norm_rules = [(nkw, kw) for kw in blacklist if (nkw := _normalize_choice_text(kw))]
-    if not norm_rules:
-        return None
-    for text in texts:
-        norm = _normalize_choice_text(text)
-        if not norm:
-            continue
-        for nkw, raw in norm_rules:
-            if nkw in norm:
-                return raw
-    return None
-
-
-def choice_menu_roi(
-    choice_boxes: Iterable[tuple[int, int, int, int]],
-    fallback: tuple[int, int, int, int] = CHOICE_ROI,
-    *,
-    pad: int = 6,
-) -> tuple[int, int, int, int]:
-    """Build a tight 1280x720 OCR ROI spanning all detected choice capsules."""
-    boxes = [b for b in choice_boxes if b[2] > 0 and b[3] > 0]
-    if not boxes:
-        return fallback
-    x0 = max(0, min(b[0] for b in boxes) - pad)
-    y0 = max(0, min(b[1] for b in boxes) - pad)
-    x1 = min(1280, max(b[0] + b[2] for b in boxes) + pad)
-    y1 = min(720, max(b[1] + b[3] for b in boxes) + pad)
-    if x1 <= x0 or y1 <= y0:
-        return fallback
-    return (int(x0), int(y0), int(x1 - x0), int(y1 - y0))
-
-
-@dataclass
-class _ChoiceMenuCache:
-    sig: I16Array | None = None
-    matched: str | None = None
-    empty_streak: int = 0
-    logged_kw: str | None = None
-    settle_boxes: tuple[tuple[int, int, int, int], ...] | None = None
-
-    def reset(self) -> None:
-        self.sig = None
-        self.matched = None
-        self.empty_streak = 0
-        self.logged_kw = None
-        self.settle_boxes = None
+    return typed_words(raw, _normalize_pickup_text)
 
 
 @dataclass(frozen=True)
@@ -421,12 +333,3 @@ class PickupDetector:
                 return "other"
         return None
 
-
-@dataclass(frozen=True)
-class _BubbleTextSig:
-    """Fade- and bounce-scale-tolerant ink signature of a dialogue bubble's text."""
-
-    grid: I16Array
-    bbox_grid: F32Array | None = None
-    bbox_w: int = 0
-    bbox_h: int = 0

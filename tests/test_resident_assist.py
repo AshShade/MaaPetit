@@ -1971,7 +1971,7 @@ class TestDialogueOnPictures(unittest.TestCase):
         self.assertEqual(hit.kind, "waiting")
 
     def test_choice_pills_separate_from_dark_shaded_wall_and_protect_shop_menu(self) -> None:
-        from maapetit.agent.action.assist.pickup_prompt import match_dialogue_choice_blacklist
+        from maapetit.agent.action.assist.kinds.dialogue import match_dialogue_choice_blacklist
         from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
         from maapetit.agent.shared.dialogue import DialogueDetector, QUOTE_ROI
 
@@ -2069,7 +2069,7 @@ class TestDialogueOnPictures(unittest.TestCase):
             )
 
     def test_unpacked_neighbor_and_functional_dialogue_blacklist_coverage(self) -> None:
-        from maapetit.agent.action.assist.pickup_prompt import match_dialogue_choice_blacklist
+        from maapetit.agent.action.assist.kinds.dialogue import match_dialogue_choice_blacklist
         from maapetit.agent.daily.catalog import DEFAULT_DIALOGUE_CHOICE_BLACKLIST
 
         # Every neighbor/functional menu variant observed in Issue #139 and unpacked game tables must be blocked.
@@ -2159,7 +2159,7 @@ class TestDialogueOnPictures(unittest.TestCase):
         self.assertIsNone(detector.detect(unscaled_16x10, include_waiting=True, vertical_scale=0.9))
 
     def test_bubble_text_sig_is_fade_invariant_yet_detects_typing_and_colored_text(self) -> None:
-        from maapetit.agent.action.assist.loop import Exploration
+        from maapetit.agent.action.assist.bubble_text import is_other_text, read_bubble
 
         split_bg = np.full((720, 1280, 3), (40, 50, 45), dtype=np.float32)
         split_bg[:, 640:] = (200, 215, 220)
@@ -2175,23 +2175,23 @@ class TestDialogueOnPictures(unittest.TestCase):
                 bubble[570:588, x0 + 12 : x0 + 14] = color
             return np.clip(bubble * alpha + split_bg * (1.0 - alpha), 0, 255).astype(np.uint8)
 
-        sig_10 = Exploration._bubble_text_sig(_thin_text_frame(10, alpha=1.0))
+        sig_10 = read_bubble(_thin_text_frame(10, alpha=1.0))
         for fade_alpha in (0.97, 0.94, 0.90, 0.85):
-            sig_fade = Exploration._bubble_text_sig(_thin_text_frame(10, alpha=fade_alpha))
+            sig_fade = read_bubble(_thin_text_frame(10, alpha=fade_alpha))
             self.assertFalse(
-                Exploration._bubble_text_changed(sig_10, sig_fade),
+                is_other_text(sig_10, sig_fade),
                 f"alpha fade {fade_alpha} must not look like changed dialogue text",
             )
 
         for color in ((55, 65, 80), (80, 175, 95), (60, 175, 225), (145, 165, 180)):
-            sig_partial = Exploration._bubble_text_sig(_thin_text_frame(6, color=color, alpha=1.0))
-            sig_partial_fade = Exploration._bubble_text_sig(_thin_text_frame(6, color=color, alpha=0.90))
-            sig_full = Exploration._bubble_text_sig(_thin_text_frame(10, color=color, alpha=1.0))
-            self.assertFalse(Exploration._bubble_text_changed(sig_partial, sig_partial_fade))
-            self.assertTrue(Exploration._bubble_text_changed(sig_partial, sig_full))
+            sig_partial = read_bubble(_thin_text_frame(6, color=color, alpha=1.0))
+            sig_partial_fade = read_bubble(_thin_text_frame(6, color=color, alpha=0.90))
+            sig_full = read_bubble(_thin_text_frame(10, color=color, alpha=1.0))
+            self.assertFalse(is_other_text(sig_partial, sig_partial_fade))
+            self.assertTrue(is_other_text(sig_partial, sig_full))
 
     def test_bubble_text_sig_tolerates_closing_bounce_scale_yet_detects_new_text(self) -> None:
-        from maapetit.agent.action.assist.loop import Exploration
+        from maapetit.agent.action.assist.bubble_text import is_other_text, read_bubble
 
         def _render_multiline(line_counts: tuple[int, ...], *, glyph_offset: int = 0) -> np.ndarray:
             frame = np.full((720, 1280, 3), (60, 85, 72), dtype=np.uint8)
@@ -2215,25 +2215,25 @@ class TestDialogueOnPictures(unittest.TestCase):
             return frame
 
         base_3line = _render_multiline((16, 16, 12))
-        sig_base = Exploration._bubble_text_sig(base_3line)
+        sig_base = read_bubble(base_3line)
         for bounce_scale in (1.012, 1.024, 1.032):
             bounced = _scale_bounce(base_3line, bounce_scale)
-            sig_bounced = Exploration._bubble_text_sig(bounced)
+            sig_bounced = read_bubble(bounced)
             self.assertFalse(
-                Exploration._bubble_text_changed(sig_base, sig_bounced),
+                is_other_text(sig_base, sig_bounced),
                 f"closing bounce scale {bounce_scale} must still match the same dialogue line",
             )
 
         # Typing more characters on line 3 or replacing the line with different text must still count as changed.
-        sig_line3_typed = Exploration._bubble_text_sig(_render_multiline((16, 16, 15)))
-        sig_diff_page = Exploration._bubble_text_sig(_render_multiline((16, 16, 12), glyph_offset=1))
-        self.assertTrue(Exploration._bubble_text_changed(sig_base, sig_line3_typed))
-        self.assertTrue(Exploration._bubble_text_changed(sig_base, sig_diff_page))
+        sig_line3_typed = read_bubble(_render_multiline((16, 16, 15)))
+        sig_diff_page = read_bubble(_render_multiline((16, 16, 12), glyph_offset=1))
+        self.assertTrue(is_other_text(sig_base, sig_line3_typed))
+        self.assertTrue(is_other_text(sig_base, sig_diff_page))
 
         # Single-line typing (+1 char) must also be detected immediately.
-        sig_1l_10 = Exploration._bubble_text_sig(_render_multiline((10,)))
-        sig_1l_11 = Exploration._bubble_text_sig(_render_multiline((11,)))
-        self.assertTrue(Exploration._bubble_text_changed(sig_1l_10, sig_1l_11))
+        sig_1l_10 = read_bubble(_render_multiline((10,)))
+        sig_1l_11 = read_bubble(_render_multiline((11,)))
+        self.assertTrue(is_other_text(sig_1l_10, sig_1l_11))
 
 class _HudFootprintsCase(unittest.TestCase):
     @classmethod

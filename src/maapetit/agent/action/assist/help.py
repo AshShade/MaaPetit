@@ -20,7 +20,8 @@ class Look(Enum):
     """What came of looking at a picture."""
 
     NOTHING = 0
-    ACTED = 1  # it sent something, and looks again after its ``cooldown``. Those after it still get this picture
+    ACTED = 1      # it sent something, and looks again after its ``cooldown``. Those after it still get this picture
+    TOOK_OVER = 2  # it was busy for a while, so the picture is old: nobody after it gets it, and all are told what it ``leaves``
 
 
 class Gap(Enum):
@@ -51,12 +52,15 @@ class Help(ABC):
     switch: ClassVar[str]                   # the node that says whether the player wants it
     by_default: ClassVar[bool] = False
     counts: ClassVar[tuple[str, ...]] = ()  # the attributes that count what it did, for the statistics
-    # Seconds until its next look: with the game in front, and otherwise.
+    # Seconds until its next look: with the game in front; behind other windows, where pictures can still be taken; and otherwise.
     front: ClassVar[float]
+    behind: ClassVar[float | None] = None   # None: it never acts there, and no picture is taken for it
     away: ClassVar[float] = 1.0
-    # Pictures with a dialogue open are kept from it, and those for so long after one, as long as auto-dialogue looks for one. With
-    # that off nobody does: whoever presses something asks ``talk.hides`` before.
-    hush: ClassVar[float] = 0.55
+    # Which pictures are kept from it. Whoever says nothing here cannot press anything into another window, nor into a dialogue as
+    # long as auto-dialogue looks for one. With that off nobody does: whoever presses something asks ``talk.hides`` before.
+    hush: ClassVar[float | None] = 0.55     # those with a dialogue open, and for so long after one. None: it asks ``talk`` itself
+    sees_all: ClassVar[bool] = False        # True: it also sees those on which nothing it sends would reach the game
+    leaves: ClassVar[Gap | None] = None     # after ``Look.TOOK_OVER``
 
     assist: Assist
     hands: Hands
@@ -71,11 +75,19 @@ class Help(ABC):
 
     def turn(self) -> None:
         """Before each turn: says in ``every`` how soon to look again."""
-        self.every = self.front if self.assist.view.front else self.away
+        view = self.assist.view
+        self.every = self.front if view.front else self.away if view.blind or self.behind is None else self.behind
+
+    def worth_a_picture(self) -> bool:
+        """It is due. False when it can tell without a picture that there is nothing to do."""
+        return True
 
     @abstractmethod
     def look(self, seen: Picture) -> Look:
         """It is due."""
+
+    def glance(self, seen: Picture) -> None:
+        """A picture was taken, but it is not due, or kept from it."""
 
     def gap(self, why: Gap) -> None:
         """What comes next does not follow on what was seen before."""

@@ -53,10 +53,12 @@ export function ConfigTransfer() {
   const [source, setSource] = useState<Source | null>(null);
   const [status, setStatus] = useState<'idle' | 'busy' | 'done' | { error: string }>('idle');
   const busy = status === 'busy';
+  /** The first look at the backups. What is done here waits for it, for it ends with a newer one */
+  const opened = useRef<Promise<void>>(undefined);
 
   useEffect(() => {
     let active = true;
-    catalog().then(
+    opened.current = catalog().then(
       (names) => {
         if (active) setCopies(names);
       },
@@ -78,6 +80,7 @@ export function ConfigTransfer() {
   async function perform(action: () => Promise<unknown>) {
     setStatus('busy');
     try {
+      await opened.current;
       await flushSaveConfigAsync();
       await action();
       setCopies(await catalog());

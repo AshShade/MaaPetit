@@ -124,6 +124,9 @@ export type ActiveRun = {
   policy: string | null;
 };
 
+/** The last request to save debug images or not. The host keeps what it hears last, so the next one waits for it */
+let savingDraw: Promise<unknown> = Promise.resolve();
+
 export const maaService = {
   async getMacOSPermissions(): Promise<MacOSPermissions> {
     return isTauri()
@@ -949,7 +952,9 @@ export const maaService = {
   async setSaveDraw(enabled: boolean): Promise<boolean> {
     log.info('设置保存调试图像:', enabled);
     try {
-      const result = await command<boolean>('maa_set_save_draw', '/maa/save-draw', { enabled });
+      const request = savingDraw.then(() => command<boolean>('maa_set_save_draw', '/maa/save-draw', { enabled }));
+      savingDraw = request.catch(() => undefined);
+      const result = await request;
       log.info('设置保存调试图像成功:', enabled);
       return result;
     } catch (err) {

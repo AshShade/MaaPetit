@@ -9,7 +9,7 @@ import {
   type GardenSnapshot, type Observation,
 } from '@/utils/flowerJournal';
 import type { FlowerInventory } from '@/utils/flowerBoard';
-import { getFlowerDetails } from '@/utils/handbookFlowers';
+import { getFlowerDetails } from '@/catalog/handbookFlowers';
 import { getFlowerDisplayName } from '@/utils/flowerLabels';
 import { useFlowerCopy } from './FlowerStock';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';

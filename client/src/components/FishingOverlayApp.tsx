@@ -12,7 +12,7 @@ import { defaultFishingOverlaySettings, type GameServer, type FishingOverlayUiMo
 import { createFishingOverlayLoader } from '@/utils/fishingOverlayLoader';
 import { FISHING_PROFIT_STORAGE_KEY } from '@/utils/fishingProfit';
 import { withReadTimeout, type SessionCommit } from '@/utils/harvestSnapshot';
-import { localizedCreatureName } from '@/utils/handbookCreatures';
+import { localizedCreatureName } from '@/catalog/handbookCreatures';
 import {
   applyIncomingOverlayConfig,
   initializeOverlayConfigSubscription,

@@ -608,7 +608,7 @@ pub(crate) fn edit_ingredients(
 /// Take ingredients out of a backpack that is to be saved for a gift to `who`, `{"<material id>": n}`, the
 /// lowest star level first (`Gifts::take`). Returns whether any went.
 ///
-/// This is no new reading, as when cooking uses some up (`consume_inventory` in `cuisine_record.py`):
+/// This is no new reading, as when cooking uses some up (`consume_inventory` in `cooking/record.py`):
 /// the time of the scan stays, and so does what it could not tell.
 pub(crate) fn give_ingredients(
     root: &Path,

@@ -1,4 +1,4 @@
-import { useFlowerPlan, loadInitialFlowerPlan } from '@/features/flower/useFlowerPlan';
+import { useFlowerPlan, loadInitialFlowerPlan } from '@/components/flowerWorkbench/useFlowerPlan';
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

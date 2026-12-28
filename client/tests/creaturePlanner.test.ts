@@ -13,7 +13,7 @@ import {
   matchesCreatureTime,
   matchesCreatureWeather,
   type Creature,
-} from '@/utils/handbookCreatures';
+} from '@/catalog/handbookCreatures';
 import {
   buildPlanFromFilters,
   buildTargetPlans,
@@ -23,7 +23,7 @@ import {
   matchesPlannerConditionFilter,
   refreshPlanOwnedStats,
   summarizeCreaturePool,
-} from '@/utils/creaturePlanner';
+} from '@/records/creaturePlan/creaturePlanner';
 import {
   ALL_EXCLUDE_DIMENSIONS,
   BROWSE_EXCLUDE_DIMENSIONS,
@@ -33,8 +33,8 @@ import {
   clearConditionExclusions,
   countCreatureExclusions,
   getCreatureExclusions,
-} from '@/utils/creatureConditionFilters';
-import { getIsletCreatureIds, isletById } from '@/utils/handbookStarsea';
+} from '@/records/creaturePlan/creatureConditionFilters';
+import { getIsletCreatureIds, isletById } from '@/catalog/handbookStarsea';
 
 describe('enhanced creature condition filters', () => {
   it('uses server time and valid custom sunrise/sunset with a fallback to 07:00–16:00', () => {

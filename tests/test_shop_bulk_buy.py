@@ -9,7 +9,6 @@ from unittest.mock import Mock, patch
 import cv2
 import numpy as np
 
-from maapetit.agent.network_recovery import NetworkRecovered
 from maapetit.agent import shop_bulk_buy_vision
 from maapetit.agent.action import shop_bulk_buy as shop_bulk_buy_mod
 from maapetit.agent.action.shop_bulk_buy import (
@@ -20,9 +19,10 @@ from maapetit.agent.action.shop_bulk_buy import (
     _parse_shop_params,
     run_shop_bulk_buy,
 )
-from maapetit.agent.cooking_vision import CookingVision
+from maapetit.agent.cooking.vision import CookingVision
 from maapetit.agent.daily.runtime import OCRHit
 from maapetit.agent.game_view import DisplayProfile, hud_x, parse_game_frame
+from maapetit.agent.network_recovery import NetworkRecovered
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -2,27 +2,27 @@ import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '@/i18n';
-import { buildFurnitureGroups, furnitureCatalog } from '@/features/furniture/catalog';
-import { craftProfit } from '@/utils/craftProfit';
-import { furnitureCatalog as compatFurnitureCatalog } from '@/utils/furnitureCatalog';
-import { DEFAULT_LIVING_FILTERS, filterLiving, livingWays, UNKNOWN_WAY } from '@/utils/livingCatalog';
-import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/utils/neighborGifts';
-import { groupWishes, wishMaterials, wishPrices } from '@/utils/wishlist';
+import { buildFurnitureGroups, furnitureCatalog } from '@/catalog/furniture';
+import { craftProfit } from '@/catalog/craftProfit';
+import { furnitureCatalog as compatFurnitureCatalog } from '@/catalog/furnitureCatalog';
+import { DEFAULT_LIVING_FILTERS, filterLiving, livingWays, UNKNOWN_WAY } from '@/catalog/livingCatalog';
+import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/catalog/neighborGifts';
+import { groupWishes, wishMaterials, wishPrices } from '@/records/wishlist/wishlist';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { dismiss: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
-vi.mock('@/components/handbook/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
-vi.mock('@/services/backpackService', () => ({
+vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
+vi.mock('@/records/inventory/backpackStore', () => ({
   fetchBackpack: async () => ({ selected_key: 'default', active_key: null, sections: {} }),
 }));
-vi.mock('@/services/hostClient', async (original) => ({
-  ...(await original<typeof import('@/services/hostClient')>()),
+vi.mock('@/utils/hostClient', async (original) => ({
+  ...(await original<typeof import('@/utils/hostClient')>()),
   watchJournal: () => () => undefined,
 }));
 
-import { FurnitureWorkbenchModal } from '@/components/FurnitureWorkbenchModal';
-import { LivingDetail } from '@/components/living/LivingDetail';
+import { FurnitureWorkbenchModal } from '@/features/furniture-clothing/FurnitureWorkbenchModal';
+import { LivingDetail } from '@/features/furniture-clothing/LivingDetail';
 
 const CLOTHING_KEY = 'maapetit-clothing-owned-v1';
 

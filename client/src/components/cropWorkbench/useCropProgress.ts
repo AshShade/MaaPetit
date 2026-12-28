@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
-import { CROP_OWNED_KEY, CROP_META_KEY, KNOWN_FRUIT_IDS, loadCropMeta, loadOwnedFruits } from '@/features/crop/progress';
+import { CROP_OWNED_KEY, CROP_META_KEY, KNOWN_FRUIT_IDS, loadCropMeta, loadOwnedFruits } from './cropProgress';
 import { CROP_CATALOG } from '@/utils/cropPlanting';
 
 export function useCropProgress(open: boolean) {

@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from maapetit.agent import video_annotations
-from maapetit.agent.cooking_vision import CookingVision
+from maapetit.agent.cooking.vision import CookingVision
 from maapetit.agent.daily.runtime import OCRHit, RESOURCE
 from maapetit.agent.game_view import (
     GameViewport,

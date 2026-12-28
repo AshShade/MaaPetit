@@ -1,4 +1,4 @@
-import { scanFlowers, startFlowerTask, usePlacement } from '@/features/flower/placement';
+import { scanFlowers, startFlowerTask, usePlacement } from '@/components/flowerWorkbench/placement';
 import { GameLanguageNotice } from '@/components/ui/GameLanguageNotice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

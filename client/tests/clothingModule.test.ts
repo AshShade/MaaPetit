@@ -2,22 +2,22 @@ import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n, { setLanguage } from '@/i18n';
-import { CLOTHING_GROUPS, clothingCatalog } from '@/features/clothing/catalog';
-import { clothingCatalog as compatClothingCatalog } from '@/utils/clothingCatalog';
+import { CLOTHING_GROUPS, clothingCatalog } from '@/catalog/clothing';
+import { clothingCatalog as compatClothingCatalog } from '@/catalog/clothingCatalog';
 import {
   ANY,
   DEFAULT_LIVING_FILTERS,
   filterLiving,
   livingItemName,
   livingLabel,
-} from '@/utils/livingCatalog';
-import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/utils/neighborGifts';
+} from '@/catalog/livingCatalog';
+import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/catalog/neighborGifts';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { dismiss: vi.fn() }));
 const dropdowns = vi.hoisted(() => new Map<string, { value: string; onChange: (value: string) => void }>());
 vi.mock('sonner', () => ({ toast: toastMock }));
-vi.mock('@/components/handbook/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
+vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 vi.mock('@/components/ui/SelectDropdown', async (original) => ({
   ...(await original<object>()),
   SelectDropdown: (props: { ariaLabel: string; value: string; onChange: (value: string) => void }) => {
@@ -25,15 +25,15 @@ vi.mock('@/components/ui/SelectDropdown', async (original) => ({
     return null;
   },
 }));
-vi.mock('@/services/backpackService', () => ({
+vi.mock('@/records/inventory/backpackStore', () => ({
   fetchBackpack: async () => ({ selected_key: 'default', active_key: null, sections: {} }),
 }));
-vi.mock('@/services/hostClient', async (original) => ({
-  ...(await original<typeof import('@/services/hostClient')>()),
+vi.mock('@/utils/hostClient', async (original) => ({
+  ...(await original<typeof import('@/utils/hostClient')>()),
   watchJournal: () => () => undefined,
 }));
 
-import { ClothingWorkbenchModal } from '@/components/ClothingWorkbenchModal';
+import { ClothingWorkbenchModal } from '@/features/furniture-clothing/ClothingWorkbenchModal';
 
 const FURNITURE_KEY = 'maapetit-furniture-owned-v1';
 

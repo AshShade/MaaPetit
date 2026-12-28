@@ -8,7 +8,7 @@
  * - BCropTradingCfg / BCropTradingLimitCfg / BCropTradingNumCfg
  */
 import { uiLanguage } from '@/i18n';
-import { isVietnameseLanguage, localizedItemName, localizedPackName, resolveHandbookPackLocale } from './handbook';
+import { isVietnameseLanguage, localizedItemName, localizedPackName, resolveHandbookPackLocale } from '@/catalog/gameNames';
 import {
   EXTRA_COLOR_TAG_LABELS,
   PLANT_NAME_FALLBACKS,
@@ -58,5 +58,5 @@ export function getColorTagInfo(tag: MutantColorTag): MutantColorTagInfo {
 // ── 1. 焕彩果王诱变权重与保底概率计算 ────────────────────────────────────
 
 export { evaluateRadiantProbabilities, type RadiantEvalEntry, type RadiantEvalResult } from './cropRadiant';
-export * from '@/features/crop/fertilizer';
-export * from '@/features/crop/market';
+export * from '@/catalog/fertilizer';
+export * from '@/catalog/cropMarket';

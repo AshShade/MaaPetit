@@ -15,10 +15,10 @@ import type { FlowerReply, FlowerRequest } from '@/workers/flowerSolver.worker';
 import { makeWorkbenchDom, WorkbenchElement, WorkbenchEvent } from './stubs/workbenchDom';
 
 const host = vi.hoisted(() => ({
-  run: vi.fn<typeof import('@/services/workbenchTask').runWorkbenchTask>(),
+  run: vi.fn<typeof import('@/runs/workbenchTask').runWorkbenchTask>(),
   invoke: vi.fn(),
 }));
-vi.mock('@/services/workbenchTask', () => ({ runWorkbenchTask: host.run }));
+vi.mock('@/runs/workbenchTask', () => ({ runWorkbenchTask: host.run }));
 vi.mock(import('@tauri-apps/api/core'), async original => ({
   ...await original(),
   invoke: host.invoke,

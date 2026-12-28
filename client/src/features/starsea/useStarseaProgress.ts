@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import type { ChestMark } from '@/components/handbook/IsletChest';
-import { useHandbookProgress } from '@/hooks/useHandbookProgress';
-import { handbookName } from '@/utils/handbook';
-import { creatures } from '@/utils/handbookCreatures';
-import { useHandbookRecord } from '@/hooks/useHandbookRecord';
-import { chestIsletIds, getIsletChestCard, getIsletCreatureIds, isletById, type Islet } from '@/utils/handbookStarsea';
+import type { ChestMark } from './IsletChest';
+import { useHandbookProgress, useHandbookRecord } from '@/records/marks/store';
+import { handbookName } from '@/catalog/gameNames';
+import { creatures } from '@/catalog/handbookCreatures';
+import { chestIsletIds, getIsletChestCard, getIsletCreatureIds, isletById, type Islet } from '@/catalog/handbookStarsea';
 
 const IDS = new Set(isletById.keys());
 /** 生物图鉴的收集记录：星海页只读它（万象收藏同步也写这一份），标星屿去过不会改它 */

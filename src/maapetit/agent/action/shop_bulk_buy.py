@@ -8,7 +8,7 @@ import cv2
 from maa.custom_action import CustomAction
 
 from maapetit.agent.client_config import parse_custom_param
-from maapetit.agent.cooking_vision import CookingVision
+from maapetit.agent.cooking.vision import CookingVision
 from maapetit.agent.daily.runtime import Runtime
 from maapetit.agent.game_view import ocr_roi
 from maapetit.agent.img_types import Frame

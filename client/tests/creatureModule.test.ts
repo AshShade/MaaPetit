@@ -3,13 +3,13 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SelectDropdownProps } from '@/components/ui/SelectDropdown';
 import i18n, { setLanguage } from '@/i18n';
-import { creatureCollection } from '@/modules/creature/collection';
-import { areaForCreature } from '@/modules/creature/useCreatureBrowser';
-import { creatureAreas, creatureById, creatures, isCreatureAvailableInSeason } from '@/utils/handbookCreatures';
-import { isletsForCreature } from '@/utils/handbookStarsea';
+import { creatureCollection } from '@/records/creaturePlan';
+import { areaForCreature } from '@/features/creatures/useCreatureBrowser';
+import { creatureAreas, creatureById, creatures, isCreatureAvailableInSeason } from '@/catalog/handbookCreatures';
+import { isletsForCreature } from '@/catalog/handbookStarsea';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
-vi.mock('@/components/handbook/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
+vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 vi.mock('@/components/ui/SelectDropdown', async (original) => ({
   ...await original<typeof import('@/components/ui/SelectDropdown')>(),
   SelectDropdown: (props: SelectDropdownProps) =>
@@ -26,7 +26,7 @@ vi.mock('@/components/ui/SelectDropdown', async (original) => ({
     ),
 }));
 
-import { CreatureWorkbenchModal } from '@/components/CreatureWorkbenchModal';
+import { CreatureWorkbenchModal } from '@/features/creatures/CreatureWorkbenchModal';
 
 const OWNED_KEY = 'maapetit-creature-owned-v1';
 

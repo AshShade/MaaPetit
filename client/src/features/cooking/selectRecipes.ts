@@ -1,10 +1,10 @@
-import { matchesNeighborGift } from '@/utils/cookingNeighborGifts';
-import type { NeighborGiftFilter } from '@/utils/neighborGifts';
-import { recipeUsesItem } from '@/utils/handbookCooking';
-import { filterRecipes, type BuffFamilyId, type CookingApplianceId, type DishCategoryId, type DishQuality } from '@/utils/cuisineRecipes';
-import { sortRecipes, type RecipeSortMode } from '@/utils/recipeValue';
-import { explorable } from '@/utils/cookingAutoCookPlan';
-import { matchesStatusFilters, type StatusFilters, unlockLevelKey, type UnlockLevelKey } from '@/utils/cuisineRecipeStatus';
+import { matchesNeighborGift } from '@/catalog/cookingNeighborGifts';
+import type { NeighborGiftFilter } from '@/catalog/neighborGifts';
+import { recipeUsesItem } from '@/catalog/handbookCooking';
+import { filterRecipes, type BuffFamilyId, type CookingApplianceId, type DishCategoryId, type DishQuality } from '@/catalog/recipes';
+import { sortRecipes, type RecipeSortMode } from '@/catalog/recipeValue';
+import { explorable } from '@/records/cookingPlan';
+import { matchesStatusFilters, type StatusFilters, unlockLevelKey, type UnlockLevelKey } from '@/records/recipeStatus';
 import type { useRecipeRecord } from './useRecipeRecord';
 
 interface RecipeFilters {

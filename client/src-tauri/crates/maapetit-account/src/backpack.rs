@@ -2,7 +2,7 @@
 //!
 //! Stored in `config/backpack/CN/<uid>.json`, or `config/backpack/default.json` before any
 //! game account is known, with one section per kind of item. An item belongs to one section
-//! only, whichever scan saw it, so it has one count. The agent (`backpack_record.py`) reads
+//! only, whichever scan saw it, so it has one count. The agent (`shared/backpack_record.py`) reads
 //! and writes the same file; writers hold the cooking record's lock.
 //!
 //! A section also notes what gifts took out of it since it was counted (`Gifts`).
@@ -116,7 +116,7 @@ impl Backpack {
 /// when they say something, the same in every section.
 ///
 /// A count that is read or entered again already is without the gifts before it, so whoever does that
-/// drops what is noted of it here (`recount`, and `merge_inventory_levels` in `cuisine_record.py`), and a
+/// drops what is noted of it here (`recount`, and `merge_inventory_levels` in `cooking/record.py`), and a
 /// scan that replaces a section leaves the fields out. What is still noted can go back, and nothing else
 /// can: no time has to be compared for that.
 pub(crate) struct Gifts {

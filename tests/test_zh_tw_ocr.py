@@ -15,6 +15,7 @@ from maapetit.agent.action.daily_tasks import InspectUIAction
 from maapetit.agent.action.npc_chat import _compact_text, _is_chat_text, _is_exit_text, _is_submenu_text
 from maapetit.agent.action.recipe_hint import recipe_key
 from maapetit.agent.action.shop_bulk_buy import ITEM_EXACT_NAMES, _clean_ocr_label
+from maapetit.agent.album.l2.album import canonical_name
 from maapetit.agent.creature_catalog import lookup_creature, match_known_creature_in_text
 from maapetit.agent.daily.catalog import (
     DEFAULT_DIALOGUE_CHOICE_BLACKLIST,
@@ -33,7 +34,6 @@ from maapetit.agent.fishing_vision import (
 )
 from maapetit.agent.harvest_vision import extract_creature_dialogue_info
 from maapetit.agent.network_recovery import classify_network_disconnect_hits
-from maapetit.agent.next.l2.album import canonical_name
 from maapetit.agent.recipe_survey import (
     PICKER_LABEL_ROI,
     PICKER_NAME_ROI,

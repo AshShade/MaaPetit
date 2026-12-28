@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AudioLines, CircleAlert, Info, Loader2, ShieldCheck, Square } from 'lucide-react';
-import { HandbookModal } from '@/components/handbook/HandbookUI';
+import { HandbookModal } from '@/components/ui/HandbookUI';
 import { MusicBuguLibraryModal } from '@/components/MusicBuguLibraryModal';
 import { MusicSourcePicker } from '@/components/MusicSourcePicker';
 import { MusicTemplatesPanel } from '@/components/MusicTemplatesPanel';

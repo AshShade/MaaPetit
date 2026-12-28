@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { uiLanguage } from '@/i18n';
 import { Check, ChevronRight, MapPin, X } from 'lucide-react';
-import { IsletChestRow, type ChestMark } from '@/components/handbook/IsletChest';
+import { IsletChestRow, type ChestMark } from './IsletChest';
 import clsx from 'clsx';
-import { handbookName, neighborText } from '@/utils/handbook';
-import { getCompanions, neighborById } from '@/utils/handbookNeighbors';
-import { flowerTargets } from '@/utils/handbookFlowers';
+import { handbookName, neighborText } from '@/catalog/gameNames';
+import { getCompanions, neighborById } from '@/catalog/handbookNeighbors';
+import { flowerTargets } from '@/catalog/handbookFlowers';
 import { type FlowerFamilyId, type FlowerColorId } from '@/utils/flowerHybrid';
 import {
   galaxies,
@@ -19,10 +19,10 @@ import {
   isletsForCreature,
   starItems,
   type Islet,
-} from '@/utils/handbookStarsea';
-import { HandbookLink, HandbookSection, handbookControl } from '@/components/handbook/HandbookUI';
-import { HandbookItemIcon } from '@/components/handbook/HandbookItemIcon';
-import { galaxyInfo, starItemLabel } from './labels';
+} from '@/catalog/handbookStarsea';
+import { HandbookLink, HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
+import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
+import { galaxyInfo, starItemLabel } from '@/catalog/starseaLabels';
 import { caughtProgress } from './useStarseaProgress';
 
 function caughtSuffix(ids: readonly string[], caught: ReadonlySet<string>): string {

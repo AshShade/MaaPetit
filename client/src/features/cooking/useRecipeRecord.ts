@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
-import { CUISINE_RECIPES, isZeroRareRecipe, type DishCategoryId } from '@/utils/cuisineRecipes';
-import { explorable } from '@/utils/cookingAutoCookPlan';
-import { useCuisineRecordStore } from '@/stores/cuisineRecordStore';
-import { hasCuisineAlbumData, ownedRecipeIds } from '@/utils/cuisineOwnedRecipes';
+import { CUISINE_RECIPES, isZeroRareRecipe, type DishCategoryId } from '@/catalog/recipes';
+import { explorable } from '@/records/cookingPlan';
+import { useCuisineRecordStore } from '@/records/cooking/store';
+import { hasCuisineAlbumData, ownedRecipeIds } from '@/records/cooking';
 import {
   PROFICIENCY_LEVELS,
   canCookFromInventory,
@@ -12,7 +12,7 @@ import {
   type ProficiencyFilter,
   type UnlockStatus,
   uncookedReason,
-} from '@/utils/cuisineRecipeStatus';
+} from '@/records/recipeStatus';
 
 export function useRecipeRecord(open: boolean) {
   // 按账号的料理记录：烹饪等级、每道菜的状态、库存和图鉴收集（切换账号时跟着换）

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from maapetit.agent import cuisine_record as record
-from maapetit.agent.backpack_record import INGREDIENTS, read_backpack, write_section
+from maapetit.agent.cooking import record
+from maapetit.agent.shared.backpack_record import INGREDIENTS, read_backpack, write_section
 
 
 def test_unseen_levels_remain_unknown_until_read(tmp_path, monkeypatch):
@@ -78,8 +78,8 @@ def test_a_full_scan_already_knows_the_other_levels_are_zero(tmp_path):
 
 
 def test_a_partial_sum_never_replaces_the_previous_level(tmp_path, monkeypatch):
-    from maapetit.agent.next.l3.cooking_slots import Survey
-    from maapetit.agent.next.l4.cooking_auto_cook import Account
+    from maapetit.agent.cooking.slots.l3.slots import Survey
+    from maapetit.agent.cooking.plans.l4.auto_cook import Account
 
     monkeypatch.setattr(record, "_root", lambda root=None: tmp_path)
     account = Account(None)
@@ -100,7 +100,7 @@ GIVEN = [case for case in EDITS if "given" in (case["before"] or {})]
 
 @pytest.mark.parametrize("case", GIVEN, ids=[case["name"] for case in GIVEN])
 def test_a_level_read_again_forgets_the_gifts_as_one_entered_by_hand(case, tmp_path):
-    """The same cases as for the hand edits of the client (``cuisine.rs``, ``cuisineInventory.ts``)."""
+    """The same cases as for the hand edits of the client (``cuisine.rs``, ``records/inventory/inventory.ts``)."""
     write_section(tmp_path, "default", INGREDIENTS, case["before"], "2026-12-21T00:00:00Z")
     readings = {material: {star: count for star, count in enumerate(counts, 1) if count is not None}
                 for material, counts in case["changes"].items()}

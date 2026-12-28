@@ -4,7 +4,7 @@
  * workbench. Simplified Chinese (zh-CN), English (en-US), and Vietnamese (vi-VN)
  * live directly in cropPlanting.ts / cropPlantingData.ts.
  */
-import type { FertilizerId } from '@/features/crop/fertilizer';
+import type { FertilizerId } from '@/catalog/fertilizer';
 import type { MutantColorTag } from './cropPlantingData';
 
 export type ExtraCropLocale = 'zh-TW' | 'ja' | 'ko';

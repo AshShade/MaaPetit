@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { cuisineById } from '@/utils/handbookCooking';
+import { cuisineById } from '@/catalog/handbookCooking';
 
 export function useRecipeNavigation(open: boolean, isPage: boolean, initialRecipeId?: string | null, jumpSeq?: number) {
   const [tab, setTab] = useState<'recipes' | 'inventory' | 'autoCook' | 'explore'>('recipes');

@@ -1,18 +1,18 @@
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CookingWorkbenchModal } from '@/components/CookingWorkbenchModal';
-import { CUISINE_RECIPES, isZeroRareRecipe } from '@/utils/cuisineRecipes';
+import { CookingWorkbenchModal } from '@/features/cooking/CookingWorkbenchModal';
+import { CUISINE_RECIPES, isZeroRareRecipe } from '@/catalog/recipes';
 import {
   MIRACLE_FEAST_TOP_COUNT,
   cuisineByName,
   miracleFeastForRecipe,
   miracleFeastSourceRecipes,
-} from '@/utils/handbookCooking';
+} from '@/catalog/handbookCooking';
 import i18n, { setLanguage } from '@/i18n';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
-vi.mock('@/components/handbook/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
+vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 
 describe('miracle feast source recipe helpers', () => {
   const expectedCounts: ReadonlyArray<readonly [string, number, string]> = [

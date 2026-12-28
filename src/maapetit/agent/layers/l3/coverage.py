@@ -3,9 +3,10 @@
 A row that was seen is there. That another one is *not* there, or that these are all, takes a proof: the top of the
 list, its end, and a certain place for every page between them.
 
-An end is proven in one of five ways (``Walk.turn``), the first of which sends nothing:
+An end is proven in one of six ways (``Walk.turn``), the first two of which send nothing:
 
 - the rows on the picture and the scroll bar beside them both say so (``Sign.AGREED``);
+- the picture is past all that the list is read for, and nothing of that comes any more (``past``);
 - the picture shows something only an end has (``Sign.PROOF``), and the list does not go on;
 - it stands as at an end, which also happens elsewhere (``Sign.CHANCE``), and the move before stopped clearly short of
   its whole way;
@@ -84,6 +85,11 @@ class Part[T](_NoYesOrNo):
 type Covered[T] = Whole[T] | Part[T]
 
 
+def mapped[T, U](covered: Covered[T], by: Callable[[T], U]) -> Covered[U]:
+    """What was read, as ``by`` takes it: of the list as much was seen as before."""
+    return Whole(by(covered.all)) if isinstance(covered, Whole) else Part(by(covered.seen), covered.missing)
+
+
 @dataclass
 class Coverage:
     """What a walk through a list has proven about its ends so far: nothing, until it got there."""
@@ -108,13 +114,14 @@ class Walk[Page]:
     """The way through a list, one page after the other: ``page`` is what it shows now, on the picture ``seen``."""
 
     def __init__(self, paged: PagedList[Page], seen: Observation, *, opened: bool = False,
-                 enough: Callable[[], bool] = lambda: False):
+                 enough: Callable[[], bool] = lambda: False, past: Callable[[Observation], bool] = lambda seen: False):
         """``opened``: the list was opened a moment ago, and lists of its kind open at their top. ``enough``: whether so many
-        were read on the way down as there are, where that is known. It is asked where the list seems to stop."""
+        were read on the way down as there are, where that is known. It is asked where the list seems to stop. ``past``: whether
+        a picture shows that nothing comes any more of what the list is read for, though the list goes on. Two of them have to."""
         self._list = paged
         self.seen, self.page = seen, paged.page(seen)
         self.coverage = Coverage()
-        self._opened, self._enough = opened, enough
+        self._opened, self._enough, self._past = opened, enough, past
         self._works = False  # the usual way of moving it did so before
         self._cut_short: bool | None = None  # the way (up: True) on which the last move ended early
         self._late = NO_MOVE  # what the list may still have gone, or go, since ``page``
@@ -139,7 +146,7 @@ class Walk[Page]:
         ``coverage`` then says whether that is its top, or its end, for certain."""
         if not self._list.is_current(self.seen):
             self.look_again()
-        if self._list.sign(self.seen, self.page, top=upward) is Sign.AGREED:
+        if self._list.sign(self.seen, self.page, top=upward) is Sign.AGREED or not upward and self._is_past():
             return self._stop(upward, SEEN, self._late)
         # A move that seems to do nothing may be answered late: it is counted in until a page tells.
         sent, idle = self._late, 0
@@ -159,6 +166,9 @@ class Walk[Page]:
             if idle >= AT_A_SIGN and self._at_an_end(page, upward):
                 return self._stop(upward, SEEN, NO_MOVE)
         return self._away_and_back(sent, upward)
+
+    def _is_past(self) -> bool:
+        return self._past(self.seen) and self._past(self._list.settle().latest)
 
     def _at_an_end(self, page: Page, upward: bool) -> bool:
         sign = self._list.sign(self.seen, page, top=upward)
@@ -216,9 +226,10 @@ class ListReader[Row: RowAt](Walk[Sequence[Row]]):
     ``read`` goes through it at once, for whoever looks at the rows afterwards. ``pages`` stops on every page, for whoever
     has something to do there."""
 
-    def __init__(self, paged: RowList[Row], seen: Observation, name: str, *, opened: bool = False):
+    def __init__(self, paged: RowList[Row], seen: Observation, name: str, *, opened: bool = False,
+                 past: Callable[[Observation], bool] = lambda seen: False):
         """``name``: what the player calls the list."""
-        super().__init__(paged, seen, opened=opened)
+        super().__init__(paged, seen, opened=opened, past=past)
         self._paged, self._name = paged, name
         self.rows = JoinedRows(self.page, paged, name)
         self._has_outermost = True  # its first and its last row were read

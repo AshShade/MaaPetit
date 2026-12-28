@@ -16,7 +16,7 @@ from unittest.mock import patch
 import numpy as np
 
 from maapetit.agent.cooking.catalog import load_catalog, load_tiers
-from maapetit.agent.cooking.plans.l4.auto_cook import Recipes
+from maapetit.agent.cooking.plans.l4.limits import Limits
 from maapetit.agent.cooking.value.l4.value_cook import LEAST, LOOSER, OPEN_TO, Pantry, value_cook_task
 from maapetit.agent.cooking.value.l4.value_plan import (
     Combo,
@@ -28,13 +28,15 @@ from maapetit.agent.cooking.value.l4.value_plan import (
     sale,
     schedule,
 )
+from maapetit.agent.cooking.recipe_facts import Recipes
 from maapetit.agent.cooking.recipes.l2.recipe_list import RecipeListVision
 from maapetit.agent.cooking.recipes.l3.recipe_list import PENDING, RecipeListMacros
 from maapetit.agent.cooking.slots.l2.picker import SlotIcon
-from maapetit.agent.cooking.stove.l3.stove import CookRun
+from maapetit.agent.cooking.stove.l3.cook import CookEnded, CookRun
+from maapetit.agent.cooking.vision.ingredient_grid import COLUMN_X
 from maapetit.agent.layers.l1 import Observation
 from maapetit.agent.task_control import TaskStopped
-from tests.test_cooking_auto_cook import KitchenMacros, RefillingKitchen
+from tests.test_cooking_auto_cook import KitchenMacros, RefillingKitchen, parts
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -241,7 +243,7 @@ class SelectedDishTest(unittest.TestCase):
             RecipeListMacros(RecipeListVision(self.ops), None).selected_dish({"时鱼汤"})
 
 
-FISH = [(68 * column, 196) for column in range(3, 10)]
+FISH = [(x, y) for y in (196, 265) for x in COLUMN_X]  # where the stacks of a list lie
 
 
 class Kitchen(RefillingKitchen):
@@ -286,8 +288,7 @@ class ValueCookTaskTest(unittest.TestCase):
         screen.takes = dict(zip((screen.SLOT, screen.OTHER), Recipes.load().slots.get(dish, ())))
         self.shown = []
         self.metrics = {}
-        kitchen = SimpleNamespace(stove=self.stove, free=None, catalog=SimpleNamespace(
-            selected_dish=lambda names: (dish, tier) if dish in names else None))
+        kitchen = parts(SimpleNamespace(selected_dish=lambda names: (dish, tier) if dish in names else None), self.stove)
         with patch.object(self.stove.task, "overlay", create=True, return_value=contextlib.nullcontext(self.shown.append)), \
                 patch.object(self.stove.task, "account_key", create=True, return_value=None), \
                 patch("maapetit.agent.telemetry.record_task_metrics", side_effect=lambda **kw: self.metrics.update(kw)):
@@ -528,7 +529,7 @@ class ValueCookTaskTest(unittest.TestCase):
         shop = {"肉", "蛋", "奶"}
         seen = set()
         for dish, slots in recipes.slots.items():
-            pantry = Pantry(recipes, materials, dish, keep=0, max_rank=3, max_stars=3, limits=dict.fromkeys(OPEN_TO, 1))
+            pantry = Pantry(recipes, materials, dish, Limits(max_rank=3, max_stars=3), dict.fromkeys(OPEN_TO, 1))
             for index, (names, units) in enumerate(zip(slots, pantry.slots)):
                 used = {unit.name for unit in units}
                 self.assertTrue(used, dish)
@@ -609,7 +610,7 @@ class ValueCookTaskTest(unittest.TestCase):
         # Not read off the screen: the record says, and without one nothing is cooked.
         self.assertFalse(self.run_task(screen, tier=None))
         self.assertIn("熟练度没读出来", screen.logs[-1])
-        with patch("maapetit.agent.cooking.plans.l4.auto_cook.Account.proficiency", return_value=4):
+        with patch("maapetit.agent.cooking.dish.l4.account.Account.proficiency", return_value=4):
             self.assertTrue(self.run_task(screen, tier=None, preview=True))
         self.assertFalse(self.run_task(screen, dish="没有这道菜"))
         self.assertIn("没有读到选中的菜", screen.logs[-1])
@@ -627,9 +628,9 @@ class ValueCookTaskTest(unittest.TestCase):
         screen = self.kitchen(("草鱼", 1, 0, 30), ("罗非鱼", 1, 0, 30), ("鲑鱼", 1, 0, 30))
         runs = []
 
-        def cook(self, *, choices, **kwargs):
-            runs.append(tuple(choice.name for choice in choices))
-            return CookRun(stop_reason="ingredient_choice_failed", notes=["没能把「草鱼」放进槽位"])
+        def cook(self, order, rules, **kwargs):
+            runs.append(tuple(choice.name for choice in order.choices))
+            return CookRun(stop_reason="ingredient_choice_failed", note="没能把「草鱼」放进槽位")
 
         with patch.object(KitchenMacros, "cook", cook):
             self.assertFalse(self.run_task(screen))
@@ -640,20 +641,19 @@ class ValueCookTaskTest(unittest.TestCase):
         screen = self.kitchen(("草鱼", 1, 0, 30), ("罗非鱼", 1, 0, 30))
         rounds = KitchenMacros._round
 
-        def full(self, run, ready, command, screenshots, mask_uid):
-            if run.rounds:
-                run.stop_reason = "backpack_full"
-                return False
-            return rounds(self, run, ready, command, screenshots, mask_uid)
+        def full(self, cook, ready, start):
+            if cook.run.rounds:
+                raise CookEnded("backpack_full")
+            return rounds(self, cook, ready, start)
 
         with patch.object(KitchenMacros, "_round", full):
             self.assertTrue(self.run_task(screen))
         self.assertEqual((self.metrics["portions"], screen.logs[-1]), (5, "性价比做饭结束：背包已满。"))
 
-        def stop(self, run, ready, command, screenshots, mask_uid):
-            if run.rounds:
+        def stop(self, cook, ready, start):
+            if cook.run.rounds:
                 raise TaskStopped("任务已停止")
-            return rounds(self, run, ready, command, screenshots, mask_uid)
+            return rounds(self, cook, ready, start)
 
         with patch.object(KitchenMacros, "_round", stop), self.assertRaises(TaskStopped):
             self.run_task(screen)

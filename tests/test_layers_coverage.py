@@ -20,7 +20,7 @@ import pytest
 
 from maapetit.agent.layers.l2.closed_loop import DetectionFailed
 from maapetit.agent.layers.l3.cards import MAX_UNREAD, UnreadCards
-from maapetit.agent.layers.l3.coverage import SEEN, Coverage, End, ListReader, Part, Walk, Whole
+from maapetit.agent.layers.l3.coverage import SEEN, Coverage, End, ListReader, Part, Walk, Whole, mapped
 from tests._packages import AGENT, FEATURES, modules
 from tests._report import report
 from tests._shelf import PITCH, SHOWN, Row, Shelf, different
@@ -441,6 +441,11 @@ def test_a_list_is_whole_only_when_everything_about_it_was_shown():
         assert isinstance(covered, Part) and covered.seen == "rows" and missing in covered.missing
 
 
+def test_what_was_read_may_be_taken_another_way_and_is_no_more_of_the_list_for_that():
+    assert mapped(Whole([1, 2]), len) == Whole(2)
+    assert mapped(Part([1, 2], "没有反应"), len) == Part(2, "没有反应")
+
+
 def test_a_part_cannot_be_read_as_if_it_were_whole():
     # The type check then refuses a caller that does not tell them apart.
     assert not {field.name for field in fields(Whole)} & {field.name for field in fields(Part)}
@@ -454,9 +459,9 @@ def test_a_part_cannot_be_read_as_if_it_were_whole():
 # about it than the walk, and needs evidence that a reviewer can check.
 OWN_PROOF = {
     "album/l4/album_scan.py _scan_tab Whole": "its title said twice in a row that none of so many is collected, so there is nothing to go through",
-    "cooking/ingredients/l3/ingredient_list.py of Whole": "the first row whole where the list starts, every page placed by the rows it shares "
-                                                         "with the one before, and the thumb at the bottom of its track or bare paper below the last row",
-    "cooking/recipes/l3/recipe_list.py read_tab Whole": "the end of the list came into view, and the header has as many mastered as were read",
+    "cooking/free/l3/free_tray.py stock SEEN": "it goes through several lists, and fails when the walk did not see one of them whole",
+    "cooking/recipes/l3/recipe_list.py select_dish Whole": "the dish is selected, and that it is there takes no more; or no tab has its kind",
+    "cooking/slots/l3/picker_list.py find Whole": "it is on the page in view, and that it is there takes no more",
     "crafting/l3/crafting.py find Whole": "the card shows, and that it is there takes no more",
 }
 
@@ -494,7 +499,7 @@ def test_nobody_declares_a_list_seen_without_saying_what_shows_it():
             if isinstance(function, ast.FunctionDef) and path.stem not in ("coverage", "paging"):
                 where = f"{path.relative_to(AGENT).as_posix()} {function.name}"
                 found |= {f"{where} {name}" for name in declared(function)}
-                found |= {where} if function.name == "room_below" else set()
+                found |= {where} if function.name in ("room_below", "past_all") else set()
     shown = OWN_PROOF | {who: what for name in DRAWN_LISTS for who, what in import_module(name).PROOF.items()}
     assert found == set(shown), "what shows it? A list says so in tests/drawn_lists, as PROOF"
 
@@ -513,10 +518,6 @@ def test_a_scan_says_whether_it_saw_the_whole_list(capfd):
 # when its list goes through ``Walk``, and a new list has none. A list with a scroll bar beside it costs no more that way: it ends
 # without an input where the rows and the bar both say so (``RowList.part_shown``).
 OWN_TURNS = {
-    "cooking/free/l3/free.py": "the stacks for the tray",
-    "cooking/ingredients/l3/ingredient_list.py": "the list that the scan of the ingredients reads",
-    "cooking/recipes/l3/recipe_list.py": "the cards of the recipe list",
-    "cooking/slots/l3/slots.py": "the list of a slot",
     "crafting/l3/crafting.py": "only a leap through rows that the walk has seen",
 }
 

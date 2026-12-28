@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from maapetit.agent.cooking.catalog import CookingCatalog, load_catalog
+from maapetit.agent.cooking.names import PROFICIENCY_NAMES
 from maapetit.agent.cooking.recipes.l3.recipe_list import PENDING, RECIPE_TABS, RecipeListMacros, TabReading
 from maapetit.agent.cooking.text import CookingText, account_text
 from maapetit.agent.layers.l3.coverage import Covered, Whole
@@ -25,7 +26,6 @@ from maapetit.agent.shared.l4.reading import KeptReport
 
 LABEL = "菜谱扫描"
 PENDING_PROFICIENCY = 0  # 待掌握 in the record
-PROFICIENCY_NAMES = {0: "待掌握", 1: "入门", 2: "掌握", 3: "熟练", 4: "完美"}
 
 
 def report_path() -> Path:

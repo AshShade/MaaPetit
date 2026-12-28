@@ -11,6 +11,9 @@ import unicodedata
 from maapetit.agent.cooking.catalog import CookingCatalog, load_catalog
 from maapetit.agent.zh_text import normalize_zh_recipe_name
 
+# How well the game has a dish by now, in its words (``record.PROFICIENCY_LEVELS``)
+PROFICIENCY_NAMES = {0: "待掌握", 1: "入门", 2: "掌握", 3: "熟练", 4: "完美"}
+
 
 def recipe_key(text: str) -> str:
     """A dish or ingredient name as it is compared: no punctuation, one width and case, and the

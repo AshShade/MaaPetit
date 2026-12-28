@@ -17,8 +17,8 @@ from maapetit.agent import file_io
 from maapetit.agent.cooking import record
 from maapetit.agent.cooking.catalog import load_renamed
 from maapetit.agent.cooking.collected import not_collected
-from maapetit.agent.cooking.plans.l4.auto_cook import Account
-from maapetit.agent.cooking.stove.l3.stove import Used
+from maapetit.agent.cooking.dish.l4.account import Account
+from maapetit.agent.cooking.stock.units import Used
 from maapetit.agent.shared import account_files
 from maapetit.agent.shared.backpack_record import backpack_path
 

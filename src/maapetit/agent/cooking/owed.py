@@ -1,5 +1,5 @@
-"""What a run of the kitchen did that is not in the cooking record yet: what it read of the stock, what it used of it, and the dishes that
-the game turned out to know.
+"""What a run of the kitchen did that is not in the cooking record yet: what it read of the stock, used of it or may have used, and the
+dishes that the game turned out to know.
 
 It belongs into the record of the account whose game it is. Whose that is, and whether that is certain, says the ``Account`` of the run.
 Until it is, all of this is owed to the record, and so it is while that cannot be written. The run reckons with it all the same
@@ -19,7 +19,7 @@ from maapetit.agent.shared.inventory import Inventory
 
 Log = Callable[[str], None]
 # What the player hears when the stock cannot be written, by what was done last.
-NOT_WRITTEN = {"read": "选料盘点未能写入库存记录", "used": "用掉的食材没能记进库存记录"}
+NOT_WRITTEN = {"read": "选料盘点未能写入库存记录", "used": "用掉的食材没能记进库存记录", "maybe": "最后一轮不知道做没做成，没能在库存记录里注明"}
 
 
 def taken_off(what: str, units: Mapping[str, int]) -> str:
@@ -29,10 +29,10 @@ def taken_off(what: str, units: Mapping[str, int]) -> str:
 
 @dataclass
 class StockChange:
-    """What the run read of the stock, or used of it, in the words of the record: units by material and star level. ``names`` says how the
-    materials are called."""
+    """What the run read of the stock, used of it or, when nobody saw the end of a cook, may have used, in the words of the record: units
+    by material and star level. ``names`` says how the materials are called."""
 
-    how: Literal["read", "used"]
+    how: Literal["read", "used", "maybe"]
     levels: Mapping[str, Mapping[int, int]]
     names: Mapping[str, str]
     left_out: list[str] | None = None  # the materials that this could not be done for; None while it is owed
@@ -41,7 +41,7 @@ class StockChange:
         """Change ``inventory`` accordingly. Gives the materials that this could not be done for."""
         if self.how == "read":
             return record.merge_inventory_levels(inventory, self.levels)
-        return record.consume_inventory(inventory, self.levels)
+        return record.consume_inventory(inventory, self.levels, seen=self.how == "used")
 
     @property
     def written(self) -> Counter[str]:
@@ -69,6 +69,8 @@ def _told(changes: Iterable[StockChange]) -> Iterator[str]:
         yield f"已按选料盘点更新 {len(done['read'])} 种食材的库存。"
     if left_out["used"]:
         yield f"库存记录里没有{_quoted(left_out['used'])}的数量，没有扣。"
+    if done["maybe"]:
+        yield f"最后一轮不知道做没做成，可能用掉的{_quoted(done['maybe'])}在库存记录里先算拿不准，下次扫描库存或选料时重新数。"
 
 
 class Owed:

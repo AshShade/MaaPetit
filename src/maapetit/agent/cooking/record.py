@@ -43,6 +43,9 @@ class CookingRecordError(RecordError):
     """The record could not be read or written safely."""
 
 
+RECORD_ERRORS = (RuntimeError, ValueError)  # what comes of a record that cannot be read or written: the one above is a RuntimeError
+
+
 @contextmanager
 def _refused_as_record_error() -> Generator[None, None, None]:
     """What the files and the inventory refuse is an error of the record to those who read or write it."""
@@ -54,7 +57,6 @@ def _refused_as_record_error() -> Generator[None, None, None]:
         raise CookingRecordError(str(error)) from error
 
 
-RECORD_ERRORS = (RuntimeError, ValueError)  # what comes of a record that cannot be read or written: the one above is a RuntimeError
 def cuisine_dir(root: Path | None = None) -> Path:
     return config_dir(root) / "cuisine"
 

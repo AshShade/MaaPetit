@@ -10,15 +10,17 @@ from typing import get_args
 import pytest
 
 from maapetit.agent.cooking import record
+from maapetit.agent.cooking.dish.l4.account import Account
+from maapetit.agent.cooking.free.l3.free_cook import FreeCookResult
 from maapetit.agent.cooking.ingredients.l3.ingredient_list import IngredientListMacros
 from maapetit.agent.cooking.names import MaterialIndex
-from maapetit.agent.cooking.plans.l4.auto_cook import Account
+from maapetit.agent.cooking.plans.l4.auto_cook import auto_cook_task
 from maapetit.agent.cooking.recipes.l3.recipe_list import RECIPE_TABS, TabReading
 from maapetit.agent.cooking.ingredients.l4.inventory_scan import InventoryReport, scan_inventory
 from maapetit.agent.cooking.recipes.l4.recipe_scan import RecipeReport, scan_recipes
-from maapetit.agent.cooking.slots.l3.slots import Survey
-from maapetit.agent.cooking.stove.l3.stove import Used
-from maapetit.agent.layers.l3.coverage import Part
+from maapetit.agent.cooking.stock.units import Used
+from maapetit.agent.cooking.stove.l3.cook import CookRun
+from maapetit.agent.layers.l3.coverage import Part, Whole
 from maapetit.agent.layers.l3.failure import MacroFailed
 from maapetit.agent.layers.l4 import task_report
 from maapetit.agent.layers.l4.task_report import run_task
@@ -28,10 +30,10 @@ from maapetit.agent.shared.current_account import AccountUnknown, GameAccount, R
 from maapetit.agent.shared.l4.reading import AccountReport, KeptReport
 from maapetit.agent.task_control import TaskStopped
 from tests.backpack_file import put_stock
+from tests.cooking_stock_parts import survey
 from tests.test_cooking_inventory_scan import FakeList, distinct_rows
+from tests.test_cooking_task import FISH_SOUP, GRASS_CARP, HOTPOT, MUSHROOM_SOUP, SALMON, dish, kitchen, report  # noqa: F401
 
-FISH_SOUP, MUSHROOM_SOUP, HOTPOT = "时鱼汤", "菌菇鲜鱼羹", "家常什锦砂锅"  # the last is made only in free cooking
-GRASS_CARP, SALMON = "41002", "41270"
 FIRST, OTHER = "CN:100000001", "CN:200000002"
 UNREAD = get_args(Unread.__value__)
 WRONG = "CN:100000007"  # the first one with a digit read wrong
@@ -138,12 +140,12 @@ def test_what_a_run_does_goes_into_the_record_of_the_one_whose_game_it_is(two_ac
     said = []
     with playing(*uids, said=said) as account:
         account.consume(carp(3), said.append)
-        assert account.stock("草鱼") == 6  # the run reckons with it, written or not
+        assert account.stock.count("草鱼") == 6  # the run reckons with it, written or not
         account.consume(carp(2), said.append)
-        assert account.stock("草鱼") == 4
+        assert account.stock.count("草鱼") == 4
         account.mark_learned(MUSHROOM_SOUP, "banquet", said.append, explored=True)
     assert left(FIRST, OTHER) == [4 if key == goes_to else 9 for key in (FIRST, OTHER)]
-    assert [key for key in (FIRST, OTHER) if MUSHROOM_SOUP in record.read_record(key)["recipes"]] == ([goes_to] if goes_to else [])
+    assert [key for key in (FIRST, OTHER) if MUSHROOM_SOUP in learned(key)] == ([goes_to] if goes_to else [])
     lost = [f"{UNSURE}用掉的食材没有从库存里扣，学会的菜没有记下，可以重新扫描库存和菜谱。"]
     assert [line for line in said if UNSURE in line] == ([] if goes_to else lost)
 
@@ -152,13 +154,14 @@ def test_what_had_to_wait_is_written_in_one_go(two_accounts, monkeypatch):
     written, said = [], []
     monkeypatch.setattr(account_files, "emit_records_written", lambda: written.append(left(FIRST, OTHER)))
     with playing(*[None] * 7, OTHER, said=said) as account:
-        account.update_stock({"草鱼": Survey(3, ((1, 0, 8),))}, said.append)
-        for _ in range(2):
-            account.consume(carp(2), said.append)
+        account.update_stock({"草鱼": Whole(survey("草鱼", (1, 0, 8)))}, said.append)
+        account.consume(carp(2), said.append)
+        account.may_have_used(carp(2), said.append)  # nobody saw the end of that one, and it did not wait for another look
         assert written == []
         account.consume(carp(1), said.append)
         assert written == [[9, 3]]
-    assert (len(written), said) == (1, ["已按选料盘点更新 1 种食材的库存。", "库存记录已扣掉前面用掉的：草鱼 4 个。"])
+    assert (len(written), said) == (1, ["已按选料盘点更新 1 种食材的库存。", "最后一轮不知道做没做成，可能用掉的「草鱼」在库存记录里先算拿不准，下次扫描库存或选料时重新数。",
+                                        "库存记录已扣掉前面用掉的：草鱼 2 个。"])
 
 
 def test_with_one_account_known_a_run_writes_as_it_goes(two_accounts):
@@ -227,11 +230,39 @@ def test_what_was_used_before_a_list_was_read_does_not_come_off_what_that_showed
     busy += held
     with playing(*uids, said=said) as account:
         account.consume(carp(5), said.append)
-        account.update_stock({"草鱼": Survey(3, ((1, 0, 4),))}, said.append)
-        assert account.stock("草鱼") == 4
+        account.update_stock({"草鱼": Whole(survey("草鱼", (1, 0, 4)))}, said.append)
+        assert account.stock.count("草鱼") == 4
         busy.clear()
         account.consume(carp(1), said.append)
     assert left(FIRST, OTHER) == [3, 9]
+
+
+@pytest.mark.parametrize("free_again, first, told", [
+    (True, 6, "库存记录已扣掉前面用掉的：草鱼 3 个。"), (False, 9, "库存记录一直没能写入：有用掉的食材没有从库存里扣，可以重新扫描库存。"),
+], ids=["free again", "still busy"])
+def test_what_one_account_is_owed_goes_to_no_other(two_accounts, busy, free_again, first, told):
+    """Somebody else has logged in since, and the record of the one before was busy all the while."""
+    said = []
+    busy.append(1)
+    with playing(FIRST, OTHER, said=said) as account:
+        account.consume(carp(3), said.append)
+        if free_again:
+            busy.clear()
+        assert account.was_another()
+        busy.clear()
+        account.consume(carp(1), said.append)
+    assert (left(FIRST, OTHER), said[1:]) == ([first, 8], [told])
+
+
+def test_what_was_read_before_a_plan_begins_again_is_that_of_the_one_who_plays(two_accounts):
+    """The lists were theirs all along, whoever's record the run went by until then."""
+    said = []
+    with playing(*[None] * 6, OTHER, said=said) as account:
+        account.saw({"草鱼": Whole(survey("草鱼", (1, 0, 5)))}, said.append)
+        assert account.stock.count("草鱼") == 5
+        assert account.was_another()
+        assert (account.key(), account.stock.count("草鱼")) == (OTHER, 5)
+    assert (left(FIRST, OTHER), said) == ([9, 5], ["已按选料盘点更新 1 种食材的库存。"])
 
 
 def test_a_dish_that_waits_to_be_written_down_counts_as_collected(two_accounts):
@@ -247,10 +278,95 @@ def test_a_dish_that_waits_to_be_written_down_counts_as_collected(two_accounts):
 
 
 # ── a run of 自动做菜 ───────────────────────────────────────────────────
-def test_a_uid_that_reads_late_says_by_whose_record_a_run_goes(two_accounts):
-    """What it knew of the account that it was taken for goes with it."""
-    account = Account(SimpleNamespace(account_key=reads(*[None] * 5, OTHER)))  # type: ignore[arg-type]
-    assert [account.learned(FISH_SOUP), account.learned(FISH_SOUP), account.key()] == [True, False, OTHER]
+SOUPS = [dish(FISH_SOUP), dish(MUSHROOM_SOUP)]
+EXPLORE = [{**entry, "target": "unlock"} for entry in SOUPS]
+
+
+def learned(key):
+    return [name for name, entry in record.read_record(key)["recipes"].items() if entry["state"] == "unlocked"]
+
+
+def stock(key):
+    return record.read_record(key)["inventory"]["items"][GRASS_CARP]
+
+
+def test_without_a_uid_a_run_goes_by_the_record_that_the_client_opens_and_writes_into_none(two_accounts, kitchen):
+    kitchen.recipe_list.statuses = ["cookable", "unlearned", "cookable"]  # the first soup is learned by its record
+    assert auto_cook_task(kitchen, {"plan": EXPLORE, "explore": True})
+    assert len(kitchen.free.made) == 1
+    assert (learned(FIRST), stock(FIRST), learned(OTHER), stock(OTHER)) == ([FISH_SOUP], [9, 0, 0], [], [9, 0, 0])
+    assert kitchen.stove.logs[-1] == f"{UNSURE}用掉的食材没有从库存里扣，学会的菜没有记下，可以重新扫描库存和菜谱。"
+
+
+@pytest.mark.parametrize("params", [{}, {"plan": [dish(FISH_SOUP)]}, {"plan": [dish(HOTPOT, 3)]},
+                                    {"plan": [{**dish(MUSHROOM_SOUP, 0), "target": "unlock"}, dish(HOTPOT)], "explore": True}],
+                         ids=["selected dish", "list", "free cooking", "explore"])
+def test_a_run_that_is_stopped_says_that_nothing_was_taken_off(two_accounts, kitchen, params):
+    """Whichever way the dish came to be made. The stop comes once something was used."""
+    def at_the_stove(order, rules, *, stock, listener):
+        listener.progress(CookRun(rounds=1, portions=2, used=carp(2)))
+        raise TaskStopped("任务已停止")
+
+    def in_free_cooking(dish, *, uncounted, stock, cook=kitchen.free.cook):
+        if kitchen.free.made:
+            raise TaskStopped("任务已停止")
+        return cook(dish, uncounted=uncounted, stock=stock)
+
+    if "explore" in params:
+        kitchen.recipe_list.statuses = ["unlearned"]
+    kitchen.stove.cook, kitchen.free.cook = at_the_stove, in_free_cooking
+    with pytest.raises(TaskStopped):
+        auto_cook_task(kitchen, params)
+    assert (stock(FIRST), stock(OTHER)) == ([9, 0, 0], [9, 0, 0])
+    assert kitchen.stove.logs[-1].startswith(f"{UNSURE}用掉的食材没有从库存里扣")
+
+
+def test_a_uid_that_reads_before_anything_is_made_begins_the_plan_again(two_accounts, kitchen):
+    """By the record of the first account there is nothing to do for the first dish. The other one has not learned it."""
+    kitchen.stove.account_key = reads(*[None] * 5, OTHER)
+    kitchen.recipe_list.statuses = ["unlearned"]
+    assert auto_cook_task(kitchen, {"plan": [{**entry, "portions": 0} for entry in EXPLORE], "explore": True})
+    assert (learned(FIRST), stock(FIRST), learned(OTHER), stock(OTHER)) == ([FISH_SOUP], [9, 0, 0], [FISH_SOUP, MUSHROOM_SOUP], [7, 0, 0])
+    assert sum("从头来" in line for line in kitchen.stove.logs) == 1
+
+
+@pytest.mark.parametrize("uids", [[*[None] * 5, OTHER], [FIRST, OTHER]], ids=["late", "changes"])
+def test_a_uid_that_reads_once_something_is_made_ends_the_run_before_the_next_dish(two_accounts, kitchen, uids):
+    kitchen.stove.account_key = reads(*uids)
+    assert auto_cook_task(kitchen, {"plan": SOUPS}) is False
+    assert len(kitchen.stove.asked) == 1  # the second dish was planned by a record that is not theirs
+    told = kitchen.stove.logs[-1]
+    assert f"{MUSHROOM_SOUP}：没有做，游戏里登录的账号和开始时认的不一样" in told and "未完成" in told
+    assert "没有做，游戏里登录的账号和开始时认的不一样" in kitchen.stove.shown[-1]
+
+
+def test_a_dish_that_was_made_without_a_word_of_it_is_not_made_again(two_accounts, kitchen):
+    """Explored once, and no page said that it was learned: that took ingredients all the same."""
+    kitchen.free.explore = lambda dish, **_: FreeCookResult("unclear", "没有看到探索成功")
+    kitchen.recipe_list.statuses = ["unlearned"]
+    kitchen.stove.account_key = reads(*[None] * 5, OTHER)
+    assert auto_cook_task(kitchen, {"plan": [{**entry, "portions": 0} for entry in reversed(EXPLORE)], "explore": True}) is False
+    assert "没有做，游戏里登录的账号和开始时认的不一样" in kitchen.stove.logs[-1]
+
+
+def test_what_is_used_before_the_uid_reads_comes_off_the_right_record_as_well(two_accounts, kitchen):
+    """Free cooking notes every portion. The UID reads after the first one of three."""
+    kitchen.stove.account_key = reads(*[None] * 6, OTHER)
+    assert auto_cook_task(kitchen, {"plan": [dish(HOTPOT, 3), dish(FISH_SOUP)]}) is False
+    assert (stock(FIRST), stock(OTHER)) == ([9, 0, 0], [6, 0, 0])
+    assert kitchen.stove.asked == []  # the soup was planned by the record of the first account
+
+
+def test_a_run_that_was_told_nothing_goes_on(kitchen):
+    """The first run of a new player: no record says anything yet, so nothing was decided by a wrong one."""
+    kitchen.stove.account_key = reads(*[None] * 5, OTHER)
+    assert auto_cook_task(kitchen, {"plan": SOUPS})
+    assert len(kitchen.stove.asked) == 2
+
+
+def test_the_selected_dish_goes_by_no_record(two_accounts, kitchen):
+    kitchen.stove.account_key = reads(*[None] * 5, OTHER)
+    assert auto_cook_task(kitchen, {"plan": ""})
 
 
 # ── the scans at the stove ──────────────────────────────────────────────

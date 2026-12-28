@@ -33,6 +33,7 @@ import { startCraftQueue, stopCraftQueue, useCraftRun } from '@/flows/craftQueue
 import { useCraftQueueStore } from '@/records/craftQueue/craftQueueStore';
 import { useWishlistStore } from '@/records/wishlist/wishlistStore';
 import { bagShelves, countBag, type BagShelves, type BagTabResult } from '@/records/inventory/backpackCounts';
+import { marksKeyOf } from '@/records/marks/handbookMarks';
 import {
   atLeastCrafts, craftEarnings, craftLines, craftSeen, craftWishes, estimateCrafts, MAX_CRAFT_COUNT, MAX_CRAFT_KINDS, moveCraft, putBackCrafts, sanitizeCraftQueue, takeCrafted,
 } from '@/records/craftQueue/craftQueue';
@@ -258,13 +259,14 @@ describe('a run', () => {
   });
 
   it('marks as collected what the cards showed and what was made, and unmarks nothing', async () => {
-    stored.set(furnitureCatalog.progressKey, JSON.stringify([chair]));
+    const key = marksKeyOf(furnitureCatalog.id);
+    stored.set(key, JSON.stringify([chair]));
     const bed = String(byName('野风床').id);
     useCraftQueueStore.getState().atLeast([{ id: sofa, count: 1 }]);
     mocks.apiGet.mockResolvedValue({ status: 'succeeded', lines: ['end'], account: ACCOUNT, queue: [line(sofa, 1, 1, 'done')], crafted: ['野风床'], carried: [] });
     mocks.runWorkbenchTask.mockImplementation(async (run: Run) => run.onSuccess!());
     await startCraftQueue(furnitureCatalog);
-    expect(JSON.parse(stored.get(furnitureCatalog.progressKey)!).sort()).toEqual([chair, sofa, bed].sort());
+    expect(JSON.parse(stored.get(key)!).sort()).toEqual([chair, sofa, bed].sort());
     expect(useCraftRun.getState().collected).toBe(2);
   });
 

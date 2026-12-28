@@ -2,10 +2,10 @@ import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '@/i18n';
-import { buildFurnitureGroups, furnitureCatalog } from '@/catalog/furniture';
+import { buildFurnitureGroups, furnitureCatalog } from '@/catalog/furnitureCatalog';
 import { craftProfit } from '@/catalog/craftProfit';
-import { furnitureCatalog as compatFurnitureCatalog } from '@/catalog/furnitureCatalog';
-import { DEFAULT_LIVING_FILTERS, filterLiving, livingWays, UNKNOWN_WAY } from '@/catalog/livingCatalog';
+import { livingWays, UNKNOWN_WAY } from '@/catalog/livingCatalog';
+import { DEFAULT_LIVING_FILTERS, filterLiving } from '@/records/living/livingFilters';
 import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/catalog/neighborGifts';
 import { groupWishes, wishMaterials, wishPrices } from '@/records/wishlist/wishlist';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
@@ -25,6 +25,7 @@ import { FurnitureWorkbenchModal } from '@/features/furniture-clothing/Furniture
 import { LivingDetail } from '@/features/furniture-clothing/LivingDetail';
 
 const CLOTHING_KEY = 'maapetit-clothing-owned-v1';
+const FURNITURE_KEY = 'maapetit-furniture-owned-v1';
 
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
@@ -57,8 +58,7 @@ const elements = () => dom.document.body.elements() as WorkbenchElement[];
 const click = (element: WorkbenchElement) => React.act(async () => element.click());
 
 describe('furniture module catalog, sources and crafting rules', () => {
-  it('keeps catalog identity across the compatibility entry and builds groups in data order', () => {
-    expect(compatFurnitureCatalog).toBe(furnitureCatalog);
+  it('builds groups in data order', () => {
     expect(furnitureCatalog.groups.map((group) => group.id)).toEqual([
       '基础家具', '功能', '硬装', '日用装饰', '绿植', '户外', '其他',
     ]);
@@ -157,13 +157,13 @@ describe('furniture workbench details, shop lookup and clothing isolation', () =
     const itemId = firstCard.getAttribute('data-living-card')!;
     const collectBtn = firstCard.elements('button').find((el) => el.getAttribute('data-collect-icon') !== null)!;
     await click(collectBtn);
-    expect(JSON.parse(store.get(furnitureCatalog.progressKey)!)).toEqual([itemId]);
+    expect(JSON.parse(store.get(FURNITURE_KEY)!)).toEqual([itemId]);
     expect(JSON.parse(store.get(CLOTHING_KEY)!)).toEqual(['60270']);
 
     const undo = toastMock.mock.calls.at(-1)?.[1]?.action?.onClick as (() => void) | undefined;
     expect(undo).toBeTypeOf('function');
     await React.act(async () => undo!());
-    expect(JSON.parse(store.get(furnitureCatalog.progressKey)!)).toEqual([]);
+    expect(JSON.parse(store.get(FURNITURE_KEY)!)).toEqual([]);
     expect(JSON.parse(store.get(CLOTHING_KEY)!)).toEqual(['60270']);
   });
 });

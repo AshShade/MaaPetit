@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { creatureById, type CreatureAreaFilter, type CreatureFilters } from '@/catalog/handbookCreatures';
-import { buildPlanFromFilters, type FarmingPlan } from '@/records/creaturePlan';
+import { creatureById, type CreatureAreaFilter } from '@/catalog/handbookCreatures';
+import { buildPlanFromFilters, type CreatureFilters, type FarmingPlan } from '@/records/creaturePlan';
 
 const MAX_COMPARE_PLANS = 3;
 

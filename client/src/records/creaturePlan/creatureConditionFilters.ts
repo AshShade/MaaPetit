@@ -1,3 +1,4 @@
+/** What a player chooses to see of the times, the weather and the seasons, and what is left out: a value cannot be both. For the list and for the planner */
 import {
   creatureSeasons,
   creatureTimes,

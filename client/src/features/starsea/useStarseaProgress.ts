@@ -1,21 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import type { ChestMark } from './IsletChest';
+import { marksKeyOf } from '@/records/marks';
 import { useHandbookMarks, useHandbookRecord } from '@/records/marks/store';
 import { handbookName } from '@/catalog/gameNames';
-import { creatures } from '@/catalog/handbookCreatures';
-import { chestIsletIds, getIsletChestCard, getIsletCreatureIds, isletById, type Islet } from '@/catalog/handbookStarsea';
-
-const IDS = new Set(isletById.keys());
-/** 生物图鉴的收集记录：星海页只读它（万象收藏同步也写这一份），标星屿去过不会改它 */
-const CREATURE_RECORD_KEY = 'maapetit-creature-owned-v1';
-const CREATURE_IDS: ReadonlySet<string> = new Set(creatures.map((creature) => creature.id));
+import { creatureHandbook } from '@/catalog/handbookCreatures';
+import { chestIsletIds, getIsletChestCard, getIsletCreatureIds, isletById, isletHandbook, type Islet } from '@/catalog/handbookStarsea';
 
 /**
  * 岛上的生物收集了几种：只算生物图鉴里有的（同一种只算一次）。星海表里还有图鉴登记不了的条目
  * （如蓝洞屿、邂逅·黄昏海滨之屿的贝壳 42016、42015），算进去就永远收不全。
  */
 export function caughtProgress(ids: readonly string[], caught: ReadonlySet<string>): { caught: number; count: number } {
-  const known = [...new Set(ids)].filter((id) => CREATURE_IDS.has(id));
+  const known = [...new Set(ids)].filter((id) => creatureHandbook.ids.has(id));
   return { caught: known.filter((id) => caught.has(id)).length, count: known.length };
 }
 
@@ -24,14 +20,15 @@ export function useStarseaProgress(open: boolean, locale: string) {
   // 只记星屿去没去过；批量标记也只改这一份，不会把岛上的生物记成已收集
   const { owned, saveFailed, toggle, mark } = useHandbookMarks(
     'maapetit-starsea-visited-v1',
-    IDS,
+    isletHandbook.ids,
     open,
     (isletId) => {
       const islet = isletById.get(isletId);
       return islet ? handbookName(islet.names, locale) : undefined;
     },
   );
-  const caught = useHandbookRecord(CREATURE_RECORD_KEY, CREATURE_IDS, open);
+  // 生物图鉴的收集记录：星海页只读它（万象收藏同步也写这一份），标星屿去过不会改它
+  const caught = useHandbookRecord(marksKeyOf(creatureHandbook.id), creatureHandbook.ids, open);
   const chests = useHandbookMarks('maapetit-starsea-chest-v1', chestIsletIds, open);
   const chestOf = (id: string): ChestMark | undefined =>
     chestIsletIds.has(id)
@@ -49,6 +46,6 @@ export function useStarseaProgress(open: boolean, locale: string) {
   };
 
   return {
-    owned, saveFailed, toggle, mark, caught, chests, chestOf, caughtLabel, caughtShort, total: IDS.size,
+    owned, saveFailed, toggle, mark, caught, chests, chestOf, caughtLabel, caughtShort, total: isletHandbook.ids.size,
   };
 }

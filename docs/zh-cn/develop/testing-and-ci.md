@@ -68,7 +68,7 @@ cargo build --workspace --all-targets --locked
 cargo test --workspace --locked
 ```
 
-`client/src-tauri/crates/system/hdr/src/` 中的色调映射参数计算、客户区裁剪和四级错误退避状态机均提供脱离窗口环境的纯 Rust 单元测试。CI 的 `client-checks` 运行前端测试与构建，`python-checks` 运行 `ty check`、条件警告报告和 pytest。文档改动还会在 `preflight` 运行 `tests/test_docs_and_mcp.py`，核对双语文档的导航、链接与锚点。
+`client/src-tauri/crates/system/hdr/src/` 中的色调映射参数计算、客户区裁剪和四级错误退避状态机均提供脱离窗口环境的纯 Rust 单元测试。CI 的 `client-checks` 运行前端测试与构建，`python-checks` 运行 `ty check`、条件警告报告和 pytest。`preflight` 每次都运行 `test_ci_filters.py` 和 `test_framework_docs.py`：一种语言的代码或测试读到的文件改了，它的检查也要跑；框架文档里写的名字，代码里要找得到。文档改动还会在 `preflight` 运行 `tests/test_docs_and_mcp.py`，核对双语文档的导航、链接与锚点。
 
 ### 灵动岛时间线与 Windows 基线
 

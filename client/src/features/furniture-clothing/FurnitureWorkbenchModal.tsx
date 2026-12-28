@@ -1,7 +1,7 @@
 /** 「家具」页面：第一个页签是家具图鉴，家具自己的功能作为页签加在这里（extraTabs） */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { furnitureCatalog } from '@/catalog/furniture';
+import { furnitureCatalog } from '@/catalog/furnitureCatalog';
 import { resumeCraftQueue } from '@/flows/craftQueue';
 import { useCraftQueueStore } from '@/records/craftQueue/store';
 import { CRAFT_MATERIAL_TABS } from '@/catalog/craftMaterials';

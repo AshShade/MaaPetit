@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { GiftPlanPanel } from '@/features/neighbors/GiftPlanPanel';
+import { GiftPlanPanel } from './GiftPlanPanel';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
 import { useNeighborRecord } from '@/records/neighbors/store';
 import { handbookName, neighborText } from '@/catalog/gameNames';
 import { neighbors } from '@/catalog/handbookNeighbors';
-import { useLivingEntries } from '@/catalog/livingLookup';
+import { useLivingEntries } from './useLivingEntries';
 import { useGiftPeeks } from './useGiftPeeks';
 
 interface Props {

@@ -18,7 +18,7 @@ import {
 import { AccountPicker } from '@/components/ui/AccountPicker';
 import { PageHeaderTabs } from '@/components/ui/PageFrame';
 import { useNeighborRecord } from '@/records/neighbors/store';
-import { BACKPACK_SECTIONS } from '@/records/inventory';
+import { BACKPACK_SECTIONS } from '@/catalog/backpackTabs';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
 
 const TABS = ['browse', 'gifts'] as const;

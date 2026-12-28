@@ -1,7 +1,8 @@
-import { readKnownProgress } from '@/catalog/gameNames';
-import { CROP_CATALOG } from '@/utils/cropPlantingData';
+import { marksKeyOf } from '@/records/marks';
+import { readKnownProgress } from '@/records/marks/store';
+import { cropHandbook } from '@/catalog/handbookCrops';
 
-export const CROP_OWNED_KEY = 'maapetit-crop-owned-v1';
+export const CROP_OWNED_KEY = marksKeyOf(cropHandbook.id);
 export const CROP_META_KEY = 'maapetit-crop-meta-v1';
 
 interface StoredCropMeta {
@@ -9,10 +10,8 @@ interface StoredCropMeta {
   pityCount: number;
 }
 
-export const KNOWN_FRUIT_IDS = new Set(CROP_CATALOG.flatMap((crop) => crop.fruits.map((fruit) => fruit.id)));
-
 export function loadOwnedFruits(): Set<number> {
-  return readKnownProgress(CROP_OWNED_KEY, KNOWN_FRUIT_IDS);
+  return readKnownProgress(CROP_OWNED_KEY, cropHandbook.ids);
 }
 
 export function loadCropMeta(): StoredCropMeta {

@@ -60,7 +60,8 @@ import { CastAimResetButton } from './CastAimResetButton';
 import { GameKeyInput } from './GameKeyInput';
 import { DirectMLDevicePicker } from './DirectMLDevicePicker';
 import { MovementStepsEditor } from './MovementStepsEditor';
-import { cookingOptionKind, nodeParams } from '@/records/cookingOption';
+import { cookingOptionKind } from '@/records/cookingOption';
+import { nodeParams } from '@/utils/nodeParams';
 import {
   SelectDropdown,
   useDropdownPosition,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/stores/appStore';
-import { creatureSeasonAt, creatureTimeOfDay } from '@/catalog/handbookCreatures';
+import { creatureSeasonAt } from '@/catalog/handbookCreatures';
+import { creatureTimeOfDay } from './creatureTimeOfDay';
 
 // 季节按本地日历，日夜按区服及当前实例的日照配置。
 export function useCreatureClock(open: boolean) {

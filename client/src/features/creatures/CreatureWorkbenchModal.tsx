@@ -1,6 +1,6 @@
 import { SortControl } from '@/components/ui/SortControl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { creatureCollection } from '@/records/creaturePlan';
+import { creatureCollection, type CreatureFilters, type CreatureSortMode } from '@/records/creaturePlan';
 import { areaForCreature, useCreatureBrowser } from './useCreatureBrowser';
 import { useCreaturePlans } from './useCreaturePlans';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { PageHeaderTabs } from '@/components/ui/PageFrame';
 import clsx from 'clsx';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { BookOpen, Pin, RotateCcw, Target } from 'lucide-react';
+import { marksKeyOf } from '@/records/marks';
 import { useHandbookMarks } from '@/records/marks/store';
 import { creatureCardInfo } from '@/components/items/creatureCardInfo';
 import { CreatureThumb, CreatureWhen } from '@/components/items/CreatureThumb';
@@ -23,13 +24,14 @@ import { HandbookBatchMarkButton } from '@/components/items/HandbookBatchMarkBut
 import { handbookCreatureDescription, handbookName, isVietnameseLanguage } from '@/catalog/gameNames';
 import {
   creatureById,
+  creatureHandbook,
   creatureKinds,
   creatures,
   creatureStarseaScopes,
+  creatureTimes,
+  creatureWeathers,
   type CreatureAreaFilter,
-  type CreatureFilters,
   type CreatureMatchMode,
-  type CreatureSortMode,
 } from '@/catalog/handbookCreatures';
 import { usesWikiCreatures } from '@/catalog/giftReactions';
 import { isletsForCreature } from '@/catalog/handbookStarsea';
@@ -53,8 +55,6 @@ import {
   handbookSelected,
   type HandbookLayout,
 } from '@/components/ui/HandbookUI';
-
-const IDS = new Set(creatureById.keys());
 
 /** Creature catalog sources are published in Chinese; unknown ones are shown as-is. */
 const HIGHLIGHT_LABELS: Readonly<Record<'zh-TW' | 'en' | 'ja' | 'ko' | 'vi', Readonly<Record<string, string>>>> = {
@@ -113,8 +113,8 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
 
 const FILTER_OPTIONS = {
   progress: ['all', 'missing', 'owned'],
-  time: ['any', 'day', 'night'],
-  weather: ['any', 'clear', 'rain', 'snow'],
+  time: ['any', ...creatureTimes],
+  weather: ['any', ...creatureWeathers],
   rank: ['any', '1', '2', '3'],
 } as const;
 
@@ -160,8 +160,8 @@ export function CreatureWorkbenchModal({
   const inAlbum = layout === 'album';
   const [moreOpen, setMoreOpen] = useState(false);
   const { owned, toggle, mark, saveFailed } = useHandbookMarks(
-    'maapetit-creature-owned-v1',
-    IDS,
+    marksKeyOf(creatureHandbook.id),
+    creatureHandbook.ids,
     open,
     (creatureId) => {
       const creature = creatureById.get(creatureId);

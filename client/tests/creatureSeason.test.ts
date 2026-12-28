@@ -4,10 +4,9 @@ import {
   creatureById,
   creatures,
   creatureSeasonAt,
-  createDefaultCreatureFilters,
-  filterCreatures,
   isCreatureAvailableInSeason,
 } from '@/catalog/handbookCreatures';
+import { createDefaultCreatureFilters, filterCreatures } from '@/records/creaturePlan/creatureFilters';
 import { buildPlanFromFilters } from '@/records/creaturePlan/creaturePlanner';
 
 describe('creature browsing by local season', () => {

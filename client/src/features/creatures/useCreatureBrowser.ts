@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useCreatureConditionControls } from '@/features/creatures/useCreatureConditionControls';
-import { BROWSE_EXCLUDE_DIMENSIONS, summarizeCreaturePool } from '@/records/creaturePlan';
+import { useCreatureConditionControls } from './useCreatureConditionControls';
+import {
+  BROWSE_EXCLUDE_DIMENSIONS, createDefaultCreatureFilters, filterCreatures, summarizeCreaturePool, type CreatureFilters,
+} from '@/records/creaturePlan';
 import { handbookName } from '@/catalog/gameNames';
 import {
   creatureAreaFilters, creatureAreas, creatureById, creatureInArea, creatures,
-  createDefaultCreatureFilters, filterCreatures, getHabitatsForKind, isCreatureAvailableInSeason,
-  type CreatureFilters,
+  getHabitatsForKind, isCreatureAvailableInSeason,
 } from '@/catalog/handbookCreatures';
 import { creatureGiftReactions } from '@/catalog/giftReactions';
 import { neighbors } from '@/catalog/handbookNeighbors';

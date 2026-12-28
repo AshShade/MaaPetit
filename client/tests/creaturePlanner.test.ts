@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { creatureTimeOfDay } from '@/features/creatures/creatureTimeOfDay';
 import {
   creatureSeasons,
   creatureTimes,
   creatureWeathers,
   creatureById,
-  creatureTimeOfDay,
   creatures,
-  createDefaultCreatureFilters,
-  filterCreatures,
   getHabitatsForKind,
   matchesCreatureSeason,
   matchesCreatureTime,
   matchesCreatureWeather,
   type Creature,
 } from '@/catalog/handbookCreatures';
+import { createDefaultCreatureFilters, filterCreatures } from '@/records/creaturePlan/creatureFilters';
 import {
   buildPlanFromFilters,
   buildTargetPlans,

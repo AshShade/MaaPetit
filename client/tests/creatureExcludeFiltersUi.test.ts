@@ -4,12 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n, { setLanguage } from '@/i18n';
 import { CreatureWorkbenchModal } from '@/features/creatures/CreatureWorkbenchModal';
 import { CreaturePlannerPanel } from '@/features/creatures/CreaturePlannerPanel';
+import { createDefaultCreatureFilters } from '@/records/creaturePlan/creatureFilters';
 import { buildPlanFromFilters } from '@/records/creaturePlan/creaturePlanner';
-import {
-  createDefaultCreatureFilters,
-  creatures,
-  isCreatureAvailableInSeason,
-} from '@/catalog/handbookCreatures';
+import { creatures, isCreatureAvailableInSeason } from '@/catalog/handbookCreatures';
 import { makeWorkbenchDom, WorkbenchElement } from './stubs/workbenchDom';
 
 vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSaveWorkbenchProgress } from '@/hooks/useSaveWorkbenchProgress';
-import { CROP_OWNED_KEY, CROP_META_KEY, KNOWN_FRUIT_IDS, loadCropMeta, loadOwnedFruits } from './cropProgress';
+import { CROP_OWNED_KEY, CROP_META_KEY, loadCropMeta, loadOwnedFruits } from './cropProgress';
+import { cropHandbook } from '@/catalog/handbookCrops';
 import { CROP_CATALOG } from '@/utils/cropPlanting';
 
 export function useCropProgress(open: boolean) {
@@ -50,7 +51,7 @@ export function useCropProgress(open: boolean) {
     codexPanel,
     togglePanel: (id: 'forms' | 'levels') => setCodexPanel(panel => panel === id ? null : id),
     ownedFruits,
-    totalFruitsCount: KNOWN_FRUIT_IDS.size,
+    totalFruitsCount: cropHandbook.ids.size,
     plantingLevel: meta.plantingLevel,
     pityCount: meta.pityCount,
     saveFailed: saveFailed || metaSaveFailed,

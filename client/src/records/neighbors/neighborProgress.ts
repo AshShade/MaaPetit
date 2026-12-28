@@ -1,5 +1,4 @@
 /** 友邻记录里的送礼偏好：解锁了几条、这一条解锁了没有 */
-import type { RecordAccount } from '@/records/cooking';
 import type { FoundGifts, GiftKey, NeighborRecord, NeighborsFound } from './neighborRecord';
 import type { Gift, neighbors } from '@/catalog/handbookNeighbors';
 import { GIFT_REACTIONS, type GiftReaction } from '@/catalog/neighborGifts';
@@ -27,7 +26,7 @@ export const metByRecord = (found: NeighborsFound, settled: Readonly<Record<stri
 ];
 
 /** 有没有几个游戏账号：料理记录、友邻记录各有自己的名单，合起来看。还没识别到账号时记的（`uid` 是 null）不算 */
-export const severalAccounts = (...lists: readonly (readonly RecordAccount[] | undefined)[]): boolean =>
+export const severalAccounts = (...lists: readonly (readonly { uid: string | null }[] | undefined)[]): boolean =>
   new Set(lists.flatMap((accounts = []) => accounts.flatMap(({ uid }) => uid ?? []))).size > 1;
 
 /**

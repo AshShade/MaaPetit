@@ -2,15 +2,9 @@ import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n, { setLanguage } from '@/i18n';
-import { CLOTHING_GROUPS, clothingCatalog } from '@/catalog/clothing';
-import { clothingCatalog as compatClothingCatalog } from '@/catalog/clothingCatalog';
-import {
-  ANY,
-  DEFAULT_LIVING_FILTERS,
-  filterLiving,
-  livingItemName,
-  livingLabel,
-} from '@/catalog/livingCatalog';
+import { CLOTHING_GROUPS, clothingCatalog } from '@/catalog/clothingCatalog';
+import { livingItemName, livingLabel } from '@/catalog/livingCatalog';
+import { ANY, DEFAULT_LIVING_FILTERS, filterLiving } from '@/records/living/livingFilters';
 import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/catalog/neighborGifts';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
@@ -36,6 +30,7 @@ vi.mock('@/utils/hostClient', async (original) => ({
 import { ClothingWorkbenchModal } from '@/features/furniture-clothing/ClothingWorkbenchModal';
 
 const FURNITURE_KEY = 'maapetit-furniture-owned-v1';
+const CLOTHING_KEY = 'maapetit-clothing-owned-v1';
 
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
@@ -70,8 +65,7 @@ const buttons = () => elements().filter((el) => el.tagName.toLowerCase() === 'bu
 const click = (element: WorkbenchElement) => React.act(async () => element.click());
 
 describe('clothing module groups and catalog mapping', () => {
-  it('maps all 16 clothing slots into 4 groups and preserves compatibility catalog identity', () => {
-    expect(compatClothingCatalog).toBe(clothingCatalog);
+  it('maps all 16 clothing slots into 4 groups', () => {
     expect(CLOTHING_GROUPS.map((group) => group.id)).toEqual(['wear', 'accessories', 'looks', 'tools']);
     const allSlots = CLOTHING_GROUPS.flatMap((group) => group.kinds);
     expect(allSlots).toHaveLength(16);
@@ -131,13 +125,13 @@ describe('clothing workbench group/slot/style flow and furniture isolation', () 
 
     // Marking and undoing clothing progress never modifies furniture progress.
     await click(looksCard.elements('button').find((el) => el.getAttribute('data-collect-icon') !== null)!);
-    expect(JSON.parse(store.get(clothingCatalog.progressKey)!)).toEqual([itemId]);
+    expect(JSON.parse(store.get(CLOTHING_KEY)!)).toEqual([itemId]);
     expect(JSON.parse(store.get(FURNITURE_KEY)!)).toEqual(['1753']);
 
     const undo = toastMock.mock.calls.at(-1)?.[1]?.action?.onClick as (() => void) | undefined;
     expect(undo).toBeTypeOf('function');
     await React.act(async () => undo!());
-    expect(JSON.parse(store.get(clothingCatalog.progressKey)!)).toEqual([]);
+    expect(JSON.parse(store.get(CLOTHING_KEY)!)).toEqual([]);
     expect(JSON.parse(store.get(FURNITURE_KEY)!)).toEqual(['1753']);
   });
 });

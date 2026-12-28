@@ -7,10 +7,10 @@ import { HandbookHero, HandbookLink, HandbookSection, handbookControl } from '@/
 import { isletById } from '@/catalog/handbookStarsea';
 import { DialogFrame } from '@/components/ui/DialogFrame';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
-import { GiftTagPeek } from '@/features/neighbors/GiftTagPeek';
-import { NeighborGifts } from '@/features/neighbors/NeighborGifts';
+import { GiftTagPeek } from './GiftTagPeek';
+import { NeighborGifts } from './NeighborGifts';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
-import { useLivingEntries } from '@/catalog/livingLookup';
+import { useLivingEntries } from './useLivingEntries';
 import type { GiftReaction } from '@/catalog/neighborGifts';
 import { foundCount, foundState, giftKey, NEXT_FOUND } from '@/records/neighbors';
 import { useNeighborRecord } from '@/records/neighbors/store';

@@ -1,11 +1,10 @@
 import {
-  creatureSeasons,
-  creatureTimes,
-  creatureWeathers,
   creatureById,
   creatureInArea,
   creatures,
-  filterCreatures,
+  creatureSeasons,
+  creatureTimes,
+  creatureWeathers,
   matchesCreatureSeason,
   matchesCreatureTime,
   matchesCreatureWeather,
@@ -13,10 +12,10 @@ import {
   type Creature,
   type CreatureAreaFilter,
   type CreatureExclusions,
-  type CreatureFilters,
   type CreatureKind,
 } from '@/catalog/handbookCreatures';
 import { getIsletCreatureIds, isletById, islets } from '@/catalog/handbookStarsea';
+import { filterCreatures, type CreatureFilters } from './creatureFilters';
 
 export type PlanSourceKind = 'home' | 'starsea-islet' | 'custom-filter';
 export type PlanSortMode = 'coverage' | 'missing' | 'focused' | 'rare';

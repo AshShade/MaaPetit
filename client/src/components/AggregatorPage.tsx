@@ -12,7 +12,7 @@ import { Segmented } from './ui/Segmented';
 import { PageFrame, PageHeader, PageHeaderTabs } from '@/components/ui/PageFrame';
 import { ActionMenu, type ActionMenuItem } from './ui/ActionMenu';
 import { Button } from './ui/Button';
-import { useOptionalShell, type ShellContextValue } from './shell/ShellContext';
+import type { PageProps } from './shell/pages';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -45,7 +45,7 @@ import { QuantityControl, ShoppingList } from './aggregator/ShoppingList';
 import { aggregatorLikeKey } from './aggregator/aggregatorLikes';
 import { AggregatorVegetablePriceSubscriptionsPanel } from './aggregator/AggregatorVegetablePriceSubscriptionsPanel';
 import clsx from 'clsx';
-import { activeListingStatus } from '@/features/aggregator/channelState';
+import { activeListingStatus, type MarketTarget } from '@/features/aggregator/channelState';
 import { useAggregatorChannel } from '@/features/aggregator/useAggregatorChannel';
 import { useAggregatorSubscriptions } from '@/features/aggregator/useAggregatorSubscriptions';
 import {
@@ -124,7 +124,7 @@ function ResetCountdown({ resetAt, hint }: { resetAt: number; hint: string }) {
   </span>;
 }
 
-export function AggregatorRoute() {
+export function AggregatorRoute({ target }: PageProps<MarketTarget>) {
   const { t } = useTranslation();
   const tRef = useRef(t);
   tRef.current = t;
@@ -136,32 +136,18 @@ export function AggregatorRoute() {
     }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
-  return ready ? <AggregatorPage /> : null;
-}
-
-export default function AggregatorPage() {
-  const shell = useOptionalShell();
-  return <MarketContent initialSearch={shell?.aggregatorInitialSearch ?? ''} initialChannel={shell?.aggregatorInitialChannel ?? 'shop'}
-    initialPanel={shell?.aggregatorInitialPanel} clearInitialSearch={shell?.clearAggregatorInitialSearch} />;
+  return ready ? <AggregatorPage target={target} /> : null;
 }
 
 // Keep shell-only changes (especially automatic sidebar collapse) out of the catalog.
-const MarketContent = memo(function MarketContent({ initialSearch, initialChannel, initialPanel, clearInitialSearch }: {
-  initialSearch: string;
-  initialChannel: AggregatorChannel;
-  initialPanel?: ShellContextValue['aggregatorInitialPanel'];
-  clearInitialSearch?: () => void;
-}) {
+const AggregatorPage = memo(function AggregatorPage({ target }: { target?: MarketTarget | null }) {
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
   const isDesktopRuntime = isTauri();
   const starVisit = useStarVisitStore();
   const starVisitAvailability = useStarVisitAvailability();
   const model = useAggregatorChannel({
-    initialSearch,
-    initialChannel,
-    initialPanel,
-    clearInitialSearch,
+    target,
     isDesktopRuntime,
     language: i18n.language,
     t,
@@ -973,6 +959,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialChanne
     {overlay?.type === 'matches' && <WantedMatchesDialog items={overlay.items} onClose={() => setOverlay(null)} itemName={itemName} renderCode={codeControl} renderUid={copyUid} onOpenInChannel={openMatchInChannel} />}
   </PageFrame>;
 });
+export default AggregatorPage;
 
 export function WantedMatchesDialog({
   items,

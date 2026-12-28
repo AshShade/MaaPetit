@@ -1,5 +1,5 @@
 import { SortControl } from '@/components/ui/SortControl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { creatureCollection, type CreatureFilters, type CreatureSortMode } from '@/records/creaturePlan';
 import { areaForCreature, useCreatureBrowser } from './useCreatureBrowser';
 import { useCreaturePlans } from './useCreaturePlans';
@@ -46,9 +46,7 @@ import { NeighborGiftSelect } from '@/components/items/NeighborGiftSelect';
 import {
   HandbookChoice,
   HandbookFilterToggle,
-  HandbookHero,
   HandbookLayoutToggle,
-  HandbookLink,
   HandbookModal,
   HandbookProgressPill,
   HandbookSearch,
@@ -59,6 +57,7 @@ import {
   handbookSelected,
   type HandbookLayout,
 } from '@/components/ui/HandbookUI';
+import { HandbookHero, HandbookLink } from '@/components/items/HandbookItem';
 
 /** Creature catalog sources are published in Chinese; unknown ones are shown as-is. */
 const HIGHLIGHT_LABELS: Readonly<Record<'zh-TW' | 'en' | 'ja' | 'ko' | 'vi', Readonly<Record<string, string>>>> = {
@@ -138,7 +137,6 @@ interface Props {
   onClose: () => void;
   navigationBack?: () => void;
   variant?: 'modal' | 'page';
-  backBanner?: ReactNode;
   initialCreatureId?: string | null;
   jumpSeq?: number;
   onJumpToStarsea?: (isletId: string, highlightCreatureId?: string) => void;
@@ -149,7 +147,6 @@ export function CreatureWorkbenchModal({
   onClose,
   navigationBack,
   variant = 'modal',
-  backBanner,
   initialCreatureId,
   jumpSeq,
   onJumpToStarsea,
@@ -424,7 +421,6 @@ export function CreatureWorkbenchModal({
       open={open}
       onClose={onClose}
       variant={variant}
-      backBanner={backBanner}
       navigationBack={navigationBack}
       onBack={!isPage && creature ? () => setId(null) : undefined}
       title={t('handbook.creatures')}

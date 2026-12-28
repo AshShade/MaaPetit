@@ -1,5 +1,3 @@
-import { useAutoCookPlanStore, useExplorePlanStore } from '@/records/cookingPlan/cookingAutoCookPlanStore';
-import { AUTO_COOK_MAX_DISHES } from '@/records/cookingPlan/cookingAutoCookPlan';
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +17,8 @@ vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => 
 import { CookingWorkbenchModal } from '@/features/cooking/CookingWorkbenchModal';
 import { showAccount } from '@/records/account/shownAccount';
 import { useCookingRecordStore } from '@/records/cooking/cookingRecordStore';
+import { AUTO_COOK_MAX_DISHES } from '@/records/cookingPlan/cookingAutoCookPlan';
+import { useAutoCookPlanStore, useExplorePlanStore } from '@/records/cookingPlan/cookingAutoCookPlanStore';
 import { useBackpack } from '@/records/inventory/backpackStore';
 import { RECIPES } from '@/catalog/recipes';
 import { cookingDetails } from '@/catalog/handbookCooking';
@@ -92,33 +92,6 @@ describe('the In stock filter across accounts', () => {
   });
 });
 
-// The test renders the real catalog and plan buttons through two changes to the exploration list.
-it('only offers the recipes that still fit and leaves the cooking plan alone', { timeout: 30_000 }, async () => {
-  has('CN:100001', nothingKnown, { cooking_level: 1 });
-  const cooking = useAutoCookPlanStore.getState().plan;
-  const explore = useExplorePlanStore.getState();
-  const previous = explore.plan;
-  explore.clear();
-  try {
-    await React.act(async () => root!.render(React.createElement(CookingWorkbenchModal, { open: true, onClose: () => {} })));
-    await React.act(async () => filtersButton()!.click());
-    const buttons = () => dom.document.body.elements('button');
-    await React.act(async () => buttons().find(el => el.getAttribute('data-cooking-toggle') === 'explore')!.click());
-    const ids = cards().map(el => el.getAttribute('data-cooking-card')!);
-    expect(ids.length).toBeGreaterThan(AUTO_COOK_MAX_DISHES);
-    await React.act(async () => explore.addMany(ids.slice(0, AUTO_COOK_MAX_DISHES - 1), 'unlock'));
-    const add = () => dom.document.body.elements().find(el => el.getAttribute('data-explore-add-all') != null)!.elements('button')[0];
-    expect(add().textContent).toContain('（1 道）');
-    await React.act(async () => add().click());
-    expect(add().getAttribute('disabled')).not.toBeNull();
-    expect(add().textContent).toContain('（0 道）');
-    expect(useExplorePlanStore.getState().plan.entries.map(e => e.recipe)).toEqual(ids.slice(0, AUTO_COOK_MAX_DISHES));
-    expect(useAutoCookPlanStore.getState().plan).toBe(cooking);
-  } finally {
-    await React.act(async () => useExplorePlanStore.setState({ plan: previous }));
-  }
-});
-
 describe('the filters of the recipe list', () => {
   const click = (element: WorkbenchElement) => React.act(async () => element.click());
   const button = (label: string) =>
@@ -166,4 +139,41 @@ describe('the filters of the recipe list', () => {
     expect(cards()).toHaveLength(RECIPES.length);
     expect(filtersButton()!.textContent).not.toMatch(/\d/);
   });
+});
+
+// Renders the real catalog and its plan buttons through two changes to the exploration list.
+it('only offers the recipes that still fit and leaves the cooking plan alone', { timeout: 30_000 }, async () => {
+  has('CN:100001', nothingKnown, { cooking_level: 1 });
+  const cooking = useAutoCookPlanStore.getState().plan;
+  const explore = useExplorePlanStore.getState();
+  const previous = explore.plan;
+  explore.clear();
+  try {
+    await React.act(async () => root!.render(React.createElement(CookingWorkbenchModal, { open: true, onClose: () => {} })));
+    await React.act(async () => filtersButton()!.click());
+    const buttons = () => dom.document.body.elements('button');
+    await React.act(async () => buttons().find((button) => button.getAttribute('data-cooking-toggle') === 'explore')!.click());
+    const ids = cards().map((card) => card.getAttribute('data-cooking-card')!);
+    expect(ids.length).toBeGreaterThan(AUTO_COOK_MAX_DISHES);
+    const add = () => dom.document.body.elements().find((element) => element.getAttribute('data-explore-add-all') != null)!.elements('button')[0];
+    expect(add().textContent).toContain(`（${AUTO_COOK_MAX_DISHES} 道）`);
+    await React.act(async () => explore.atLeast(ids.slice(0, AUTO_COOK_MAX_DISHES - 1).map((recipe) => ({ recipe }))));
+    expect(add().textContent).toContain('（1 道）');
+    await React.act(async () => add().click());
+    expect(add().getAttribute('disabled')).not.toBeNull();
+    expect(add().textContent).toContain('（0 道）');
+    expect(useExplorePlanStore.getState().plan.entries.map(({ recipe }) => recipe)).toEqual(ids.slice(0, AUTO_COOK_MAX_DISHES));
+    expect(useAutoCookPlanStore.getState().plan).toBe(cooking);
+  } finally {
+    await React.act(async () => useExplorePlanStore.setState({ plan: previous }));
+  }
+});
+
+it('offers no recipes to explore as long as the cooking record was not read', { timeout: 15000 }, async () => {
+  host.records.delete('cooking CN:100001');
+  await React.act(async () => root!.render(React.createElement(CookingWorkbenchModal, { open: true, onClose: () => {} })));
+  await React.act(async () => filtersButton()!.click());
+  await React.act(async () => dom.document.body.elements('button').find((button) => button.getAttribute('data-cooking-toggle') === 'explore')!.click());
+  expect(cards()).toHaveLength(RECIPES.length);
+  expect(dom.document.body.elements().some((element) => element.getAttribute('data-explore-add-all') != null)).toBe(false);
 });

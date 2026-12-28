@@ -7,6 +7,7 @@ import { openDocsPage } from '@/utils/docsLinks';
 import { detectPlatform, isTauri } from '@/utils/paths';
 import { useAppStore } from '@/stores/appStore';
 import { useStory } from '@/modules/storyAuction/store';
+import type { PageProps } from './shell/pages';
 import { Button } from './ui/Button';
 import { PageFrame, PageHeader, PageHeaderTabs } from './ui/PageFrame';
 import type { TabRailItem } from './ui/TabRail';
@@ -22,26 +23,20 @@ const MusicWorkbenchModal = lazy(() =>
   })),
 );
 
-export interface MiniGamesPageProps {
-  open?: boolean;
-  initialTab?: BazaarTab;
-}
-
-export function MiniGamesPage({ open = true, initialTab }: MiniGamesPageProps) {
+/** Opened at one of its tabs */
+export function MiniGamesPage({ open, target, jumpSeq }: PageProps<BazaarTab>) {
   const { t, i18n } = useTranslation();
   const title = t('redesign.nav.minigames');
   const desktopAvailable = isTauri() && detectPlatform() === 'windows';
-  const [activeTab, setActiveTab] = useState<BazaarTab>(initialTab ?? 'hub');
-  const [musicMounted, setMusicMounted] = useState(initialTab === 'music');
+  const [activeTab, setActiveTab] = useState<BazaarTab>(target ?? 'hub');
+  const [musicMounted, setMusicMounted] = useState(target === 'music');
 
   const danceEnabled = useAppStore((s) => !!s.explorationSettings.AssistRhythm);
   const storyRunning = useStory((s) => s.phase === 'running');
 
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  }, [initialTab]);
+    if (target) setActiveTab(target);
+  }, [target, jumpSeq]);
 
   useEffect(() => {
     if (activeTab === 'music' && !musicMounted) {

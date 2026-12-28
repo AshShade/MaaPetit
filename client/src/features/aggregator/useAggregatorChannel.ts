@@ -30,6 +30,7 @@ import {
   type AggregatorOverlay,
   type AggregatorPanel,
   type ExactShopTarget,
+  type MarketTarget,
 } from './channelState';
 import { useAggregatorActions } from './useAggregatorActions';
 import { useAggregatorShopFilters, useShopSnapshotAndFacets } from './useAggregatorShopFilters';
@@ -37,23 +38,18 @@ import { useAggregatorShopFilters, useShopSnapshotAndFacets } from './useAggrega
 const EMPTY_OWNERS: Record<string, string> = {};
 
 export function useAggregatorChannel({
-  initialSearch,
-  initialChannel,
-  initialPanel,
-  clearInitialSearch,
+  target,
   isDesktopRuntime,
   language,
   t,
 }: {
-  initialSearch: string;
-  /** 从别处跳来搜一样东西时，在哪个频道搜 */
-  initialChannel: AggregatorChannel;
-  initialPanel?: AggregatorPanel;
-  clearInitialSearch?: () => void;
+  target?: MarketTarget | null;
   isDesktopRuntime: boolean;
   language: string;
   t: TFunction;
 }) {
+  const { search: initialSearch, channel: initialChannel } = target && 'search' in target ? target : { search: '', channel: 'shop' as const };
+  const initialPanel = target && 'panel' in target ? target.panel : undefined;
   const source = useAppStore((state) => marketSource(state.gameServer));
   const market = marketFor(source);
   const initialQuery = initialSearch ? marketItemName(initialSearch, language) : '';
@@ -137,24 +133,11 @@ export function useAggregatorChannel({
     return cancelSearchDebounce;
   }, [source, search, debounced, cancelSearchDebounce]);
 
-  // 每次非空 initialSearch 只消费一次，避免 clearInitialSearch 缺省时手动切换频道被拉回 shop
-  const lastConsumedSearchRef = useRef(initialSearch);
-  const initialMountClearedRef = useRef(false);
+  // 每次跳来都是新的一个 target，按当前语言的物品名精确搜。一打开就带着的不用再搜，上面的初值已经是它
+  const opened = useRef(target);
   useEffect(() => {
-    if (!initialSearch || initialMountClearedRef.current) return;
-    if (lastConsumedSearchRef.current === initialSearch) {
-      initialMountClearedRef.current = true;
-      clearInitialSearch?.();
-    }
-  }, [initialSearch, clearInitialSearch]);
-
-  useEffect(() => {
-    if (!initialSearch) {
-      lastConsumedSearchRef.current = '';
-      return;
-    }
-    if (lastConsumedSearchRef.current === initialSearch) return;
-    lastConsumedSearchRef.current = initialSearch;
+    if (!initialSearch || opened.current === target) return;
+    opened.current = target;
     cancelSearchDebounce();
     setChannel(fallbackChannelForSource(source, initialChannel));
     setActivePanel('channel');
@@ -165,8 +148,7 @@ export function useAggregatorChannel({
     setHabitat(false);
     resetShop(true);
     applySearchImmediate(initialQuery, initialSearch);
-    clearInitialSearch?.();
-  }, [source, initialSearch, initialChannel, initialQuery, cancelSearchDebounce, resetShop, applySearchImmediate, clearInitialSearch]);
+  }, [target, source, initialSearch, initialChannel, initialQuery, cancelSearchDebounce, resetShop, applySearchImmediate]);
 
   const trade = activeChannel === 'consignment' || activeChannel === 'wanted' || activeChannel === 'featured_flower';
   const useShopCatalog = activeChannel === 'shop';

@@ -36,7 +36,8 @@ import { isMarked, type Marked } from '@/records/marks';
 import { countText } from '@/utils/uiText';
 import { CreatureExcludeSection, CreatureExcludeTrigger } from './CreatureExcludeFilter';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
-import { HandbookChoice, HandbookLink, HandbookSearch, HandbookSection, handbookSelected } from '@/components/ui/HandbookUI';
+import { HandbookChoice, HandbookSearch, HandbookSection, handbookSelected } from '@/components/ui/HandbookUI';
+import { HandbookLink } from '@/components/items/HandbookItem';
 
 interface Props {
   language: string;

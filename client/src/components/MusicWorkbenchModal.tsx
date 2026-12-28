@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AudioLines, CircleAlert, Info, Loader2, ShieldCheck, Square } from 'lucide-react';
 import { HandbookModal } from '@/components/ui/HandbookUI';
@@ -31,7 +31,6 @@ export interface MusicWorkbenchModalProps {
   variant?: 'modal' | 'page';
   /** When true, renders the workbench body directly inside a host page tab without an outer HandbookModal shell. */
   embedded?: boolean;
-  backBanner?: ReactNode;
   onClose: () => void;
 }
 
@@ -39,7 +38,6 @@ export function MusicWorkbenchModal({
   open,
   variant = 'modal',
   embedded = false,
-  backBanner,
   onClose,
 }: MusicWorkbenchModalProps) {
   const { t, i18n } = useTranslation();
@@ -383,7 +381,7 @@ export function MusicWorkbenchModal({
   }
 
   return (
-    <HandbookModal open={open} onClose={onClose} title={t('music.title')} variant={variant} backBanner={backBanner}>
+    <HandbookModal open={open} onClose={onClose} title={t('music.title')} variant={variant}>
       {workbenchBody}
     </HandbookModal>
   );

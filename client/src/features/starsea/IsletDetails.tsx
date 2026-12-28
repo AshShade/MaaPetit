@@ -20,7 +20,8 @@ import {
   starItems,
   type Islet,
 } from '@/catalog/handbookStarsea';
-import { HandbookLink, HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
+import { HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
+import { HandbookLink } from '@/components/items/HandbookItem';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { caughtProgress, isMarked, type Marked } from '@/records/marks';
 import { countText } from '@/utils/uiText';

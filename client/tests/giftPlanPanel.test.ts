@@ -8,7 +8,7 @@ import { DEFAULT_AUTO_COOK_PLAN, slotCandidates } from '@/records/cookingPlan/co
 import { cookingItems, recipeByName } from '@/catalog/handbookCooking';
 import { neighborById } from '@/catalog/handbookNeighbors';
 import { loadLivingEntries } from '@/catalog/livingLookup';
-import { forget, readRecord } from './stubs/accountRecord';
+import { forget } from './stubs/accountRecord';
 import { told } from './stubs/inventory';
 import { freshMarks } from './stubs/marks';
 import { marksHost } from './stubs/marksHost';
@@ -104,7 +104,7 @@ vi.mock('@/utils/hostClient', async (original) => {
 
 import { NeighborWorkbenchModal } from '@/features/neighbors/NeighborWorkbenchModal';
 import { loadBackpack, useBackpack } from '@/records/inventory/backpackStore';
-import { purchasesLeft, setPurchasesLeft, useWishShops } from '@/flows/wishShops';
+import { purchasesLeft, usePurchases } from '@/records/purchases/purchasesStore';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import { useAppStore } from '@/stores/appStore';
 import { useAutoCookPlanStore } from '@/records/cookingPlan/cookingAutoCookPlanStore';
@@ -113,7 +113,6 @@ import { useCookingRecordStore } from '@/records/cooking/cookingRecordStore';
 import { giftPlanOptions } from '@/records/giftPlan/giftPlanOptionsStore';
 import { useGiftPlanStore } from '@/records/giftPlan/giftPlanStore';
 import { useNeighborRecord } from '@/records/neighbors/neighborRecordStore';
-import { useWishlistStore } from '@/records/wishlist/wishlistStore';
 
 /** Everything of a neighbor found out, but for these. */
 function allBut(id: string, hidden: string[]): FoundGifts {
@@ -121,13 +120,12 @@ function allBut(id: string, hidden: string[]): FoundGifts {
   return Object.fromEntries(Object.entries(gifts).map(([kind, list]) => [kind, Object.fromEntries(list.map((gift) => [giftKey(gift), !hidden.includes(gift.name)]))]));
 }
 
-/** The wishlist of an account was opened: how many pieces are left for the day is typed in there */
-const wishlistOf = (accountKey: string) => useWishlistStore.setState({ record: readRecord({ wishes: {} }, { accountKey }) });
-
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
 /** The day in the game */
 const today = () => petitServerDayKey(Date.now(), useAppStore.getState().gameServer);
+/** On the wishlist the player has typed in that nothing can be bought any more */
+const nothingLeft = (account = 'default') => usePurchases.setState({ quota: { account, day: today(), left: 0 } });
 
 beforeEach(async () => {
   setLanguage('zh-CN');
@@ -139,8 +137,7 @@ beforeEach(async () => {
   forget(useCookingRecordStore);
   freshMarks();
   Object.assign(marksHost, { active: null, accounts: ['default'] });
-  useWishShops.setState(useWishShops.getInitialState());
-  wishlistOf('default');
+  usePurchases.setState(usePurchases.getInitialState(), true);
   useCraftQueueStore.setState({ entries: [] });
   useAutoCookPlanStore.setState({ plan: DEFAULT_AUTO_COOK_PLAN });
   useGiftPlanStore.setState({ skipped: {} });
@@ -266,7 +263,7 @@ describe('what to give today', () => {
   it('stops saying that a piece may be one the player cannot make once its card marks it as collected', async () => {
     const { item } = (await loadLivingEntries()).get('灿烂月亮椅')!;
     host.bag = { planting: { ...item.craft }, furniture: {} };
-    setPurchasesLeft(0);
+    nothingLeft();
     Object.assign(host, { settled: { yunguo: true }, found: { yunguo: allBut('yunguo', []) } });
     await show();
     expect([gift('yunguo'), card('yunguo').textContent]).toEqual([item.name, expect.stringContaining('不一定会做')]);
@@ -404,7 +401,7 @@ describe('what to give today', () => {
   it('takes the materials of something made off the backpack, so that no one else is promised them', async () => {
     const two = ['isaki', 'tika'];
     Object.assign(host, { settled: { isaki: true, tika: true }, found: Object.fromEntries(two.map((id) => [id, allBut(id, ['木制'])])), bag: { planting: { 30104: 3 }, furniture: {} } });
-    setPurchasesLeft(0);
+    nothingLeft();
     await show();
     const [first] = two.filter((id) => gift(id));
     const [second] = two.filter((id) => !gift(id));
@@ -419,7 +416,7 @@ describe('what to give today', () => {
   it('queues as many pieces as the plan has to be made, and is done with no fewer', async () => {
     const two = ['isaki', 'tika'];
     Object.assign(host, { settled: { isaki: true, tika: true }, found: Object.fromEntries(two.map((id) => [id, allBut(id, ['木制'])])), bag: { planting: { 30104: 6 }, furniture: {} } });
-    setPurchasesLeft(0);
+    nothingLeft();
     await show();
     const [fence] = [...new Set(two.map(gift))];
     const id = String((await loadLivingEntries()).get(fence!)!.item.id);
@@ -451,12 +448,12 @@ describe('what to give today', () => {
     expect([gift('heyu'), from().getAttribute('data-gift-from'), button()]).toEqual(['地三鲜', 'cook', undefined]);
     expect(from().textContent).toContain('食材够，但超出自动做菜的设置');
     const settings = useAutoCookPlanStore.getState();
-    await React.act(async () => settings.setQuality('purple'));
+    await React.act(async () => settings.change({ maxQuality: 'purple' }));
     expect(from().textContent).not.toContain('超出');
     await click(button()!);
     expect(useAutoCookPlanStore.getState().plan.entries).toMatchObject([{ recipe: dish.id, portions: 1 }]);
     // The last potato is to be kept.
-    await React.act(async () => settings.setReserve(purple[0], { keep: { 0: 1 } }));
+    await React.act(async () => settings.editReserve(() => ({ [purple[0]]: { keep: { 0: 1 } } })));
     expect([gift('heyu'), button()]).toEqual(['地三鲜', undefined]);
     // A dish never cooked is no matter of the settings: it has to be explored first, and the button asks about that.
     host.recipes = { [dish.id]: { state: 'unlocked', proficiency: 0, source: 'scan', updated_at: null } };
@@ -475,7 +472,7 @@ describe('what to give today', () => {
     await giveOne();
     expect(bought()).toHaveLength(3);
     // The wishlist sends no one out for more either, and undoing a gift frees a purchase again.
-    expect(purchasesLeft(useWishShops.getState(), 'default', useNeighborRecord.getState().record!.sent)).toBe(3);
+    expect(purchasesLeft(today())).toBe(3);
     await click(marked('data-gift-given')!.elements('button')[0] as WorkbenchElement);
     expect(bought()).toHaveLength(4);
   });
@@ -562,7 +559,7 @@ describe('what to give today', () => {
   it('notes nothing as found out when a gift could show one of two things', async () => {
     const stool = (await loadLivingEntries()).get('布艺小方凳')!.item; // yellow and wooden
     Object.assign(host, { settled: { isaki: true }, found: { isaki: allBut('isaki', ['黄色', '木制']) }, bag: { furniture: { [stool.id]: 1 } } });
-    setPurchasesLeft(0);
+    nothingLeft();
     await show();
     expect([gift('isaki'), card('isaki').textContent]).toEqual(['布艺小方凳', expect.stringContaining('可能是新喜好 · 黄色')]);
     await click(marked('data-gift-give', undefined, card('isaki'))!);
@@ -604,9 +601,7 @@ describe('what to give today', () => {
       settled: { yunguo: true, harpeno: false, isaki: true }, found: { yunguo: allBut('yunguo', []), harpeno: allBut('harpeno', []), isaki: allBut('isaki', ['木制']) },
     });
     Object.assign(marksHost, { active: mine, accounts: [mine, other] });
-    // On the wishlist nothing was left for today.
-    wishlistOf(mine);
-    setPurchasesLeft(0);
+    nothingLeft(mine);
     await show();
     await click(marked('data-gift-away')!.elements('button')[0] as WorkbenchElement);
     const taken = () => [marked('data-gift-not-settled', undefined, card('harpeno')) !== undefined, marked('data-gift-from', 'shop') !== undefined];

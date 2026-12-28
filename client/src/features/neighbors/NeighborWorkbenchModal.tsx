@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { uiLanguage } from '@/i18n';
 import { CollectIconHint } from '@/components/items/CollectIcon';
@@ -32,7 +32,6 @@ interface Props {
   onClose: () => void;
   navigationBack?: () => void;
   variant?: 'modal' | 'page';
-  backBanner?: ReactNode;
   initialNeighborId?: string | null;
   jumpSeq?: number;
   onJumpToRecipe?: (recipeId: string) => void;
@@ -45,7 +44,6 @@ export function NeighborWorkbenchModal({
   onClose,
   navigationBack,
   variant = 'modal',
-  backBanner,
   initialNeighborId,
   jumpSeq,
   onJumpToRecipe,
@@ -74,7 +72,6 @@ export function NeighborWorkbenchModal({
       open={open}
       onClose={onClose}
       variant={variant}
-      backBanner={backBanner}
       navigationBack={navigationBack}
       onBack={!isPage && neighbor ? () => select(null) : undefined}
       title={isPage ? t('handbook.neighbors', '友邻手册') : t('handbook.neighborsTitle')}

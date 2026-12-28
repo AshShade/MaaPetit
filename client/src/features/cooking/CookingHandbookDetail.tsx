@@ -31,7 +31,8 @@ import { GIFT_REACTIONS } from '@/catalog/neighborGifts';
 import { isMarked, type Marked } from '@/records/marks';
 import { CookingSale } from './CookingSale';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
-import { HandbookHero, HandbookLink, HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
+import { HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
+import { HandbookHero, HandbookLink } from '@/components/items/HandbookItem';
 
 interface Props {
   recipe: Recipe;

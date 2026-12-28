@@ -25,11 +25,14 @@ afterEach(() => vi.unstubAllGlobals());
 async function open() {
   vi.resetModules();
   vi.stubGlobal('window', new EventTarget());
-  const [queue, options, corrections, albumMarks] = await Promise.all([
-    import('@/records/craftQueue/craftQueueStore'), import('@/records/giftPlan/giftPlanOptionsStore'),
+  const [plans, queue, options, corrections, albumMarks] = await Promise.all([
+    import('@/records/cookingPlan/cookingAutoCookPlanStore'), import('@/records/craftQueue/craftQueueStore'), import('@/records/giftPlan/giftPlanOptionsStore'),
     import('@/records/album/albumCorrectionsStore'), import('@/records/album/albumMarksStore'),
   ]);
-  return { ...options, ...corrections, ...albumMarks, crafts: queue.useCraftQueueStore.getState() };
+  return {
+    ...options, ...corrections, ...albumMarks,
+    crafts: queue.useCraftQueueStore.getState(), cook: plans.useAutoCookPlanStore.getState(), explore: plans.useExplorePlanStore.getState(),
+  };
 }
 type Page = Awaited<ReturnType<typeof open>>;
 type Change = (page: Page) => unknown;
@@ -38,9 +41,11 @@ const [CHAIR, BED, LAMP] = ['1142', '1836', '1128'];
 const ME = 'CN:500000001';
 const correction = (raw: string, label: string): Change => ({ rememberChoices }) =>
   rememberChoices({ fish: { count: 1, names: [raw] } }, [{ tab: 'fish', raw, index: 0, candidates: [label] }], new Map([[0, label]]));
+const recipes = (saved: unknown) => (saved as { entries: { recipe: string; portions: number | 'skip' }[] }).entries.map(({ recipe, portions }) => [recipe, portions]);
 const queued = { entries: [{ id: CHAIR, count: 2 }, { id: BED, count: 1 }], made: {}, unsettled: null, settled: null };
 const run = { session: 's', run: 'r', made: {} };
 const started = { kept: { ...queued, unsettled: { session: 's', run: 'r', taken: {} } }, beside: { 'maapetit-craft-run-v1': run } };
+const planned = { entries: [{ recipe: '时鱼汤', portions: 5, materials: [] }, { recipe: '天然沙拉', portions: 2, materials: [] }] };
 
 /** By key: what was kept, and `beside` it under other keys, what one page and then the other does, and what of it has to be there in the end */
 const CHANGES: Record<string, { says: string; kept?: unknown; beside?: Record<string, unknown>; one: Change; other: Change; both: (saved: never) => [saved: unknown, both: unknown] }[]> = {
@@ -61,6 +66,16 @@ const CHANGES: Record<string, { says: string; kept?: unknown; beside?: Record<st
     // The host makes one queue at a time, and the page that comes second goes on with that one
     { says: 'each starts a run', one: ({ crafts }) => crafts.begin('s', 'r', []), other: ({ crafts }) => crafts.begin('t', 'q', []), both: (saved) => [saved, run] },
     { says: 'one starts a run, one adds a piece', one: ({ crafts }) => crafts.begin('s', 'r', []), other: ({ crafts }) => crafts.atLeast([{ id: LAMP, count: 1 }]), both: (saved) => [saved, run] },
+  ],
+  'maapetit-cooking-autocook-plan-v1': [
+    { says: 'one adds a dish, one sets the portions of another', kept: planned, one: ({ cook }) => cook.atLeast([{ recipe: '菌菇汤', portions: 3 }]), other: ({ cook }) => cook.editEntries((entries) => entries.map((entry) => (entry.recipe === '时鱼汤' ? { ...entry, portions: 9 } : entry))),
+      both: (saved) => [recipes(saved), [['时鱼汤', 9], ['天然沙拉', 2], ['菌菇汤', 3]]] },
+    { says: 'one sets the quality, one what is kept back', kept: planned, one: ({ cook }) => cook.change({ maxQuality: 'purple' }), other: ({ cook }) => cook.editReserve((reserve) => ({ ...reserve, 41002: { keep: { 1: 4 } } })),
+      both: ({ maxQuality, reserve }: { maxQuality: string; reserve: object }) => [[maxQuality, reserve], ['purple', { 41002: { keep: { 1: 4 } } }]] },
+    { says: 'one adds a dish, one empties the plan', kept: planned, one: ({ cook }) => cook.atLeast([{ recipe: '菌菇汤' }]), other: ({ cook }) => cook.clear(), both: (saved) => [recipes(saved), [['菌菇汤', 5]]] },
+  ],
+  'maapetit-cooking-explore-plan-v1': [
+    { says: 'each adds a dish', one: ({ explore }) => explore.atLeast([{ recipe: '时鱼汤' }]), other: ({ explore }) => explore.atLeast([{ recipe: '菌菇汤' }]), both: (saved) => [recipes(saved).map(([recipe]) => recipe), ['时鱼汤', '菌菇汤']] },
   ],
   'maapetit-gift-plan-v1': [
     { says: 'each sets another option', one: ({ giftPlanOptions }) => giftPlanOptions.change((now) => ({ ...now, goal: 'visits' })), other: ({ giftPlanOptions }) => giftPlanOptions.change((now) => ({ ...now, giveLast: false })),
@@ -88,11 +103,8 @@ describe.each(Object.keys(CHANGES))('two pages with %s', (key) => {
   });
 });
 
-/** A page of these still saves all that it shows, so there the later of two changes counts alone */
-const SAVED_WHOLE = ['maapetit-cooking-autocook-plan-v1', 'maapetit-cooking-explore-plan-v1'];
-
 it('has a line for everything that is kept on this device', () => {
   const today = Object.keys(JSON.parse(readFileSync('../tests/fixtures/saved/today/browser.json', 'utf8')) as object);
-  expect(today).toEqual(expect.arrayContaining([...Object.keys(CHANGES), ...SAVED_WHOLE]));
-  expect(today.filter((key) => !(key in CHANGES) && !SAVED_WHOLE.includes(key)), 'say in CHANGES what two pages do with it').toEqual([]);
+  expect(today).toEqual(expect.arrayContaining(Object.keys(CHANGES)));
+  expect(today.filter((key) => !(key in CHANGES)), 'say in CHANGES what two pages do with it').toEqual([]);
 });

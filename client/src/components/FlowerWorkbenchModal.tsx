@@ -1,5 +1,5 @@
 import { useTabEntry } from '@/components/ui/useTabEntry';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { BookOpen, Flower2, Grid3X3, X } from 'lucide-react';
@@ -22,9 +22,7 @@ import { useGardenView } from './flowerWorkbench/useGardenView';
 import { AlbumControls } from '@/components/items/AlbumControls';
 import { useOldMarksNotice } from '@/components/items/oldMarksNotice';
 import { FlowerHandbookDetail } from '@/components/flowerWorkbench/FlowerHandbookDetail';
-import {
-  HandbookBack, HandbookProgressPill, HandbookSection, WorkbenchNavigationBack, handbookSelected,
-} from '@/components/ui/HandbookUI';
+import { HandbookBack, HandbookProgressPill, HandbookSection, WorkbenchNavigationBack, handbookSelected } from '@/components/ui/HandbookUI';
 import { AccountPicker } from './ui/AccountPicker';
 import { PageNotices } from './ui/PageNotices';
 import { isMarked } from '@/records/marks';
@@ -41,7 +39,6 @@ interface FlowerWorkbenchModalProps {
   onClose: () => void;
   navigationBack?: () => void;
   variant?: 'modal' | 'page';
-  backBanner?: ReactNode;
   initialTarget?: (FlowerTarget & { openDetail?: boolean }) | null;
   jumpSeq?: number;
   onJumpToNeighbor?: (id: string) => void;
@@ -55,7 +52,6 @@ export function FlowerWorkbenchModal({
   onClose,
   navigationBack,
   variant = 'modal',
-  backBanner,
   initialTarget = null,
   jumpSeq,
   onJumpToNeighbor,
@@ -198,7 +194,6 @@ export function FlowerWorkbenchModal({
       {isPage ? (
         <PageHeader
           title={t('redesign.nav.flower')}
-          backBanner={backBanner}
           navigation={
             <PageHeaderTabs
               overflowLabel={t('common.more')}

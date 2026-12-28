@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { uiLanguage } from '@/i18n';
 import { Check, Map as MapIcon } from 'lucide-react';
@@ -17,7 +17,6 @@ import { PageHeaderTabs } from '@/components/ui/PageFrame';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { MobileSheet } from '@/components/shell/MobileSheet';
 import {
-  HandbookCard,
   HandbookChoice,
   HandbookLayoutToggle,
   HandbookModal,
@@ -27,6 +26,7 @@ import {
   handbookControl,
   handbookGrid,
 } from '@/components/ui/HandbookUI';
+import { HandbookCard } from '@/components/items/HandbookItem';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { StarseaMap } from './StarseaMap';
 import { IsletDetails, type StarseaLinks } from '@/features/starsea/IsletDetails';
@@ -69,7 +69,6 @@ interface Props extends StarseaLinks {
   onClose: () => void;
   navigationBack?: () => void;
   variant?: 'modal' | 'page';
-  backBanner?: ReactNode;
   initialIsletId?: string | null;
   initialHighlightCreatureId?: string | null;
   jumpSeq?: number;
@@ -80,7 +79,6 @@ export function StarseaWorkbenchModal({
   onClose,
   navigationBack,
   variant = 'modal',
-  backBanner,
   initialIsletId,
   initialHighlightCreatureId,
   jumpSeq,
@@ -129,7 +127,6 @@ export function StarseaWorkbenchModal({
         open={open}
         onClose={onClose}
         variant="page"
-        backBanner={backBanner}
         tabKey={region}
         noBodyPadding
         title={t('handbook.starsea')}

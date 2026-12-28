@@ -13,6 +13,9 @@ import type { ShoppingItem } from '@/aggregator/shoppingList';
 
 export type AggregatorPanel = 'channel' | 'shoppingList' | 'priceSubscriptions';
 
+/** 从别处打开时停在哪：一张清单，或者在一个频道里搜一样东西 */
+export type MarketTarget = { panel: Exclude<AggregatorPanel, 'channel'> } | { search: string; channel: AggregatorChannel };
+
 export type AggregatorOverlay =
   | { type: 'removeShoppingItem'; product: Omit<ShoppingItem, 'quantity'> }
   | { type: 'identity' }

@@ -44,6 +44,7 @@ from maapetit.agent.cooking.slots.l3.slots import SlotChoice, ChosenSlot, Survey
 from maapetit.agent.cooking.stock import STAR_LEVELS, Reserve
 from maapetit.agent.cooking.stove.l3.stove import CookRun, StoveMacros
 from maapetit.agent.cooking.text import CookingText
+from maapetit.agent.layers.l4.task_params import refuse_unknown
 from maapetit.agent.task_control import TaskStopped
 
 from .value_plan import Combo, Unit, best, only_choice, schedule, signed
@@ -54,6 +55,7 @@ LEAST = {"best": 4, "good": 2, "even": 0}  # 凑整要求: the least the roundin
 LOOSER = {"good": "+0.2 及以上", "even": "不少卖就做"}  # its choices below 只做 +0.4, as the option names them
 # What each kind of ingredient is open to when the task does not say (a tier of ``load_tiers``).
 OPEN_TO = {"fruit": "tree", "vegetable": "crop", "fish": "home", "flower": "shop"}
+SETTINGS = ("least", "max_portions", *OPEN_TO, "max_quality", "max_stars", "keep", "preview")
 KIND_NAMES = {"fruit": "水果", "vegetable": "蔬菜", "fish": "鱼和海鲜", "flower": "花"}
 NO_PAIR = "no_pair"
 NO_PAIR_TEXT = "没有划算的搭配了"
@@ -345,6 +347,11 @@ def value_cook_task(kitchen: KitchenParts, params: Mapping[str, Any]) -> bool:
     stove, which has to be at 完美. With ``preview`` it only reads the lists and says what it would
     cook. True when it did what was asked, also when the bag holds no such combination."""
     stove = kitchen.stove
+    try:
+        refuse_unknown(params, SETTINGS)
+    except ValueError as error:
+        stove.log(f"{TASK}未开始：{error}")
+        return False
     errors: list[str] = []  # values that are there but wrong: nothing is done with them
     settings = settings_from(params, errors)
     catalog = load_catalog()
@@ -376,7 +383,7 @@ def value_cook_task(kitchen: KitchenParts, params: Mapping[str, Any]) -> bool:
     preview = params.get("preview") is True
     least, max_rank = LEAST[wish], QUALITY_RANK[settings.max_quality]
     takings = Takings()
-    with stove.overlay() as show:
+    with stove.task.overlay() as show, Account(stove.task) as account:
         def end(text: str, *, done: bool) -> bool:
             """Say how the task ended, in the log and on the overlay."""
             stove.log(f"{TASK}{'结束' if done else '未完成'}：{text}。")
@@ -392,7 +399,6 @@ def value_cook_task(kitchen: KitchenParts, params: Mapping[str, Any]) -> bool:
         if selected is None:
             return end("没有读到选中的菜，请在灶台打开菜谱列表、选中一道「完美」的菜再运行", done=False)
         dish, tier = selected
-        account = Account(stove)
         if tier is None:
             tier = account.proficiency(dish)
         if tier != PERFECT:

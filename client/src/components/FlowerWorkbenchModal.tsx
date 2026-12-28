@@ -20,10 +20,15 @@ import { previewParentCounts, useFlowerInventory } from '@/components/flowerWork
 import { loadInitialFlowerPlan, useFlowerPlan } from '@/components/flowerWorkbench/useFlowerPlan';
 import { useGardenView } from './flowerWorkbench/useGardenView';
 import { AlbumControls } from '@/components/items/AlbumControls';
+import { useOldMarksNotice } from '@/components/items/oldMarksNotice';
 import { FlowerHandbookDetail } from '@/components/flowerWorkbench/FlowerHandbookDetail';
 import {
   HandbookBack, HandbookProgressPill, HandbookSection, WorkbenchNavigationBack, handbookSelected,
 } from '@/components/ui/HandbookUI';
+import { AccountPicker } from './ui/AccountPicker';
+import { PageNotices } from './ui/PageNotices';
+import { isMarked } from '@/records/marks';
+import { countText } from '@/utils/uiText';
 import { DialogFrame } from './ui/DialogFrame';
 import { useModalFocusTrap } from './ui/Modal';
 import { WorkbenchModalShell } from './ui/WorkbenchModalShell';
@@ -105,8 +110,9 @@ export function FlowerWorkbenchModal({
   const {
     owned, toggleOwned, markOwned, collectOwned, resetOwned, setFamilyOwnedAll,
     inventory, ledger, available, commitInventory, clearInventory, setStock,
-    saveFailed, inventorySaveFailed, ledgerFailed,
+    notice, inventorySaveFailed, ledgerFailed, otherAccount,
   } = useFlowerInventory(open);
+  const oldMarks = useOldMarksNotice();
   const planModel = useFlowerPlan(initial, open, tab === 'simulator', available);
   const {
     parentColors, updatePlan, reSolve, inputs, solveParams, chooseRecipe, planSaveFailed,
@@ -163,7 +169,7 @@ export function FlowerWorkbenchModal({
       <FlowerHandbookDetail
         family={detail.family} color={detail.color}
         renderHairDye={dye.renderHairDye}
-        owned={owned.has(flowerKey(detail.family, detail.color))}
+        owned={isMarked(owned, flowerKey(detail.family, detail.color))}
         onToggle={() => toggleOwned(detail.family, detail.color)}
         onFlower={color => setDetail({ family: detail.family, color })}
         onSimulate={handleSimulateRecipe}
@@ -180,7 +186,7 @@ export function FlowerWorkbenchModal({
     {
       id: 'recipes',
       label: t('flowerWorkbench.tabRecipes'),
-      badge: `${owned.size}/${totalCatalogColors}`,
+      badge: `${countText(owned && owned.size)}/${totalCatalogColors}`,
       icon: BookOpen,
     },
     { id: 'simulator', label: t('flowerWorkbench.tabSimulator'), icon: Grid3X3 },
@@ -206,10 +212,11 @@ export function FlowerWorkbenchModal({
               onSelect={openTab}
             />
           }
+          account={otherAccount && <AccountPicker {...otherAccount} />}
           context={
             <HandbookProgressPill
               label={t('handbook.flowerColorPill', '花色收集')}
-              current={owned.size}
+              current={owned && owned.size}
               total={totalCatalogColors}
             />
           }
@@ -278,12 +285,10 @@ export function FlowerWorkbenchModal({
           </div>
         </div>
       )}
-      {(saveFailed || inventorySaveFailed || maxCountSaveFailed || planSaveFailed || solver.saveFailed) && (
-        <p role="alert" className="shrink-0 border-b border-warning/30 bg-warning/10 px-6 py-2 text-sm text-text-primary">
-          {inventorySaveFailed || planSaveFailed || maxCountSaveFailed || solver.saveFailed
-            ? t('flowerWorkbench.planSaveFailed') : t('common.workbenchSaveFailed')}
-        </p>
-      )}
+      <PageNotices
+        notices={[notice, inventorySaveFailed || planSaveFailed || maxCountSaveFailed || solver.saveFailed ? { tone: 'warning', text: t('flowerWorkbench.planSaveFailed') } : null, oldMarks]}
+        className={isPage ? undefined : 'px-6 text-sm'}
+      />
 
       {/* 主体滚动区 */}
       <div ref={body} key={tab} className={clsx(isPage ? 'grow shrink-0' : 'flex-1 min-h-0 overflow-y-auto', 'px-[var(--mp-page-gutter,24px)] py-5 space-y-5')}>

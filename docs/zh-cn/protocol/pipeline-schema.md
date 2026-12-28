@@ -55,8 +55,8 @@ MaaPetit 的流水线文件与推理模型存放在 `resource/` 目录下。与�
 | `maapetit.auto_navigate` | `agent/action/claim_tasks.py:1449` | `False` | `MaaPetit_AutoNavigate` | 基于地图信标追踪与 3D 视角伺服，自动跑向星空街市传送口或指定友邻 |
 | `maapetit.coastal_fishing` | `agent/action/coastal_fishing.py:302` | `False` | `MaaPetit_CoastalFishing`, `MaaPetit_CoastalPatrolTest` | 海岸巡逻钓鱼：水岸分割沿线奔跑、礁石尽头平滑掉头、`M` 图内陆定位返海与品质筛选（支持 `patrol_only: true` 纯巡逻测试） |
 | `maapetit.bazaar_bridge_fishing` | `agent/action/bazaar_bridge_fishing.py:120` | `False` | `MaaPetit_BazaarBridgeFishing` | 星空街市 H 形双桥面巡回寻鱼、多人抢鱼回避与连续垂钓 |
-| `maapetit.next.cooking_inventory_scan` | `agent/cooking/wiring/inventory_scan.py` | `False` | `MaaPetit_CookingInventoryScanNext` | 重构版实验任务：切换到自由烹饪的「全部」，逐屏读取食材种类、星级和数量，写入账号料理记录；图标认不出的格子点开读名字后从托盘取出，不用掉食材、不做菜 |
-| `maapetit.next.cooking_recipe_scan` | `agent/cooking/wiring/recipe_scan.py` | `False` | `MaaPetit_CookingRecipeScanNext` | 重构版实验任务：依次打开菜谱列表四个分类，按卡片图案认菜（先点开一张核对），读取熟练度，写入账号料理记录；不做菜 |
+| `maapetit.next.cooking_inventory_scan` | `agent/cooking/wiring/inventory_scan.py` | `False` | `MaaPetit_CookingInventoryScanNext` | 重构版实验任务：切换到自由烹饪的「全部」，逐屏读取食材种类、星级和数量，写入 `cache/inventory-scan.json`，任务结束后由客户端存进账号料理记录；图标认不出的格子点开读名字后从托盘取出，不用掉食材、不做菜 |
+| `maapetit.next.cooking_recipe_scan` | `agent/cooking/wiring/recipe_scan.py` | `False` | `MaaPetit_CookingRecipeScanNext` | 重构版实验任务：依次打开菜谱列表四个分类，按卡片图案认菜（先点开一张核对），读取熟练度，写入 `cache/recipe-scan.json`，任务结束后由客户端存进账号料理记录；不做菜 |
 | `maapetit.next.auto_cook` | `agent/cooking/wiring/auto_cook.py` | `False` | `MaaPetit_AutoCook` | 自动做菜：做当前选中的菜或按菜谱清单逐道制作，按份数自动分轮，也可以按轮数限定，可为槽位指定食材，开火前检查食材品质范围 |
 | `maapetit.next.value_cook` | `agent/cooking/wiring/value_cook.py` | `False` | `MaaPetit_ValueCook` | 性价比做饭：读出当前选中的「完美」菜能用的食材，先做售价四舍五入后多卖最多的搭配，食材用完换下一种；可以只写方案不做菜 |
 | `maapetit.next.album_scan` | `agent/album/wiring/album_scan.py` | `False` | `MaaPetit_AlbumScanNext` | 客户端「同步万象收藏」使用：从万象收藏首页逐栏翻阅生物、植物、菜肴、家具和服饰，读出已收集物品的名字，写入 `cache/album-sync.json`；只查看和翻页 |

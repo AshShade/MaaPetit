@@ -27,6 +27,8 @@ import { cookingMaterialName } from '@/catalog/cookingMaterialName';
 import { cookingItems, recipeById } from '@/catalog/handbookCooking';
 import { useTranslation } from 'react-i18next';
 import { AlbumControls } from '@/components/items/AlbumControls';
+import { AccountPicker } from '@/components/ui/AccountPicker';
+import { PageNotices } from '@/components/ui/PageNotices';
 import clsx from 'clsx';
 import {
   BookOpen,
@@ -71,6 +73,11 @@ import {
 import { CookingInventoryPanel } from './CookingInventoryPanel';
 import { CookingAutoCookPanel, PlanButton } from './CookingAutoCookPanel';
 import { AUTO_COOK_MAX_DISHES } from '@/records/cookingPlan';
+import { together, useOtherAccount, useRecordNotice } from '@/records/account/store';
+import { useCookingRecordStore } from '@/records/cooking/store';
+import { useIngredientGroupStore } from '@/records/ingredientGroups/store';
+import { ingredientsThere } from '@/records/inventory';
+import { useNoStock, useStockNotice } from '@/records/inventory/store';
 import { EMPTY_STATUS_FILTERS, type StatusFilters, unlockLevelKey, type UnlockLevelKey } from '@/records/recipeStatus';
 import { selectRecipes } from '@/features/cooking/selectRecipes';
 import { useRecipeNavigation } from '@/features/cooking/useRecipeNavigation';
@@ -149,12 +156,15 @@ export function CookingWorkbenchModal({
   const highlight = sortBy === 'efficiency_desc' ? 'efficiency' : sortBy === 'profit_desc' ? 'profit' : null;
 
   const {
-    cuisineRecord, inventory, owned, albumKnown, isLocked, statusById, cookableById, uncookedById,
+    cuisineRecord, backpack, readingBackpack, inventory, owned, marked, albumKnown, isLocked, statusById, cookableById, uncookedById,
     statusChipOptions, markOwned, toggleOwned, setCategoryOwnedAll, markZeroRareOwned,
   } = useRecipeRecord(open);
+  const noStock = useNoStock();
+  const otherAccount = useOtherAccount(cuisineRecord?.accounts ?? backpack?.accounts);
+  const [cookingNotice, stockNotice, groupsNotice] = [useRecordNotice(useCookingRecordStore), useStockNotice(), useRecordNotice(useIngredientGroupStore)];
   const planButton = (recipe: Recipe) => <PlanButton recipe={recipe} info={statusById.get(recipe.id)} />;
   // 切到没有库存的账号时「库存可做」按钮会隐藏，这里一并关掉这个筛选，免得列表变空又看不到是谁筛掉的
-  if (!inventory && statusFilters.cookableOnly) setStatusFilters((prev) => ({ ...prev, cookableOnly: false }));
+  if (!readingBackpack && !inventory && statusFilters.cookableOnly) setStatusFilters((prev) => ({ ...prev, cookableOnly: false }));
 
   useModalFocusTrap({
     active: open && !isPage,
@@ -183,9 +193,9 @@ export function CookingWorkbenchModal({
   const filteredRecipes = useMemo(() => selectRecipes({
     query, exploreOnly, appliance, category, buffFamily, quality, zeroRareOnly,
     statusFilters, levelFilter, neighborGift, sortBy, itemId,
-  }, { owned, albumKnown, statusById, cookableById }), [
+  }, { cuisineRecord, owned, albumKnown, statusById, cookableById }), [
     query, exploreOnly, appliance, category, buffFamily, quality, zeroRareOnly,
-    statusFilters, levelFilter, neighborGift, sortBy, itemId, owned, albumKnown, statusById, cookableById,
+    statusFilters, levelFilter, neighborGift, sortBy, itemId, cuisineRecord, owned, albumKnown, statusById, cookableById,
   ]);
   const { autoCookCount, exploreCount, pendingCount, addToExplore } = useRecipePlans(filteredRecipes);
 
@@ -277,9 +287,7 @@ export function CookingWorkbenchModal({
 
   if (!open) return null;
 
-  const inventoryMaterialCount = cuisineRecord?.inventory
-    ? Object.values(cuisineRecord.inventory.items).filter((counts) => counts.some((count) => count > 0)).length
-    : null;
+  const inventoryMaterialCount = inventory && ingredientsThere(inventory);
 
   const cookingTabs = [
     { id: 'recipes', label: t('cookingWorkbench.tabRecipes'), icon: BookOpen },
@@ -307,13 +315,16 @@ export function CookingWorkbenchModal({
   const collectionPill = (
     <HandbookProgressPill
       label={t('handbook.recipeCollectionPill', '食谱收集')}
-      current={owned.size}
+      current={marked && marked.size}
       total={totalRecipes}
       expanded={showCollection}
-      onClick={toggleCollection}
+      onClick={marked ? toggleCollection : undefined}
     />
   );
 
+  /** 不是当前账号的数量，写明是谁的；图鉴页签里总有选账号的框 */
+  const whose = tab !== 'recipes' && otherAccount && <AccountPicker {...otherAccount} />;
+  const planning = tab === 'autoCook' || tab === 'explore';
   const workbenchContent = (
     <>
       {isPage ? (
@@ -336,6 +347,7 @@ export function CookingWorkbenchModal({
               }}
             />
           }
+          account={whose}
           context={collectionPill}
           actions={<AlbumControls />}
         />
@@ -403,6 +415,8 @@ export function CookingWorkbenchModal({
         </div>
       )}
 
+      <PageNotices notices={together([cookingNotice, stockNotice, planning ? groupsNotice : null])} className={isPage ? undefined : 'px-6 text-sm'} />
+
       {/* 主体滚动区 */}
       <div ref={body} className={clsx(isPage ? 'grow shrink-0' : 'flex-1 min-h-0 overflow-y-auto', 'flex flex-col px-3 py-3 md:px-6 md:py-5 space-y-4 md:space-y-5')}>
         {!isPage && detailRecipe ? <div key={detailRecipe.id}>
@@ -417,12 +431,13 @@ export function CookingWorkbenchModal({
               </div>
             )}
           </div>
-          <CookingHandbookDetail recipe={detailRecipe} owned={owned} buff={<BuffBadge recipe={detailRecipe} />}
+          <CookingHandbookDetail recipe={detailRecipe} owned={marked} buff={<BuffBadge recipe={detailRecipe} />}
             onToggleOwned={() => toggleOwned(detailRecipe.id)} onRecipe={pushDetail} onNeighbor={onJumpToNeighbor}
             statusSlot={<RecipeStatusControl recipeId={detailRecipe.id} info={statusById.get(detailRecipe.id)!} cookable={cookableById.get(detailRecipe.id) ?? null} uncooked={uncookedById.get(detailRecipe.id) ?? null} />}
             actionSlot={planButton(detailRecipe)}
             onIngredient={showIngredient} />
         </div> : <>
+        {!isPage && whose && <div>{whose}</div>}
 
         {/* ── Tab 1: 食谱与 Buff 速查 ── */}
         {tab === 'recipes' && (
@@ -436,7 +451,7 @@ export function CookingWorkbenchModal({
                   {!isPage && <AlbumControls />}
                 </div>
               </div>
-              {showCollection && (
+              {showCollection && marked && (
                 <CookingCollectionPanel
                   owned={owned.size}
                   total={totalRecipes}
@@ -561,7 +576,7 @@ export function CookingWorkbenchModal({
                         data-cooking-toggle="uncollected"
                       >
                         <span>{t('cookingWorkbench.statusUncollected')}</span>
-                        <span className="opacity-75 tabular-nums">{statusChipOptions.uncollected}</span>
+                        {statusChipOptions.uncollected !== undefined && <span className="opacity-75 tabular-nums">{statusChipOptions.uncollected}</span>}
                       </button>
 
                       <button
@@ -577,7 +592,7 @@ export function CookingWorkbenchModal({
                         data-cooking-toggle="uncooked"
                       >
                         <span>{t('cookingWorkbench.statusUncooked')}</span>
-                        <span className="opacity-75 tabular-nums">{statusChipOptions.uncooked}</span>
+                        {statusChipOptions.uncooked !== undefined && <span className="opacity-75 tabular-nums">{statusChipOptions.uncooked}</span>}
                       </button>
 
                       <button
@@ -589,7 +604,7 @@ export function CookingWorkbenchModal({
                         data-cooking-toggle="explore"
                       >
                         <span>{t('cookingWorkbench.exploreOnly')}</span>
-                        <span className="opacity-75 tabular-nums">{statusChipOptions.explore}</span>
+                        {statusChipOptions.explore !== undefined && <span className="opacity-75 tabular-nums">{statusChipOptions.explore}</span>}
                       </button>
                     </HandbookFilterRow>
 
@@ -801,16 +816,16 @@ export function CookingWorkbenchModal({
           )}
 
           {/* ── Tab 2: 库存（只列库存材料） ── */}
-          {tab === 'inventory' && <CookingInventoryPanel inventory={cuisineRecord?.inventory ?? null} />}
+          {tab === 'inventory' && backpack && <CookingInventoryPanel account={backpack.accountKey} inventory={backpack.inventory} />}
 
           {/* ── Tab 3: 自动做菜（只在这里发起时用这里的方案） ── */}
           {tab === 'autoCook' && (
-            <CookingAutoCookPanel key="cook" statusById={statusById} inventory={cuisineRecord?.inventory ?? null} collected={albumKnown ? owned : null} />
+            <CookingAutoCookPanel key="cook" statusById={statusById} inventory={inventory} noStock={noStock} collected={albumKnown ? owned : null} />
           )}
 
           {/* ── Tab 4: 自动探索（只放还没学会的菜，每道只探索；菜谱页卡片右下角的「+自动探索」也加到这里） ── */}
           {tab === 'explore' && (
-            <CookingAutoCookPanel key="explore" mode="explore" statusById={statusById} inventory={cuisineRecord?.inventory ?? null} collected={albumKnown ? owned : null} />
+            <CookingAutoCookPanel key="explore" mode="explore" statusById={statusById} inventory={inventory} noStock={noStock} collected={albumKnown ? owned : null} />
           )}
 
           </>}
@@ -834,7 +849,7 @@ export function CookingWorkbenchModal({
           <CookingHandbookDetail
             key={detailRecipe.id}
             recipe={detailRecipe}
-            owned={owned}
+            owned={marked}
             buff={<BuffBadge recipe={detailRecipe} />}
             onToggleOwned={() => toggleOwned(detailRecipe.id)}
             statusSlot={

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { GiftPlanPanel } from './GiftPlanPanel';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
-import { useNeighborRecord } from '@/records/neighbors/store';
+import type { MetNeighbors } from '@/records/neighbors';
 import { handbookName, neighborText } from '@/catalog/gameNames';
 import { neighbors } from '@/catalog/handbookNeighbors';
 import { useLivingEntries } from './useLivingEntries';
@@ -9,24 +9,22 @@ import { useGiftPeeks } from './useGiftPeeks';
 
 interface Props {
   open: boolean;
-  /** 已结识的友邻 */
-  owned: ReadonlySet<string>;
+  known: MetNeighbors;
   language: string;
   onJumpToRecipe?: (recipeId: string) => void;
   onSearchAggregator?: SearchMarket;
 }
 
 /** 「礼物推荐」页签：推荐的东西点开和详情里一样弹小卡 */
-export function NeighborGiftPlan({ open, owned, language, onJumpToRecipe, onSearchAggregator }: Props) {
-  const accountKey = useNeighborRecord((state) => state.accountKey);
+export function NeighborGiftPlan({ open, known, language, onJumpToRecipe, onSearchAggregator }: Props) {
   const living = useLivingEntries(open);
-  const met = useMemo(() => neighbors.filter(({ id }) => owned.has(id)), [owned]);
+  const met = useMemo(() => neighbors.filter(({ id }) => (known.met ?? known.certain).has(id)), [known]);
   const { itemLabel, openGift, searchMarket, peeks } = useGiftPeeks({ living, language, onJumpToRecipe, onSearchAggregator });
   return (
     <>
       <GiftPlanPanel
-        key={accountKey}
         met={met}
+        whole={known.count !== null}
         living={living}
         neighborLabel={(item) => handbookName(item.names, language)}
         tagLabel={(text) => neighborText(text, language)}

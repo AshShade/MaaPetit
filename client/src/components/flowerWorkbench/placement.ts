@@ -6,7 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { create } from 'zustand';
 import { FLOWER_INSTANCE_ID, trackFlowerProgress } from '@/services/flowerPlacementProgress';
-import { runWorkbenchTask } from '@/runs';
+import { runWorkbenchTask } from '@/services/workbenchTask';
 import { mergeFlowerScan, type FlowerInventory } from '@/utils/flowerBoard';
 
 export const usePlacement = create<{

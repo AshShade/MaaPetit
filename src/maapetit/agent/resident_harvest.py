@@ -15,6 +15,7 @@ from typing import Any, Protocol
 from maapetit.agent.client_events import CatchTiming, confirmed, trace_now
 from maapetit.agent.debug_hud import emit_harvest, resend_harvest
 from maapetit.agent.daily.clock import server_day_key
+from maapetit.agent.file_io import RecordError
 from maapetit.agent.fishing_stats import FishingSessionTracker
 from maapetit.agent.stats_accounts import (
     ResidentAccountResolver,
@@ -383,7 +384,7 @@ class ResidentHarvestCoordinator:
                 day_key=origin.day_key, session_id=origin.session_id, name=obs.name,
                 is_new=obs.is_new, is_radiant=obs.is_radiant,
             )
-        except OSError:
+        except RecordError:
             self._pending_upgrades.append(obs)
             self._upgrade_retry_at = now + 1.0
         except (ValueError, TypeError, AttributeError):

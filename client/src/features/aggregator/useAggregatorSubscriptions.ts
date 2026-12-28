@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
+import { canNotify } from '@/services/subscriptionNotification';
 import { flushSaveConfigAsync, useAppStore } from '@/stores/appStore';
 import { useWeixinSession } from '@/utils/weixinSession';
 import {
@@ -52,7 +52,7 @@ export function useAggregatorSubscriptions({
     setNotificationConfigured(null);
     void flushSaveConfigAsync()
       .then(async () => {
-        if (active) return invoke<boolean>('subscription_notification_available');
+        if (active) return canNotify();
       })
       .then(
         (available) => {

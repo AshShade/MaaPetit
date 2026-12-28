@@ -12,6 +12,7 @@ import { creatureGiftReactions } from '@/catalog/giftReactions';
 import { neighbors } from '@/catalog/handbookNeighbors';
 import { countGifts, EMPTY_NEIGHBOR_GIFT_FILTER, matchesGiftFilter, type NeighborGiftFilter } from '@/catalog/neighborGifts';
 import { getIsletCreatureIds, isletById, islets } from '@/catalog/handbookStarsea';
+import type { Marked } from '@/records/marks';
 import { useCreatureClock } from './useCreatureClock';
 
 const PAGE_SIZE = 36;
@@ -22,7 +23,7 @@ export function areaForCreature(id?: string | null) {
 }
 
 export function useCreatureBrowser(
-  open: boolean, language: string, owned: ReadonlySet<string>, inAlbum: boolean, initialCreatureId?: string | null,
+  open: boolean, language: string, owned: Marked, inAlbum: boolean, initialCreatureId?: string | null,
 ) {
   const { currentSeason, liveTime } = useCreatureClock(open);
   const [page, setPage] = useState(0);

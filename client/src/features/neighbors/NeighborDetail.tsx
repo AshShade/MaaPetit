@@ -12,18 +12,19 @@ import { NeighborGifts } from './NeighborGifts';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
 import { useLivingEntries } from './useLivingEntries';
 import type { GiftReaction } from '@/catalog/neighborGifts';
-import { foundCount, foundState, giftKey, NEXT_FOUND } from '@/records/neighbors';
+import { lastRead } from '@/records/account';
+import { useRecordNotice } from '@/records/account/store';
+import { isMarked } from '@/records/marks';
+import { foundCount, foundState, giftKey, NEXT_FOUND, type MetNeighbors } from '@/records/neighbors';
 import { useNeighborRecord } from '@/records/neighbors/store';
-import { NeighborRecordError } from './NeighborRecordError';
+import { RecordLine } from '@/components/items/RecordLine';
 import { useGiftPeeks } from './useGiftPeeks';
 
 interface DetailProps {
   open: boolean;
   isPage: boolean;
   neighbor: (typeof neighbors)[number];
-  owned: ReadonlySet<string>;
-  /** 记录里肯定已经结识的（`metByRecord`），不能取消 */
-  certain: ReadonlySet<string>;
+  known: MetNeighbors;
   language: string;
   onSelect: (id: string | null) => void;
   onToggle: (id: string) => void;
@@ -33,16 +34,19 @@ interface DetailProps {
 }
 
 export function NeighborDetail({
-  open, isPage, neighbor, owned, certain, language, onSelect, onToggle, onJumpToRecipe, onJumpToStarsea, onSearchAggregator,
+  open, isPage, neighbor, known: { met, certain }, language, onSelect, onToggle, onJumpToRecipe, onJumpToStarsea, onSearchAggregator,
 }: DetailProps) {
   const { t } = useTranslation();
   const [peekTag, setPeekTag] = useState<(Gift & { reaction: GiftReaction }) | null>(null);
   const living = useLivingEntries(open);
-  const { accountKey, found, change: changeRecord } = useNeighborRecord();
-  const counted = foundCount(neighbor, found[neighbor.id]);
+  const record = useNeighborRecord(lastRead);
+  const changeRecord = useNeighborRecord((state) => state.change);
+  const recordNotice = useRecordNotice(useNeighborRecord);
+  const counted = foundCount(neighbor, record?.found[neighbor.id]);
   /** 手动改一条喜好解锁了没有 */
   const toggleFound = (reaction: GiftReaction, gift: Gift) => {
-    const next = NEXT_FOUND[foundState(found[neighbor.id], reaction, gift)];
+    if (!record) return;
+    const next = NEXT_FOUND[foundState(record.found[neighbor.id], reaction, gift)];
     void changeRecord({ found: { [neighbor.id]: { [reaction]: { [giftKey(gift)]: next } } } });
   };
   const outfit = neighbor.bestieOutfit?.names['zh-CN'];
@@ -75,10 +79,11 @@ export function NeighborDetail({
           <button
             type="button"
             onClick={() => onToggle(neighbor.id)}
-            aria-pressed={owned.has(neighbor.id)}
+            aria-pressed={isMarked(met, neighbor.id) ?? undefined}
+            disabled={!met}
             className={handbookControl}
           >
-            {t(owned.has(neighbor.id) ? 'handbook.met' : 'handbook.markMet')}
+            {t(isMarked(met, neighbor.id) ? 'handbook.met' : 'handbook.markMet')}
           </button>
         )}
       </HandbookHero>
@@ -90,16 +95,17 @@ export function NeighborDetail({
         <p className="text-xs text-text-secondary" data-gifts-hint>
           {t('handbook.giftsOpen')}
         </p>
-        <NeighborRecordError />
+        {/* 页面上的详情是另一个窗口，盖住了页头下面的那句 */}
+        {isPage && <RecordLine notice={recordNotice} />}
         <NeighborGifts
           neighbor={neighbor}
           living={living}
-          found={found[neighbor.id]}
+          found={record?.found[neighbor.id]}
           tagLabel={nt}
           itemLabel={itemLabel}
           opener={openGift}
           onOpenTag={(reaction, tag) => setPeekTag({ ...tag, reaction })}
-          onToggle={accountKey === null ? undefined : toggleFound}
+          onToggle={record ? toggleFound : undefined}
         />
       </HandbookSection>
 
@@ -226,8 +232,8 @@ export function NeighborDetail({
         living={living}
         opener={openGift}
         market={Boolean(onSearchAggregator)}
-        found={peekTag ? foundState(found[neighbor.id], peekTag.reaction, peekTag) : 'unknown'}
-        onToggleFound={accountKey === null ? undefined : () => peekTag && toggleFound(peekTag.reaction, peekTag)}
+        found={peekTag ? foundState(record?.found[neighbor.id], peekTag.reaction, peekTag) : 'unknown'}
+        onToggleFound={record ? () => peekTag && toggleFound(peekTag.reaction, peekTag) : undefined}
       />
       {peeks}
     </>

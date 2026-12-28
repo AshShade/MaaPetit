@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Sprout } from 'lucide-react';
 import { uiLanguage } from '@/i18n';
 import { formatDuration } from './duration';
-import { command, query, watchJournal } from '@/utils/hostClient';
+import { command, query, watchJournal } from '@/services/hostClient';
 import { isTauri } from '@/utils/paths';
 import { canObserveFertilizer } from '@/types/exploration';
 import { useAppStore } from '@/stores/appStore';

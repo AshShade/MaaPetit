@@ -6,14 +6,13 @@ import { create } from 'zustand';
 import type { AggregatorItem, AggregatorListData } from '@/market/contract';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import { useAppStore } from '@/stores/appStore';
+import { useNeighborRecord } from '@/records/neighbors/store';
 import { useWishlistStore } from '@/records/wishlist/store';
 import type { LivingItem } from '@/catalog/livingCatalog';
 import { loggers } from '@/utils/logger';
 import { giftsBought, type NeighborRecord } from '@/records/neighbors';
 import { groupWishes, DAILY_PURCHASES, MAX_SHOP_WISHES } from '@/records/wishlist';
 import { aggregatorFetch, aggregatorWindowKey } from '@/services/aggregatorService';
-import { watchJournal } from '@/utils/hostClient';
-import { fetchOwnNeighborRecord } from '@/records/neighbors/store';
 import { normalizeVisitStarCode } from '@/services/starVisitService';
 
 const LISTINGS_PER_ITEM = 50;
@@ -42,15 +41,12 @@ interface WishShops {
   skipped: ReadonlySet<string>;
   /** 不算买来送友邻的，还能买几件，和它是哪个账号、哪一天的 */
   quota: { account: string | null; day: string; left: number };
-  /** 愿望单那个账号送过友邻什么（`loadGiven`）。没读出来时 `error` 是原因，当作没有送过 */
-  given: { account: string | null; sent: NeighborRecord['sent']; error: string | null };
 }
 
 export const shopDay = () => aggregatorWindowKey('shop_items');
 
 export const useWishShops = create<WishShops>(() => ({
-  progress: null, search: null, skipped: new Set(),
-  quota: { account: null, day: '', left: DAILY_PURCHASES }, given: { account: null, sent: {}, error: null },
+  progress: null, search: null, skipped: new Set(), quota: { account: null, day: '', left: DAILY_PURCHASES },
 }));
 
 /** 今天买来送友邻的 */
@@ -61,35 +57,15 @@ const pieces = (count: number) => Math.min(DAILY_PURCHASES, Math.max(0, Math.rou
 export const purchasesLeft = ({ quota }: Pick<WishShops, 'quota'>, account: string | null, sent: NeighborRecord['sent']): number =>
   pieces((quota.account === account && quota.day === shopDay() ? quota.left : DAILY_PURCHASES) - gifts(sent));
 
-/**
- * 愿望单那个账号的。愿望单读出来就是宿主当作当前的那个账号的，和友邻手册里正看着谁无关。
- * `reading`：还没读到它的友邻记录，不知道买来送过几件
- */
-export function wishPurchases(account = useWishlistStore.getState().accountKey, { quota, given } = useWishShops.getState()) {
-  const read = given.account === account;
-  return { left: purchasesLeft({ quota }, account, read ? given.sent : {}), reading: !read, error: read ? given.error : null };
-}
+/** 愿望单那个账号，和它送过友邻什么。各页看的总是同一个账号（`records/account`），所以就是页面上的友邻记录；还没读到、读不出来时当作没有送过 */
+const buyer = () => ({
+  account: useWishlistStore.getState().record?.accountKey ?? null, sent: useNeighborRecord.getState().record?.sent ?? {},
+});
 
 /** 玩家在愿望单里填的：从这会儿起照它算 */
 export function setPurchasesLeft(left: number): void {
-  const account = useWishlistStore.getState().accountKey;
-  useWishShops.setState(({ given }) => ({ quota: { account, day: shopDay(), left: pieces(left) + gifts(given.account === account ? given.sent : {}) } }));
-}
-
-let unwatch: (() => void) | null = null;
-/** 读按发出的先后编号，只用最后发出的那次的结果 */
-let reads = 0;
-
-/** 读愿望单那个账号送过友邻什么。友邻手册里可能还没有读过，或者正看着别的账号，所以不看那边的 */
-export async function loadGiven(account = useWishlistStore.getState().accountKey): Promise<void> {
-  unwatch ??= watchJournal('account-record-changed', () => void loadGiven());
-  if (account === null) return;
-  const read = ++reads;
-  const given = await fetchOwnNeighborRecord(account).then((record) => ({ account, sent: record?.sent ?? {}, error: null }), (error: unknown) => {
-    loggers.app.warn('读取友邻记录失败:', error);
-    return { account, sent: {}, error: error instanceof Error ? error.message : String(error) };
-  });
-  if (read === reads) useWishShops.setState({ given });
+  const { account, sent } = buyer();
+  useWishShops.setState({ quota: { account, day: shopDay(), left: pieces(left) + gifts(sent) } });
 }
 
 export function skipShop(star: string): void {
@@ -98,12 +74,13 @@ export function skipShop(star: string): void {
 
 /** 在一家买好了：从愿望单里减掉，今天还能买的也减掉 */
 export function markBought(items: readonly { id: string; count: number }[]): void {
-  const { wishes, change } = useWishlistStore.getState();
+  const { record, change } = useWishlistStore.getState();
   const changes = items.flatMap(({ id, count }) => {
-    const wish = wishes[id];
+    const wish = record?.wishes[id];
     return wish ? [[id, wish.count > count ? { ...wish, count: wish.count - count } : null] as const] : [];
   });
-  setPurchasesLeft(wishPurchases().left - items.reduce((sum, { count }) => sum + count, 0));
+  const { account, sent } = buyer();
+  setPurchasesLeft(purchasesLeft(useWishShops.getState(), account, sent) - items.reduce((sum, { count }) => sum + count, 0));
   if (changes.length) void change(Object.fromEntries(changes));
 }
 
@@ -112,9 +89,9 @@ export async function shopWishes(): Promise<Map<string, LivingItem>> {
   const [{ furnitureCatalog }, { clothingCatalog }] = await Promise.all([
     import('@/catalog/furnitureCatalog'), import('@/catalog/clothingCatalog'),
   ]);
-  const { wishes } = useWishlistStore.getState();
+  const { record } = useWishlistStore.getState();
   return new Map([furnitureCatalog, clothingCatalog]
-    .flatMap((catalog) => groupWishes(catalog, wishes).glenn)
+    .flatMap((catalog) => (record ? groupWishes(catalog, record.wishes).glenn : []))
     .map(({ id, item }) => [id, item]));
 }
 

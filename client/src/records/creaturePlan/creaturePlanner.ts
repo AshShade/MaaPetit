@@ -15,6 +15,7 @@ import {
   type CreatureKind,
 } from '@/catalog/handbookCreatures';
 import { getIsletCreatureIds, isletById, islets } from '@/catalog/handbookStarsea';
+import { isMarked, missingFirst, type Marked } from '@/records/marks';
 import { filterCreatures, type CreatureFilters } from './creatureFilters';
 
 export type PlanSourceKind = 'home' | 'starsea-islet' | 'custom-filter';
@@ -37,8 +38,9 @@ export interface FarmingPlan {
   poolIds: string[];
   companionIds: string[];
   totalCount: number;
-  missingCount: number;
-  companionMissingCount: number;
+  /** Both null when nobody knows what is collected */
+  missingCount: number | null;
+  companionMissingCount: number | null;
   rareCount: number;
   companionRareCount: number;
   avgPrice: number;
@@ -47,7 +49,7 @@ export interface FarmingPlan {
 
 export interface TargetPlannerOptions extends CreatureExclusions {
   targetIds: readonly string[];
-  owned: ReadonlySet<string>;
+  owned: Marked;
   area?: CreatureAreaFilter;
   season?: string;
   time?: string;
@@ -59,7 +61,8 @@ export interface TargetPlannerOptions extends CreatureExclusions {
 
 export interface PoolSummary {
   totalCount: number;
-  missingCount: number;
+  /** null when nobody knows what is collected */
+  missingCount: number | null;
   rareCount: number;
   avgPrice: number;
   byKind: Record<CreatureKind, number>;
@@ -78,17 +81,15 @@ export interface PlanComparison {
 
 export function summarizeCreaturePool(
   pool: readonly Creature[],
-  owned: ReadonlySet<string>,
+  owned: Marked,
 ): PoolSummary {
   const byKind: Record<CreatureKind, number> = { fish: 0, shore: 0, insect: 0 };
-  let missingCount = 0;
   let rareCount = 0;
   let priceSum = 0;
   let priceCount = 0;
 
   for (const creature of pool) {
     byKind[creature.kind] += 1;
-    if (!owned.has(creature.id)) missingCount += 1;
     if (creature.rank >= 3) rareCount += 1;
     if (creature.price != null) {
       priceSum += creature.price;
@@ -98,7 +99,7 @@ export function summarizeCreaturePool(
 
   return {
     totalCount: pool.length,
-    missingCount,
+    missingCount: owned && pool.filter(({ id }) => !owned.has(id)).length,
     rareCount,
     avgPrice: priceCount > 0 ? Math.round(priceSum / priceCount) : 0,
     byKind,
@@ -138,10 +139,11 @@ export function filterCreatureIdsByConditions(
 }
 
 export function collectUnownedCreatureIds(
-  owned: ReadonlySet<string>,
+  owned: Marked,
   filter: PlannerConditionFilter = {},
   pool: readonly Creature[] = creatures,
 ): string[] {
+  if (!owned) return [];
   return pool
     .filter((creature) => !owned.has(creature.id) && matchesPlannerConditionFilter(creature, filter))
     .map((creature) => creature.id);
@@ -283,7 +285,7 @@ function buildPlanRecord(params: {
   weathers: string[];
   coveredTargetIds: string[];
   poolIds: string[];
-  owned: ReadonlySet<string>;
+  owned: Marked;
 }): FarmingPlan {
   const targetSet = new Set(params.coveredTargetIds);
   const poolCreatures = params.poolIds
@@ -294,19 +296,13 @@ function buildPlanRecord(params: {
   const companionCreatures = poolCreatures
     .filter((item) => !targetSet.has(item.id))
     .sort((a, b) => {
-      const aOwned = params.owned.has(a.id) ? 1 : 0;
-      const bOwned = params.owned.has(b.id) ? 1 : 0;
-      if (aOwned !== bOwned) return aOwned - bOwned;
+      const missing = missingFirst(isMarked(params.owned, a.id), isMarked(params.owned, b.id));
+      if (missing !== 0) return missing;
       if (b.rank !== a.rank) return b.rank - a.rank;
       return (b.price ?? -1) - (a.price ?? -1);
     });
 
-  let companionMissingCount = 0;
-  let companionRareCount = 0;
-  for (const item of companionCreatures) {
-    if (!params.owned.has(item.id)) companionMissingCount += 1;
-    if (item.rank >= 3) companionRareCount += 1;
-  }
+  const companions = summarizeCreaturePool(companionCreatures, params.owned);
 
   return {
     id: params.id,
@@ -325,9 +321,9 @@ function buildPlanRecord(params: {
     companionIds: companionCreatures.map((item) => item.id),
     totalCount: summary.totalCount,
     missingCount: summary.missingCount,
-    companionMissingCount,
+    companionMissingCount: companions.missingCount,
     rareCount: summary.rareCount,
-    companionRareCount,
+    companionRareCount: companions.rareCount,
     avgPrice: summary.avgPrice,
     targetHitRatio: summary.totalCount > 0 ? params.coveredTargetIds.length / summary.totalCount : 0,
   };
@@ -339,6 +335,9 @@ function matchesCondition(creature: Creature, season: string, time: string, weat
     matchesCreatureWeather(creature, weather, 'pool');
 }
 
+/** Whoever brings more that is missing comes first. When nobody knows what is, it is the same with all of them */
+const moreMissing = (a: FarmingPlan, b: FarmingPlan): number => (b.companionMissingCount ?? 0) - (a.companionMissingCount ?? 0);
+
 function sortPlans(plans: FarmingPlan[], sortBy: PlanSortMode): FarmingPlan[] {
   return [...plans].sort((a, b) => {
     if (sortBy === 'focused') {
@@ -346,15 +345,11 @@ function sortPlans(plans: FarmingPlan[], sortBy: PlanSortMode): FarmingPlan[] {
         return b.coveredTargetIds.length - a.coveredTargetIds.length;
       }
       if (a.totalCount !== b.totalCount) return a.totalCount - b.totalCount;
-      if (b.companionMissingCount !== a.companionMissingCount) {
-        return b.companionMissingCount - a.companionMissingCount;
-      }
+      if (moreMissing(a, b) !== 0) return moreMissing(a, b);
       return b.companionRareCount - a.companionRareCount;
     }
     if (sortBy === 'missing') {
-      if (b.companionMissingCount !== a.companionMissingCount) {
-        return b.companionMissingCount - a.companionMissingCount;
-      }
+      if (moreMissing(a, b) !== 0) return moreMissing(a, b);
       if (b.coveredTargetIds.length !== a.coveredTargetIds.length) {
         return b.coveredTargetIds.length - a.coveredTargetIds.length;
       }
@@ -370,18 +365,14 @@ function sortPlans(plans: FarmingPlan[], sortBy: PlanSortMode): FarmingPlan[] {
       if (b.coveredTargetIds.length !== a.coveredTargetIds.length) {
         return b.coveredTargetIds.length - a.coveredTargetIds.length;
       }
-      if (b.companionMissingCount !== a.companionMissingCount) {
-        return b.companionMissingCount - a.companionMissingCount;
-      }
+      if (moreMissing(a, b) !== 0) return moreMissing(a, b);
       return a.totalCount - b.totalCount;
     }
     // 'coverage': maximize covered targets, then unowned bycatch, then fewer pool dilutions
     if (b.coveredTargetIds.length !== a.coveredTargetIds.length) {
       return b.coveredTargetIds.length - a.coveredTargetIds.length;
     }
-    if (b.companionMissingCount !== a.companionMissingCount) {
-      return b.companionMissingCount - a.companionMissingCount;
-    }
+    if (moreMissing(a, b) !== 0) return moreMissing(a, b);
     if (b.companionRareCount !== a.companionRareCount) {
       return b.companionRareCount - a.companionRareCount;
     }
@@ -594,7 +585,7 @@ export function buildTargetPlans(options: TargetPlannerOptions): FarmingPlan[] {
 
 export function buildPlanFromFilters(
   filters: CreatureFilters,
-  owned: ReadonlySet<string>,
+  owned: Marked,
   options?: { isletId?: string; targetIds?: readonly string[] },
 ): FarmingPlan {
   const islet = options?.isletId ? isletById.get(options.isletId) : undefined;
@@ -689,7 +680,7 @@ export function comparePlans(plans: readonly FarmingPlan[]): PlanComparison {
     uniqueIdsByPlan,
     bestCoveredCount: Math.max(...plans.map((p) => p.coveredTargetIds.length)),
     smallestPoolCount: Math.min(...plans.map((p) => p.totalCount)),
-    bestCompanionMissingCount: Math.max(...plans.map((p) => p.companionMissingCount)),
+    bestCompanionMissingCount: Math.max(...plans.map((p) => p.companionMissingCount ?? 0)),
     bestCompanionRareCount: Math.max(...plans.map((p) => p.companionRareCount)),
     bestAvgPrice: Math.max(...plans.map((p) => p.avgPrice)),
   };
@@ -697,7 +688,7 @@ export function comparePlans(plans: readonly FarmingPlan[]): PlanComparison {
 
 export function refreshPlanOwnedStats(
   plan: FarmingPlan,
-  owned: ReadonlySet<string>,
+  owned: Marked,
   targetIds?: readonly string[],
 ): FarmingPlan {
   const poolSet = new Set(plan.poolIds);

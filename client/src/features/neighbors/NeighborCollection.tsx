@@ -4,25 +4,25 @@ import { daysUntilBirthday, handbookName, neighborText } from '@/catalog/gameNam
 import type { neighbors } from '@/catalog/handbookNeighbors';
 import { CollectIcon } from '@/components/items/CollectIcon';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
-import { foundCount, type NeighborsFound } from '@/records/neighbors';
+import { isMarked } from '@/records/marks';
+import { foundCount, type MetNeighbors, type NeighborsFound } from '@/records/neighbors';
 
 type NeighborItem = (typeof neighbors)[number];
 
 interface NeighborCollectionViewProps {
   items: readonly NeighborItem[];
-  owned: ReadonlySet<string>;
-  /** 记录里肯定已经结识的（`metByRecord`），不能取消 */
-  certain: ReadonlySet<string>;
+  known: MetNeighbors;
   language: string;
-  found: NeighborsFound;
+  /** 解锁过哪些喜好；还没读到记录时没有 */
+  found: NeighborsFound | undefined;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
 }
 
 /** 解锁了几条喜好；没有记录的不写 */
-function FoundBadge({ neighbor, found }: { neighbor: NeighborItem; found: NeighborsFound }) {
+function FoundBadge({ neighbor, found }: { neighbor: NeighborItem; found: NeighborsFound | undefined }) {
   const { t } = useTranslation();
-  const counted = foundCount(neighbor, found[neighbor.id]);
+  const counted = foundCount(neighbor, found?.[neighbor.id]);
   return counted && (
     <span className="mp-badge mp-badge-neutral shrink-0 font-medium text-text-secondary tabular-nums" data-neighbor-found={neighbor.id}>
       {t('handbook.giftsFound', counted)}
@@ -31,7 +31,7 @@ function FoundBadge({ neighbor, found }: { neighbor: NeighborItem; found: Neighb
 }
 
 /** 头像，点它切换已结识；肯定已经结识的只显示 */
-function MetIcon({ id, label, owned, certain, onToggle, className, children }: Pick<NeighborCollectionViewProps, 'owned' | 'certain' | 'onToggle'> & {
+function MetIcon({ id, label, known: { met, certain }, onToggle, className, children }: Pick<NeighborCollectionViewProps, 'known' | 'onToggle'> & {
   id: string;
   label: string;
   className: string;
@@ -40,13 +40,13 @@ function MetIcon({ id, label, owned, certain, onToggle, className, children }: P
   const { t } = useTranslation();
   if (certain.has(id)) return <span role="img" aria-label={`${t('handbook.met')} · ${label}`} className={className}>{children}</span>;
   return (
-    <CollectIcon checked={owned.has(id)} label={`${t('handbook.markMet')} · ${label}`} onToggle={() => onToggle(id)} className={className}>
+    <CollectIcon checked={isMarked(met, id)} label={`${t('handbook.markMet')} · ${label}`} onToggle={() => onToggle(id)} className={className}>
       {children}
     </CollectIcon>
   );
 }
 
-export function NeighborListView({ items, owned, certain, language, found, onSelect, onToggle }: NeighborCollectionViewProps) {
+export function NeighborListView({ items, known, language, found, onSelect, onToggle }: NeighborCollectionViewProps) {
   const { t } = useTranslation();
   return (
     <div className="@container w-full" data-neighbor-list-stage="true">
@@ -72,8 +72,7 @@ export function NeighborListView({ items, owned, certain, language, found, onSel
                 <MetIcon
                   id={item.id}
                   label={displayName}
-                  owned={owned}
-                  certain={certain}
+                  known={known}
                   onToggle={onToggle}
                   className="w-[72px] h-[72px] p-1 @[940px]:w-[50px] @[940px]:h-[50px] @[1120px]:w-[54px] @[1120px]:h-[54px] @[1400px]:w-[58px] @[1400px]:h-[58px] @[940px]:p-[3px] rounded-full shrink-0 bg-bg-panel border border-border/70 inline-flex items-center justify-center overflow-hidden"
                 >
@@ -142,7 +141,7 @@ export function NeighborListView({ items, owned, certain, language, found, onSel
   );
 }
 
-export function NeighborGridView({ items, owned, certain, language, found, onSelect, onToggle }: NeighborCollectionViewProps) {
+export function NeighborGridView({ items, known, language, found, onSelect, onToggle }: NeighborCollectionViewProps) {
   const { t } = useTranslation();
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(285px,1fr))] gap-4 pt-2 pr-2 items-stretch" data-neighbor-grid="true">
@@ -161,8 +160,7 @@ export function NeighborGridView({ items, owned, certain, language, found, onSel
               <MetIcon
                 id={item.id}
                 label={displayName}
-                owned={owned}
-                certain={certain}
+                known={known}
                 onToggle={onToggle}
                 className="w-[72px] h-[72px] rounded-full p-1 bg-bg-panel border border-border/70 shrink-0 inline-flex items-center justify-center overflow-hidden"
               >

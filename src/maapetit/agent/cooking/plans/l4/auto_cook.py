@@ -72,14 +72,16 @@ from functools import cached_property, partial
 import json
 from pathlib import Path
 import re
-from typing import Any, NamedTuple, Protocol
+from typing import Any, NamedTuple, Protocol, Self
 
-from maapetit.agent.cooking.catalog import INVENTORY_TABS, CookingCatalog, load_catalog, load_kinds
+from maapetit.agent.cooking.catalog import INVENTORY_TABS, CookingCatalog, load_catalog, load_kinds, load_renamed
 from maapetit.agent.cooking.free.l3.free import FreeCookMacros, FreeDish, FreeSlot, StackKey
 from maapetit.agent.cooking.free.l4.cooker import STOP_REASONS as FREE_STOP_TEXT, FreeCooker
 from maapetit.agent.cooking.groups import IngredientGroup, IngredientGroupError
-from maapetit.agent.cooking.ingredients.l3.ingredient_list import MacroFailed
+from maapetit.agent.cooking.names import MaterialIndex, recipe_key
+from maapetit.agent.cooking.owed import Owed, StockChange
 from maapetit.agent.cooking.recipes.l3.recipe_list import RecipeListMacros
+from maapetit.agent.cooking.record import RECORD_ERRORS
 from maapetit.agent.cooking.slots.l3.slots import SlotChoice, ChosenSlot, Survey, take_off
 from maapetit.agent.cooking.stock import (
     DAILY_PORTIONS,
@@ -100,7 +102,10 @@ from maapetit.agent.cooking.stove.l3.stove import (
 )
 from maapetit.agent.cooking.stove.l4.rotation import Rotation, listed
 from maapetit.agent.cooking.text import CookingText
-from maapetit.agent.cooking.vision.recipe_cards import recipe_key
+from maapetit.agent.layers.l3.failure import MacroFailed
+from maapetit.agent.layers.task import Task
+from maapetit.agent.shared.current_account import RunAccount
+from maapetit.agent.shared.inventory import MAX_STARS, Inventory
 from maapetit.agent.task_control import TaskStopped
 from maapetit.paths import app_root
 
@@ -387,11 +392,10 @@ class Recipes:
         return {name for name, tab in self.category.items() if tab == category}
 
     def resolve(self, text: str) -> str | None:
-        name = text.strip()
-        if name in self.category:
-            return name
-        key = recipe_key(name)
-        return key if key in self.category else None
+        """The dish a typed or saved name means, also one from before the game renamed it."""
+        renamed, written = load_renamed(), text.strip()
+        names = (renamed.get(name, name) for name in (written, recipe_key(written)))
+        return next((name for name in names if name in self.category), None)
 
 
 def _count(value: Any) -> int | None:
@@ -725,6 +729,7 @@ def cook_dish(stove: StoveMacros, settings: Settings, portions: int, progress: C
                    selected=selected, slot_names=slot_names, held=held, singles_after=singles_after)
     if account is None:
         return cook(progress=progress)
+    account.key()  # before anything is used: a stop does not wait for a first look
     noted = [0]
     total: dict[str, int] = {}
 
@@ -1249,52 +1254,93 @@ def settings_from(params: Mapping[str, Any], errors: list[str] | None = None) ->
     )
 
 
-class _AccountSource(Protocol):
-    def account_key(self) -> str | None: ...
-
-
 class Account:
     """The account whose cooking record the task reads and writes: the UID on the screen, read
-    when first needed from ``source`` (the recipe list or the stove; ``default_account_key`` when
-    it does not read), its record of recipes, read once, and its inventory, read fresh each time
-    (each round takes what it used off it)."""
+    when first needed (the one the client opens the record for when it does not read), its record of
+    recipes, read once, and its inventory, read fresh each time (each round takes what it used off it).
 
-    def __init__(self, source: _AccountSource):
-        self._source = source
-        self._key: str | None = None
+    What the run does is written into the record as it goes, but only where it could be nobody else's: what went into the wrong record
+    stays there. Until that is so it is owed to the record, and the run reckons with it as if it were written. A task runs ``with`` its
+    account: what is still owed in the end, whatever ended the run, is written then, or goes into no record and the player is told."""
+
+    def __init__(self, task: Task):
+        self._task = task
+        self._whose: RunAccount | None = None
         self._recipes: Mapping[str, Any] | None = None
-        self._index: Any = None
-        self._failed = False
+        self._guessed = False  # what was used came off the record of an account that the game had not shown
+        self._owed = Owed()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, ended_by: type[BaseException] | None, *error: object) -> None:
+        try:
+            self._write(self._task.log, look=ended_by is None)  # a stop does not wait for another look
+        finally:
+            self._give_up()
 
     def key(self) -> str:
-        """The account read off the screen; until one is read, the client's default, asked again
+        """The account read off the screen; until one is read, the client's default, looked at again
         each time (a first picture without the UID must not pin every later round to it)."""
-        if self._key is None:
-            from maapetit.agent.cooking.record import default_account_key
+        if self._whose is None:
+            self._whose = RunAccount(self._task.account_key, unread="opened")
+        elif not self._whose.now.shown and self._whose.look_again() is not None:
+            self._recipes = None  # of the one it was taken for
+            if self._guessed:  # nobody else was known here, and what went into that record stays there
+                self._guessed = False
+                self._task.log("游戏里登录的不是这里原有的那个账号，前面没有读到 UID，做菜用掉的已经从它的库存里扣了，可以重新扫描那个账号的库存。")
+        return self._whose.key
 
-            read = self._source.account_key()
-            if read is None:
-                return default_account_key()
-            self._key = read
-        return self._key
+    # ── what goes into the record ───────────────────────────────────────
+    def _owner(self, look: bool) -> str | None:
+        """Whose record it goes into, what the game has just shown. An account that is only assumed is looked at once more. None as
+        long as it could be somebody else's (``RunAccount.may_go_in``)."""
+        if look:
+            self.key()
+        return self._whose.key if self._whose is not None and self._whose.may_go_in else None
 
+    def _write(self, log: Callable[[str], None], fresh: StockChange | None = None, *, look: bool = True) -> None:
+        """Everything that the run puts into the record goes through here, and nothing does while nobody can say whose record that is: then
+        it stays owed, as it does when it cannot be written, and goes in with the next."""
+        if fresh is not None:
+            self._owed.add(fresh)
+        if not self._owed:
+            return
+        try:
+            if (owner := self._owner(look)) is not None:
+                used = self._owed.has_used
+                self._owed.write(owner, log, fresh)
+                self._guessed = self._guessed or used and not (self._whose and self._whose.now.shown)
+        except TaskStopped:
+            raise
+        except RECORD_ERRORS as error:
+            self._owed.not_written(error, log)
+
+    def _give_up(self) -> None:
+        """What is still owed goes into no record."""
+        if lost := self._owed.drop():
+            sure = self._whose is not None and self._whose.may_go_in
+            self._task.log(f"库存记录一直没能写入：有{lost}。" if sure else f"没有读到游戏右下角的 UID，这里有几个账号，说不准是谁的：这次{lost}。")
+
+    # ── what it says ────────────────────────────────────────────────────
     def _recipe(self, name: str) -> Mapping[str, Any] | None:
         """The dish's entry in the record when it is recorded as learned (state ``unlocked``)."""
         from maapetit.agent.cooking.record import CookingRecordError, read_record
 
+        key = self.key()
         if self._recipes is None:
             try:
-                recipes = read_record(self.key()).get("recipes")
+                recipes = read_record(key).get("recipes")
             except TaskStopped:
                 raise
-            except (CookingRecordError, OSError, RuntimeError, ValueError):  # the screen still decides
+            except (CookingRecordError, RuntimeError, ValueError):  # the screen still decides
                 recipes = None
             self._recipes = recipes if isinstance(recipes, Mapping) else {}
         entry = self._recipes.get(name)
         return entry if isinstance(entry, Mapping) and entry.get("state") == "unlocked" else None
 
     def collected(self, name: str) -> bool | None:
-        """The record's handbook collection has the dish. None when that is not known: the record
+        """The record's handbook collection has the dish, or will. None when that is not known: the record
         keeps no collection (万象收藏 never synced) or cannot be read."""
         from maapetit.agent.cooking.record import CookingRecordError, read_record
 
@@ -1302,10 +1348,16 @@ class Account:
             collected = read_record(self.key()).get("collected_recipes")
         except TaskStopped:
             raise
-        except (CookingRecordError, OSError, RuntimeError, ValueError):
+        except (CookingRecordError, RuntimeError, ValueError):
             return None
         items = collected.get("items") if isinstance(collected, Mapping) else None
-        return name in items if isinstance(items, list) else None
+        return name in items or self._owed.collects(name) if isinstance(items, list) else None
+
+    def mark_learned(self, name: str, category: str, log: Callable[[str], None], *, explored: bool) -> None:
+        """Write down a dish the game knows: one made only in free cooking in the handbook
+        collection, any other as learned. ``explored``: a cook of this run taught it."""
+        self._owed.add_dish(name, explored=explored, free_only=category == FREE_ONLY)
+        self._write(log)
 
     def learned(self, name: str) -> bool:
         """The record has the dish as learned (a scan saw it cookable, or a cook taught it).
@@ -1327,36 +1379,37 @@ class Account:
         tier = entry.get("proficiency")
         return tier if isinstance(tier, int) and not isinstance(tier, bool) and tier in PROFICIENCY_LEVELS else None
 
-    def _material(self, name: str, rank: int | None) -> str | None:
-        from maapetit.agent.cooking.record import MaterialIndex
+    @cached_property
+    def _materials(self) -> MaterialIndex:
+        return MaterialIndex.load()
 
-        if self._index is None:
-            self._index = MaterialIndex.load()
-        material = self._index.material_id(name, rank if rank is not None else -1)
+    def _material(self, name: str, rank: int | None) -> str | None:
+        material = self._materials.material_id(name, rank if rank is not None else -1)
         return None if material is None else str(material)
 
-    def stock(self, name: str, rank: int | None = None) -> int | None:
-        """``name``'s count in the inventory record, every star level together (a partial scan's
-        carried count when it has no new one); None when the record has none or cannot be read."""
-        from maapetit.agent.cooking.record import CookingRecordError, read_record
+    def _inventory(self) -> Inventory:
+        """The ingredients on record as they are now, and as if what the record is owed were in there; none when they cannot be read."""
+        from maapetit.agent.cooking.record import CookingRecordError, read_inventory
 
-        material = self._material(name, rank)
-        if material is None:
-            return None
         try:
-            inventory = read_record(self.key()).get("inventory")
+            inventory = read_inventory(self.key())
+            self._owed.reckon(inventory)
+            return inventory
         except TaskStopped:
             raise
-        except (CookingRecordError, OSError, RuntimeError, ValueError):
-            return None
-        if not isinstance(inventory, Mapping):
-            return None
-        for table in (inventory.get("items"), inventory.get("carried")):
-            counts = table.get(material) if isinstance(table, Mapping) else None
-            if isinstance(counts, list) and counts and all(
-                    isinstance(count, int) and not isinstance(count, bool) for count in counts):
-                return sum(counts)
-        return None
+        except (CookingRecordError, RuntimeError, ValueError):
+            return Inventory()
+
+    def _whole_inventory(self) -> Inventory | None:
+        """The same when the last look left nothing open: only then does it say more than a look at the game."""
+        inventory = self._inventory()
+        return inventory if inventory.complete and inventory.numbers else None
+
+    def stock(self, name: str, rank: int | None = None) -> int | None:
+        """``name``'s count in the inventory record, every star level together, when the record is sure of
+        it (``Inventory.standing``); None when it is not, has none or cannot be read."""
+        material = self._material(name, rank)
+        return None if material is None else self._inventory().standing(material)
 
     def supply(self, slot: FreeSlot, keep: Mapping[str, Reserve], max_stars: int) -> bool | None:
         """Whether the inventory record has a unit ``slot`` may take: one of its candidates at
@@ -1380,33 +1433,18 @@ class Account:
 
     def _units(self, name: str, ranks: Sequence[int], reserve: Reserve,
                max_stars: int) -> tuple[dict[int, int], bool]:
-        from maapetit.agent.cooking.record import MAX_STARS, CookingRecordError, MaterialIndex, read_record
-
-        try:
-            inventory = read_record(self.key()).get("inventory")
-        except TaskStopped:
-            raise
-        except (CookingRecordError, OSError, RuntimeError, ValueError):
+        inventory = self._whole_inventory()
+        if inventory is None:
             return {}, False
-        if not isinstance(inventory, Mapping) or inventory.get("coverage") == "partial":
-            return {}, False
-        items = inventory.get("items")
-        if not isinstance(items, Mapping) or not items:
-            return {}, False
-        unread = [entry for entry in inventory.get("unresolved") or [] if isinstance(entry, Mapping)]
-        if self._index is None:
-            self._index = MaterialIndex.load()
-        sure = bool(self._index.materials(name))
+        sure = bool(self._materials.materials(name))
         found: dict[int, int] = {}
-        for material, rank in self._index.materials(name):
+        for material, rank in self._materials.materials(name):
             if rank not in ranks:
                 continue
-            if any(str(entry.get("material")) == str(material) if entry.get("material") is not None
-                   else entry.get("rank") in (None, rank) for entry in unread):
-                sure = False
-            counts = items.get(str(material))
-            if not isinstance(counts, list) or not all(
-                    isinstance(count, int) and not isinstance(count, bool) for count in counts):
+            known = inventory.levels(str(material))
+            sure = sure and all(level.sure for level in known)
+            counts = [level.count for level in known]
+            if not any(counts):
                 continue
             if len(counts) == MAX_STARS:
                 levels = [(stars, counts[stars - 1]) for stars in range(1, MAX_STARS + 1)
@@ -1431,49 +1469,25 @@ class Account:
         counted: the plan takes what the record knows is there, the cheapest of that (a stack left
         unread can only make the record count less than the bag holds). A free cooking dish takes
         hundreds of candidates, so one of them unknown must not send every cook through the list."""
-        from maapetit.agent.cooking.record import MAX_STARS, CookingRecordError, MaterialIndex, read_record
-
-        try:
-            inventory = read_record(self.key()).get("inventory")
-        except TaskStopped:
-            raise
-        except (CookingRecordError, OSError, RuntimeError, ValueError):
+        inventory = self._whole_inventory()
+        if inventory is None:
             return None
-        if not isinstance(inventory, Mapping) or inventory.get("coverage") == "partial":
-            return None
-        items = inventory.get("items")
-        if not isinstance(items, Mapping) or not items:
-            return None
-        if self._index is None:
-            self._index = MaterialIndex.load()
         stock: dict[StackKey, int] = {}
         for name in dict.fromkeys(name for slot in dish.slots for name in slot.candidates):
             ranks = {rank for slot in dish.slots if name in slot.candidates for rank in slot.ranks}
-            materials = self._index.materials(name)
             reserve = dish.reserve(name)
-            if not materials or reserve.total > 0 or any(reserve.keep):
-                continue  # unknown, or units to keep: only the screen can say what may be taken
-            for material, rank in materials:
-                counts = items.get(str(material))
-                if rank not in ranks or counts is None:
-                    continue
-                if not isinstance(counts, list) or not 1 <= len(counts) <= MAX_STARS:
-                    return None
-                values = [count for count in counts if isinstance(count, int) and not isinstance(count, bool)]
-                if len(values) != len(counts):
-                    return None
-                levels = [(0, values[0])] if len(values) == 1 else list(enumerate(values, start=1))
-                for stars, count in levels:
-                    if count > 0 and reserve.allows(stars, max_stars):
-                        stock[StackKey(rank, stars, name)] = count
+            if reserve.total > 0 or any(reserve.keep):
+                continue  # units to keep: only the screen can say what may be taken
+            for material, rank in self._materials.materials(name):
+                levels = inventory.levels(str(material)) if rank in ranks else []
+                for stars, level in enumerate(levels, start=1 if len(levels) > 1 else 0):
+                    if level.count > 0 and reserve.allows(stars, max_stars):
+                        stock[StackKey(rank, stars, name)] = level.count
         return stock
 
     def update_stock(self, surveys: Mapping[str, Survey], log: Callable[[str], None]) -> None:
         """Record the raw counts we actually read, before reserves and consumption."""
-        from maapetit.agent.cooking.record import CookingRecordError, merge_inventory_levels
-
-        if not surveys:
-            return
+        names: dict[str, str] = {}
         totals: dict[tuple[str, int], int] = {}
         incomplete: set[tuple[str, int]] = set()
         for name, survey in surveys.items():
@@ -1483,6 +1497,7 @@ class Account:
                 material = self._material(name, rank)
                 if material is None or (not stars and name in self._starred):
                     continue  # an in-use badge can hide the star marks
+                names[material] = name
                 key = material, stars
                 if count is None:
                     incomplete.add(key)
@@ -1493,27 +1508,15 @@ class Account:
         for (material, stars), count in totals.items():
             if (material, stars) not in incomplete:
                 levels.setdefault(material, {})[stars] = count
-        if not levels:
-            return
-        try:
-            merge_inventory_levels(self.key(), levels)
-        except TaskStopped:
-            raise
-        except (CookingRecordError, OSError, RuntimeError, ValueError) as error:
-            log(f"选料盘点未能写入库存记录：{error}")
-            return
-        log(f"已按选料盘点更新 {len(levels)} 种食材的库存。")
+        if levels:
+            self._write(log, StockChange("read", levels, names))
 
     @cached_property
     def _starred(self) -> frozenset[str]:
         return Recipes.load().starred
 
     def consume(self, used: Sequence[Used], log: Callable[[str], None]) -> list[str]:
-        """Take ``used`` off the inventory record (``cooking.record.consume_inventory``). An
-        ingredient without a count there, or a record that cannot be written, is said once.
-        Returns the names of the ingredients taken off (none when the record was not written)."""
-        from maapetit.agent.cooking.record import CookingRecordError, consume_inventory
-
+        """Take ``used`` off the inventory record. Returns the names of the ingredients taken off (none while that is owed to it)."""
         by_material: dict[str, dict[int, int]] = {}
         names: dict[str, str] = {}
         for use in used:
@@ -1524,34 +1527,17 @@ class Account:
             levels = by_material.setdefault(material, {})
             level = use.stars or 0
             levels[level] = levels.get(level, 0) + use.units
-        if not by_material:
-            return []
-        try:
-            missing = consume_inventory(self.key(), by_material)
-        except TaskStopped:
-            raise
-        except (CookingRecordError, OSError, RuntimeError, ValueError) as error:
-            if not self._failed:
-                self._failed = True
-                log(f"用掉的食材没能记进库存记录：{error}")
-            return []
-        if missing:
-            log("库存记录里没有" + "、".join(f"「{names[material]}」" for material in missing) + "的数量，没有扣。")
-        return [names[material] for material in by_material if material not in missing]
+        change = StockChange("used", by_material, names)
+        if by_material:
+            self._write(log, change)
+        return list(change.written)
 
 
 def _recorder(known: Account, data: FreeDishes, stove: StoveMacros) -> Callable[[str, bool], None]:
-    """Writes a dish the game knows into the account record: a free-cooking dish into the
-    handbook collection, any other as learned."""
-    from maapetit.agent.cooking.record import mark_collected, mark_unlocked
-
+    """Writes a dish the game knows into the account record (``Account.mark_learned``)."""
     def record(name: str, explored: bool) -> None:
         recipe = data.recipes.get(name)
-        if recipe is not None and recipe.category == FREE_ONLY:
-            if not mark_collected(known.key(), [name]):
-                stove.log(f"料理记录还没有图鉴收集（没同步过万象收藏），「{name}」没有记进去。")
-            return
-        mark_unlocked(known.key(), [name], explored=explored)
+        known.mark_learned(name, recipe.category if recipe is not None else "", stove.log, explored=explored)
 
     return record
 
@@ -1566,7 +1552,7 @@ def _free_cooker(free: FreeCookMacros, stove: StoveMacros, account: Account) -> 
 def _unlocker(catalog: RecipeListMacros, free: FreeCookMacros, stove: StoveMacros,
               account: Account | None = None) -> Explorer:
     """The 探索 step, writing each dish it finds learned into the account record read off the screen."""
-    known = account or Account(catalog)
+    known = account or Account(catalog.task)
 
     data = FreeDishes.load()
     record = _recorder(known, data, stove)
@@ -1664,11 +1650,11 @@ def auto_cook_task(kitchen: KitchenParts, params: Mapping[str, Any],
 
     t = CookingText.load()
     settings = replace(settings, text=t)
-    with stove.overlay() as overlay:
+    with stove.task.overlay() as overlay, Account(stove.task) as account:
         show = shown(overlay)
         if not plan:
             try:
-                run = run_single(stove, show, settings, Account(stove))
+                run = run_single(stove, show, settings, account)
             except TaskStopped:
                 stove.log("自动做菜已停止" + (f"（{last[0]}）" if last else "") + "。")
                 raise
@@ -1695,7 +1681,6 @@ def auto_cook_task(kitchen: KitchenParts, params: Mapping[str, Any],
         stove.log(f"自动做菜按清单做 {len(plan)} 道菜"
                   f"（{QUALITY_DESC.get(settings.max_quality, '')}{_stars_desc(settings.max_stars)}）。")
         catalog = kitchen.catalog
-        account = Account(catalog)
         exploring = any(entry.unlock for entry in plan)
         free_only = any(recipes.category.get(entry.recipe) == FREE_ONLY for entry in plan)
         free = kitchen.free if exploring or free_only else None

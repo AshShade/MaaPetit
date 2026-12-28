@@ -1,16 +1,14 @@
-//! The rules of every record that is kept per account, side by side and through the calls the
-//! clients make: whose record is shown and changed, what becomes of the one made before an account
-//! was known, what is locked, and what a player reads when a file cannot be used.
+//! The rules of every record that the host keeps, side by side and through the calls the clients make: whose record is
+//! shown and changed, what becomes of the one made before an account was known, what is locked, and what a player reads when a
+//! file cannot be used.
+use std::collections::BTreeMap;
 use std::fs;
 use std::future::Future;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
-use maapetit_account::{
-    edit_backpack, get_account_record, get_backpack, get_cuisine_record, get_wishlist,
-    save_backpack_scan, update_account_record, update_cuisine_record, update_ingredient_groups,
-    update_wishlist, AccountRecord,
-};
+use maapetit_account::{get_account_record, keep_scan_report, update_account_record, AccountRecord, AccountRecordError};
 use serde_json::{json, Map, Value};
 
 type Reply = Result<Value, String>;
@@ -19,16 +17,12 @@ type Call<'a> = &'a dyn Fn() -> Reply;
 const FIRST: &str = "CN:100000001";
 const SECOND: &str = "CN:100000002";
 const DEFAULT: &str = "default";
-/// The folders under `config` with one file per account.
-const COOKING: &str = "cuisine";
-const BACKPACK: &str = "backpack";
-const WISHLIST: &str = "wishlist";
-const NEIGHBORS: &str = "neighbors";
-
-/// Where another account can have a file, but for the records of the kind that a test is about.
-fn elsewhere(folder: &str) -> impl Iterator<Item = &'static str> + '_ {
-    ["accounts", COOKING, BACKPACK, WISHLIST, NEIGHBORS].into_iter().filter(move |other| *other != folder)
-}
+const COOKING: AccountRecord = AccountRecord::cooking;
+const BACKPACK: AccountRecord = AccountRecord::backpack;
+/// What was recorded without an account stays apart in these, and everybody has the groups together. In all others the first
+/// account takes it over: a new record is asked the same as they are.
+const STAY_APART: [AccountRecord; 2] = [COOKING, BACKPACK];
+const FOR_ALL: AccountRecord = AccountRecord::ingredient_groups;
 
 /// An empty data folder. There is one per process, so the tests take turns.
 struct Home {
@@ -56,12 +50,23 @@ impl Home {
         let _ = fs::remove_dir_all(self.root);
     }
 
-    fn path(&self, folder: &str, key: &str) -> PathBuf {
-        let name = match key.strip_prefix("CN:") {
+    /// The folder of a record below `config`, and that with its lock.
+    fn folder(&self, name: &str) -> PathBuf {
+        self.root.join("config").join(name)
+    }
+
+    fn in_folder(&self, folder: &str, key: &str) -> PathBuf {
+        self.folder(folder).join(match key.strip_prefix("CN:") {
             Some(uid) => format!("CN/{uid}.json"),
             None => format!("{key}.json"),
-        };
-        self.root.join("config").join(folder).join(name)
+        })
+    }
+
+    fn path(&self, record: AccountRecord, key: &str) -> PathBuf {
+        match record {
+            AccountRecord::ingredient_groups => self.folder("cuisine").join("ingredient_groups.json"),
+            _ => self.in_folder(folder_of(record), key),
+        }
     }
 
     fn write(&self, path: &Path, text: &str) {
@@ -71,12 +76,27 @@ impl Home {
 
     fn sign_in(&self, key: &str) {
         let index = json!({ "active_game_account": key }).to_string();
-        self.write(&self.root.join("config/accounts/index.json"), &index);
+        self.write(&self.folder("accounts").join("index.json"), &index);
+    }
+
+    /// All that is recorded: what is in each file, but for the locks.
+    fn files(&self) -> BTreeMap<PathBuf, Vec<u8>> {
+        let (mut files, mut folders) = (BTreeMap::new(), vec![self.root.to_path_buf()]);
+        while let Some(folder) = folders.pop() {
+            for path in fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()) {
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|kind| kind != "lock") {
+                    files.insert(path.clone(), fs::read(path).unwrap());
+                }
+            }
+        }
+        files
     }
 
     /// The accounts with a file of this record.
-    fn recorded(&self, folder: &str) -> Vec<&'static str> {
-        let exists = |key: &&str| self.path(folder, key).exists();
+    fn recorded(&self, record: AccountRecord) -> Vec<&'static str> {
+        let exists = |key: &&str| self.path(record, key).exists();
         [FIRST, SECOND, DEFAULT]
             .into_iter()
             .filter(exists)
@@ -90,6 +110,11 @@ impl Drop for Home {
     }
 }
 
+/// Cooking had its folder before the others came.
+fn folder_of(record: AccountRecord) -> &'static str {
+    if record.name() == COOKING.name() { "cuisine" } else { record.name() }
+}
+
 fn wait<T>(call: impl Future<Output = T>) -> T {
     tokio::runtime::Builder::new_current_thread()
         .build()
@@ -97,142 +122,175 @@ fn wait<T>(call: impl Future<Output = T>) -> T {
         .block_on(call)
 }
 
-fn map(value: Value) -> Map<String, Value> {
-    value.as_object().unwrap().clone()
+/// Without a key as a page opens it.
+fn read(record: AccountRecord, key: Option<&str>) -> Reply {
+    wait(get_account_record(record, key.map(str::to_string), false)).map_err(|error| error.to_string())
 }
 
-fn cooking(key: Option<&str>) -> Reply {
-    wait(get_cuisine_record(key.map(str::to_string)))
+/// What a change for this account starts from, as a flow asks before it makes one.
+fn to_change(record: AccountRecord, key: &str) -> Reply {
+    wait(get_account_record(record, Some(key.to_string()), true)).map_err(|error| error.to_string())
 }
 
-fn change_cooking(key: Option<&str>, patch: Value) -> Reply {
-    wait(update_cuisine_record(|| {}, key.map(str::to_string), patch))
+fn change(record: AccountRecord, key: &str, changes: Value) -> Reply {
+    wait(update_account_record(|| {}, record, key.to_string(), changes.as_object().unwrap().clone()))
 }
 
-fn backpack(key: Option<&str>) -> Reply {
-    wait(get_backpack(key.map(str::to_string)))
+/// The first change of its case in `tests/fixtures/records`. So whatever is asked of every record here
+/// is asked of a new one, too.
+fn change_as_a_page(record: AccountRecord, key: &str) -> Reply {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/fixtures/records");
+    let case = fs::read_to_string(format!("{folder}/{}.json", record.name())).unwrap();
+    let case: Vec<Value> = serde_json::from_str(&case).unwrap();
+    let asked = case.iter().flat_map(|exchange| exchange["asked"].as_array().unwrap());
+    let changes = asked.map(|question| &question[2]["changes"]).find(|changes| changes.is_object());
+    change(record, key, changes.unwrap().clone())
 }
 
-fn change_backpack(key: &str, changes: Value) -> Reply {
-    wait(edit_backpack(|| {}, key.to_string(), map(changes)))
+fn all() -> impl Iterator<Item = AccountRecord> {
+    AccountRecord::ALL.iter().copied()
 }
 
-fn scan_backpack(key: &str, ingredients: Value) -> Reply {
-    let furniture = map(json!({ "furniture": { "items": { "1101": 1 }, "unknown": 0 } }));
-    wait(save_backpack_scan(
-        || {},
-        key.to_string(),
-        furniture,
-        Some(ingredients),
-    ))
+fn one_of(record: AccountRecord, those: &[AccountRecord]) -> bool {
+    those.iter().any(|one| one.name() == record.name())
 }
 
-fn change_wishlist(key: &str) -> Reply {
-    let changes = map(json!({ "1101": { "count": 1 } }));
-    wait(update_wishlist(|| {}, key.to_string(), changes))
+/// The records that each account has one of.
+fn of_accounts() -> impl Iterator<Item = AccountRecord> {
+    all().filter(|record| !one_of(*record, &[FOR_ALL]))
 }
 
-fn neighbors(key: Option<&str>) -> Reply {
-    wait(get_account_record(AccountRecord::Neighbors, key.map(str::to_string)))
-        .map_err(|error| error.to_string())
+/// Those that the first account takes over.
+fn taken_over() -> impl Iterator<Item = AccountRecord> {
+    of_accounts().filter(|record| !one_of(*record, &STAY_APART))
 }
 
-fn change_neighbors(key: &str) -> Reply {
-    let changes = map(json!({ "found": { "heyu": { "like": { "#白色": true } } } }));
-    wait(update_account_record(|_| {}, AccountRecord::Neighbors, key.to_string(), changes))
+/// Where an account can have a file but for this record: whether it can be chosen for that or not, it is there.
+fn elsewhere(record: AccountRecord) -> impl Iterator<Item = &'static str> {
+    of_accounts().map(folder_of).chain(["accounts"]).filter(move |folder| *folder != folder_of(record))
 }
 
-fn change_groups() -> Reply {
-    wait(update_ingredient_groups(
-        || {},
-        map(json!({ "u-a": { "name": "鱼", "items": [] } })),
-    ))
+/// A scan that read one piece of furniture, and these cells of consumables.
+fn scan_backpack(key: &str, consumables: Value) -> Reply {
+    let tab = |items: Value| json!({ "cells": items.as_array().unwrap().len(), "unknown": 0, "items": items });
+    let mut tabs = Map::from_iter([("furniture".to_string(), tab(json!([{ "id": 1101, "name": "", "count": 1 }])))]);
+    if consumables != json!([]) {
+        tabs.insert("consumables".into(), tab(consumables));
+    }
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let session = format!("{:032x}", NEXT.fetch_add(1, Ordering::Relaxed));
+    let report = json!({
+        "session": session, "status": "succeeded", "lines": [], "account": key, "account_certain": true, "kept": null, "results": tabs,
+        "started_at": "9999-12-31T00:00:00Z", // after all that was typed in
+    });
+    let path = maapetit_storage::get_app_data_dir().unwrap().join("cache/bag-scan.json");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, report.to_string()).unwrap();
+    keep_scan_report(&session, false);
+    let told: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    match &told["kept"]["reason"] {
+        Value::String(reason) => Err(reason.clone()),
+        _ => read(BACKPACK, Some(key)),
+    }
 }
 
-fn furniture() -> Value {
-    json!({ "furniture": { "1101": 1 } })
+fn level(level: u64) -> Value {
+    json!({ "cooking_level": level })
+}
+
+/// Something that is no ingredient.
+fn wood() -> Value {
+    json!({ "30104": [1] })
+}
+
+/// How many of something a reply says there are.
+fn held(seen: &Value, id: &str) -> Value {
+    let levels = seen["inventory"]["items"][id]["levels"].as_array().into_iter().flatten();
+    levels.map(|level| level["count"].clone()).collect()
 }
 
 /// Write one record of each kind for this account.
 fn record_everything(key: &str) {
-    change_cooking(Some(key), json!({ "cooking_level": 5 })).unwrap();
-    change_backpack(key, furniture()).unwrap();
-    change_wishlist(key).unwrap();
-    change_neighbors(key).unwrap();
+    for record in all() {
+        change_as_a_page(record, key).unwrap();
+    }
 }
 
-/// Whose record the client opens: cooking, the backpack, the wishlist, the neighbors.
-fn shown() -> [String; 4] {
-    let key = |reply: Reply, field: &str| reply.unwrap()[field].as_str().unwrap().to_string();
-    [
-        key(cooking(None), "selected_key"),
-        key(backpack(None), "selected_key"),
-        key(wait(get_wishlist()), "account_key"),
-        key(neighbors(None), "account_key"),
-    ]
+/// Whose things the client opens: whatever record it asks for, they are the same one's.
+fn shown() -> String {
+    let mut keys = all().map(|record| (record, read(record, None).unwrap()["account_key"].as_str().unwrap().to_string()));
+    let (_, first) = keys.next().unwrap();
+    for (record, key) in keys {
+        assert_eq!(key, first, "{record:?}");
+    }
+    first
 }
 
 #[test]
 fn the_account_in_use_is_shown_or_the_only_one_there_is() {
     let home = Home::new();
-    assert_eq!(shown(), [DEFAULT; 4]);
+    assert_eq!(shown(), DEFAULT);
     // A file in one of these folders makes its account known, whatever it holds.
-    for folder in ["accounts", COOKING, BACKPACK, NEIGHBORS] {
+    for folder in ["accounts", "cuisine", "backpack", "marks", "neighbors"] {
         home.clear();
-        home.write(&home.path(folder, FIRST), "{}");
-        let seen = cooking(Some(SECOND)).unwrap();
+        home.write(&home.in_folder(folder, FIRST), "{}");
+        let seen = read(AccountRecord::wishlist, None).unwrap();
         assert_eq!(seen["accounts"][0]["key"], FIRST, "{folder}");
     }
     home.clear();
-    home.write(&home.path("accounts", FIRST), "{}");
-    assert_eq!(shown(), [FIRST; 4]);
+    home.write(&home.in_folder("accounts", FIRST), "{}");
+    assert_eq!(shown(), FIRST);
     // The agent's own state is asked when the index names nobody. It may hold a bare UID.
-    home.write(&home.path("accounts", SECOND), "{}");
+    home.write(&home.in_folder("accounts", SECOND), "{}");
     let state = home.root.join("config/account_state.json");
     home.write(&state, r#"{ "current_uid": "100000002" }"#);
-    assert_eq!(shown(), [SECOND; 4]);
+    assert_eq!(shown(), SECOND);
     home.sign_in("");
-    assert_eq!(shown(), [SECOND; 4]);
+    assert_eq!(shown(), SECOND);
     home.sign_in(FIRST);
-    assert_eq!(shown(), [FIRST; 4]);
+    assert_eq!(shown(), FIRST);
     // An index that does not read counts as one that names nobody.
-    home.write(&home.root.join("config/accounts/index.json"), "{");
-    assert_eq!(shown(), [SECOND; 4]);
+    home.write(&home.folder("accounts").join("index.json"), "{");
+    assert_eq!(shown(), SECOND);
 }
 
 #[test]
-fn of_several_accounts_cooking_shows_the_first_and_the_others_do_not_guess() {
+fn of_several_accounts_the_first_is_shown_whatever_the_others_have() {
+    // Nobody can say who plays. Whoever is shown then, it has to be the same one for every record: the pages put them side by side.
     let home = Home::new();
     for key in [SECOND, FIRST] {
-        home.write(&home.path("accounts", key), "{}");
+        home.write(&home.in_folder("accounts", key), "{}");
     }
-    assert_eq!(shown(), [FIRST, FIRST, DEFAULT, DEFAULT]);
-    record_everything(SECOND);
-    assert_eq!(shown(), [FIRST, FIRST, SECOND, SECOND]);
-    record_everything(DEFAULT);
-    assert_eq!(shown(), [FIRST, FIRST, DEFAULT, DEFAULT]);
+    assert_eq!(shown(), FIRST);
+    for key in [SECOND, DEFAULT] {
+        record_everything(key);
+        assert_eq!(shown(), FIRST);
+    }
 }
 
 #[test]
 fn an_account_only_the_neighbors_know_does_not_hide_what_was_cooked_without_one() {
     let home = Home::new();
-    change_cooking(None, json!({ "cooking_level": 5 })).unwrap();
-    change_backpack(DEFAULT, furniture()).unwrap();
-    change_neighbors(FIRST).unwrap();
-    assert_eq!(shown(), [DEFAULT, DEFAULT, FIRST, FIRST]);
-    let seen = cooking(None).unwrap();
-    assert_eq!(seen["record"]["cooking_level"], 5);
+    change(COOKING, DEFAULT, level(5)).unwrap();
+    change(BACKPACK, DEFAULT, wood()).unwrap();
+    change(AccountRecord::neighbors, FIRST, json!({ "settled": { "heyu": true } })).unwrap();
+    assert_eq!(shown(), DEFAULT);
+    // What is known of the neighbors is that account's all the same: it takes over what was recorded without one.
+    assert_eq!(read(AccountRecord::neighbors, None).unwrap()["settled"], json!({ "heyu": true }));
+    change(AccountRecord::neighbors, DEFAULT, json!({ "settled": { "tika": true } })).unwrap();
+    assert_eq!(home.recorded(AccountRecord::neighbors), [FIRST]);
+    let seen = read(COOKING, None).unwrap();
+    assert_eq!(seen["cooking_level"], 5);
     let listed = seen["accounts"].as_array().unwrap().iter();
     assert!(listed.map(|account| &account["key"]).eq([FIRST, DEFAULT]));
-    let furniture = &backpack(None).unwrap()["sections"]["furniture"];
-    assert_eq!(furniture["items"], json!({ "1101": 1 }));
+    assert_eq!(held(&read(BACKPACK, None).unwrap(), "30104"), json!([1]));
     // With nothing to hide, the known account is opened, and so is one with a cooking record.
-    for folder in [COOKING, BACKPACK] {
-        fs::remove_file(home.path(folder, DEFAULT)).unwrap();
+    for record in STAY_APART {
+        fs::remove_file(home.path(record, DEFAULT)).unwrap();
     }
-    assert_eq!(shown(), [FIRST; 4]);
-    change_cooking(Some(SECOND), json!({ "cooking_level": 6 })).unwrap();
-    assert_eq!(shown()[..2], [SECOND, SECOND]);
+    assert_eq!(shown(), FIRST);
+    change(COOKING, SECOND, level(6)).unwrap();
+    assert_eq!(shown(), SECOND);
 }
 
 #[test]
@@ -240,327 +298,399 @@ fn the_record_made_without_an_account_is_kept_apart_by_cooking_and_taken_over_by
     let home = Home::new();
     record_everything(DEFAULT);
     home.sign_in(FIRST);
-    assert_eq!(shown(), [FIRST; 4]);
-    let seen = cooking(None).unwrap();
-    assert!(seen["record"]["cooking_level"].is_null());
+    assert_eq!(shown(), FIRST);
+    let seen = read(COOKING, None).unwrap();
+    assert!(seen["cooking_level"].is_null());
     let listed = json!([
         { "key": FIRST, "uid": "100000001", "is_active": true },
         { "key": DEFAULT, "uid": null, "is_active": false },
     ]);
-    assert_eq!(seen["accounts"], listed);
-    assert_eq!(backpack(None).unwrap()["sections"], json!({}));
-    for folder in [COOKING, BACKPACK] {
-        assert_eq!(home.recorded(folder), [DEFAULT], "{folder}");
+    assert_eq!(read(BACKPACK, None).unwrap()["inventory"]["items"], json!({}));
+    for record in STAY_APART {
+        assert_eq!(read(record, None).unwrap()["accounts"], listed, "{record:?}");
+        assert_eq!(home.recorded(record), [DEFAULT], "{record:?}");
+        // It can still be asked for and changed.
+        assert_eq!(change_as_a_page(record, DEFAULT).unwrap()["account_key"], DEFAULT, "{record:?}");
+        assert_eq!(home.recorded(record), [DEFAULT], "{record:?}");
     }
-    for folder in [WISHLIST, NEIGHBORS] {
-        assert_eq!(home.recorded(folder), [FIRST], "{folder}");
+    for record in taken_over() {
+        assert_eq!(home.recorded(record), [FIRST], "{record:?}");
+        // A change that is still on its way goes to the account. The page that made it hears that it is there under the name it asked by.
+        assert_eq!(change_as_a_page(record, DEFAULT).unwrap()["account_key"], DEFAULT, "{record:?}");
+        assert_eq!(home.recorded(record), [FIRST], "{record:?}");
+        assert_eq!(read(record, None).unwrap()["accounts"], json!([listed[0]]), "{record:?}");
     }
-    // It can still be asked for and changed.
-    let seen = change_cooking(Some(DEFAULT), json!({ "cooking_level": 6 })).unwrap();
-    assert_eq!(
-        (&seen["selected_key"], &seen["active_key"]),
-        (&json!(DEFAULT), &json!(FIRST))
-    );
-    let seen = change_backpack(DEFAULT, json!({ "ingredients": { "41001": [1, 0, 0] } })).unwrap();
-    assert_eq!(seen["selected_key"], DEFAULT);
-    assert_eq!(home.recorded(COOKING), [DEFAULT]);
-    // One of these two still on its way goes to the account.
-    assert_eq!(change_wishlist(DEFAULT).unwrap()["account_key"], FIRST);
-    assert_eq!(change_neighbors(DEFAULT).unwrap()["account_key"], FIRST);
-    for folder in [WISHLIST, NEIGHBORS] {
-        assert_eq!(home.recorded(folder), [FIRST], "{folder}");
-    }
-    // Either file of the default record keeps it on the list.
+    // Either file of the default record keeps it on the list of both.
     fs::remove_file(home.path(COOKING, DEFAULT)).unwrap();
-    assert_eq!(cooking(None).unwrap()["accounts"], listed);
+    assert!(STAY_APART.iter().all(|record| read(*record, None).unwrap()["accounts"] == listed));
     fs::remove_file(home.path(BACKPACK, DEFAULT)).unwrap();
-    assert_eq!(
-        cooking(None).unwrap()["accounts"].as_array().unwrap().len(),
-        1
-    );
+    assert!(STAY_APART.iter().all(|record| read(*record, None).unwrap()["accounts"] == json!([listed[0]])));
 }
 
 #[test]
 fn only_the_first_account_with_a_record_takes_over_the_one_made_without() {
-    type Change = fn(&str) -> Reply;
     let home = Home::new();
-    let kinds: [(&str, Change, Call); 2] = [
-        (WISHLIST, change_wishlist, &|| wait(get_wishlist())),
-        (NEIGHBORS, change_neighbors, &|| neighbors(None)),
-    ];
-    for (folder, change, read) in kinds {
+    for record in taken_over() {
+        let change = |key: &str| change_as_a_page(record, key);
         // A change can name the first account there is: a scan has read it from the game.
         home.clear();
         change(DEFAULT).unwrap();
         change(FIRST).unwrap();
-        assert_eq!(home.recorded(folder), [FIRST], "{folder}");
+        assert_eq!(home.recorded(record), [FIRST], "{record:?}");
         // With two known by then nobody can tell whose it is, also when one of them signs in.
         home.clear();
         for key in [FIRST, SECOND] {
-            home.write(&home.path("accounts", key), "{}");
+            home.write(&home.in_folder("accounts", key), "{}");
         }
         change(DEFAULT).unwrap();
         change(FIRST).unwrap();
         home.sign_in(SECOND);
-        read().unwrap();
+        read(record, None).unwrap();
         change(DEFAULT).unwrap();
-        assert_eq!(home.recorded(folder), [FIRST, DEFAULT], "{folder}");
+        assert_eq!(home.recorded(record), [FIRST, DEFAULT], "{record:?}");
     }
+}
+
+/// What a reply says that is recorded, without whose it is.
+fn content(mut seen: Value) -> Value {
+    seen.as_object_mut().unwrap().retain(|name, _| name != "account_key" && name != "accounts");
+    seen
 }
 
 #[test]
 fn an_account_takes_over_only_what_cannot_be_from_another_one_that_is_known() {
-    type Change = fn(&str) -> Reply;
     let home = Home::new();
-    let kinds: [(&str, &str, Change, Call); 2] = [
-        (WISHLIST, "wishes", change_wishlist, &|| wait(get_wishlist())),
-        (NEIGHBORS, "found", change_neighbors, &|| neighbors(None)),
-    ];
-    for (folder, content, change, read) in kinds {
+    for record in taken_over() {
+        home.clear();
+        let nothing = content(read(record, None).unwrap());
         // The first account has other records, and never looked at this one. Now the second one plays.
-        for other in elsewhere(folder) {
+        for other in elsewhere(record) {
             home.clear();
-            let made = change(DEFAULT).unwrap()[content].clone();
-            home.write(&home.path(other, FIRST), "{}");
+            let made = content(change_as_a_page(record, DEFAULT).unwrap());
+            assert_ne!(made, nothing, "{record:?}");
+            home.write(&home.in_folder(other, FIRST), "{}");
             home.sign_in(SECOND);
-            let seen = read().unwrap();
-            assert_eq!((&seen["account_key"], &seen[content]), (&json!(SECOND), &json!({})), "{folder} {other}");
-            assert_eq!(home.recorded(folder), [DEFAULT], "{folder} {other}");
-            change(SECOND).unwrap();
+            let seen = read(record, None).unwrap();
+            assert_eq!(seen["account_key"], SECOND, "{record:?} {other}");
+            assert_eq!(content(seen), nothing, "{record:?} {other}");
+            assert_eq!(home.recorded(record), [DEFAULT], "{record:?} {other}");
+            change_as_a_page(record, SECOND).unwrap();
             // What is changed there stays there as well.
-            assert_eq!(change(DEFAULT).unwrap()["account_key"], DEFAULT);
-            assert_eq!(home.recorded(folder), [SECOND, DEFAULT], "{folder} {other}");
-            let left: Value = serde_json::from_slice(&fs::read(home.path(folder, DEFAULT)).unwrap()).unwrap();
-            assert_eq!(left[content], made, "{folder} {other}");
+            assert_eq!(change(record, DEFAULT, json!({})).unwrap()["account_key"], DEFAULT);
+            assert_eq!(home.recorded(record), [SECOND, DEFAULT], "{record:?} {other}");
+            assert_eq!(content(read(record, Some(DEFAULT)).unwrap()), made, "{record:?} {other}");
         }
         // The only one there is gets it, whether it is signed in or not.
         for signed_in in [false, true] {
             home.clear();
-            let made = change(DEFAULT).unwrap()[content].clone();
-            home.write(&home.path("accounts", FIRST), "{}");
+            let made = content(change_as_a_page(record, DEFAULT).unwrap());
+            home.write(&home.in_folder("accounts", FIRST), "{}");
             if signed_in {
                 home.sign_in(FIRST);
             }
-            let seen = read().unwrap();
-            assert_eq!((&seen["account_key"], &seen[content]), (&json!(FIRST), &made), "{folder}");
-            assert_eq!(home.recorded(folder), [FIRST], "{folder}");
+            let seen = read(record, None).unwrap();
+            assert_eq!(seen["account_key"], FIRST, "{record:?}");
+            assert_eq!(content(seen), made, "{record:?}");
+            assert_eq!(home.recorded(record), [FIRST], "{record:?}");
+        }
+    }
+}
+
+/// Whoever may still refuse has only looked. What an account takes over goes to it with the change that is saved, or once it is shown.
+#[test]
+fn a_change_that_is_refused_leaves_the_record_made_without_an_account_where_it_is() {
+    let home = Home::new();
+    for record in taken_over() {
+        for known in [false, true] {
+            home.clear();
+            let made = content(change_as_a_page(record, DEFAULT).unwrap());
+            if known {
+                home.sign_in(FIRST);
+            }
+            let before = home.files();
+            for key in [FIRST, DEFAULT] {
+                change(record, key, json!({ "../x": 1 })).unwrap_err();
+                assert!(home.files() == before, "{record:?} for {key}, known: {known}");
+            }
+            assert_eq!(content(change(record, FIRST, json!({})).unwrap()), made, "{record:?}");
+            assert_eq!(home.recorded(record), [FIRST], "{record:?}");
         }
     }
 }
 
 #[test]
 fn a_change_of_the_default_record_goes_to_an_account_only_while_that_is_the_only_one() {
-    type Change = fn(&str) -> Reply;
     let home = Home::new();
-    let kinds: [(&str, &str, Change, Call); 2] = [
-        (WISHLIST, "wishes", change_wishlist, &|| wait(get_wishlist())),
-        (NEIGHBORS, "found", change_neighbors, &|| neighbors(None)),
-    ];
-    for (folder, content, change, read) in kinds {
-        let page = || read().unwrap()["account_key"].as_str().unwrap().to_string();
-        // Two are known, neither has such a record, and one signs in after the page has read.
+    for record in taken_over() {
         home.clear();
+        let nothing = content(read(record, None).unwrap());
+        let of = |key: &str| content(read(record, Some(key)).unwrap());
+        // A page hears of the default record under that name, wherever it is by now.
+        let changed = || {
+            let told = change_as_a_page(record, DEFAULT).unwrap();
+            assert_eq!(told["account_key"], DEFAULT, "{record:?}");
+            assert_eq!(read(record, Some(DEFAULT)).unwrap(), told, "{record:?}");
+            content(told)
+        };
+        // Two are known, neither has such a record, and one signs in after the page has read.
         for key in [FIRST, SECOND] {
-            home.write(&home.path("accounts", key), "{}");
+            home.write(&home.in_folder("accounts", key), "{}");
         }
-        let seen = page();
-        assert_eq!(seen, DEFAULT, "{folder}");
         home.sign_in(SECOND);
-        let saved = change(&seen).unwrap();
-        assert_eq!(saved["account_key"], DEFAULT, "{folder}");
-        assert_eq!(home.recorded(folder), [DEFAULT], "{folder}");
-        assert_eq!(read().unwrap()[content], json!({}), "{folder}");
-        // The first one has a file somewhere, whether it can be chosen for that or not, and the second one plays.
-        for other in elsewhere(folder) {
+        changed();
+        assert_eq!(home.recorded(record), [DEFAULT], "{record:?}");
+        assert_eq!(of(SECOND), nothing, "{record:?}");
+        // The first one has only something else, and the second one plays.
+        for other in elsewhere(record) {
             home.clear();
-            home.write(&home.path(other, FIRST), "{}");
+            home.write(&home.in_folder(other, FIRST), "{}");
             home.sign_in(SECOND);
-            assert_eq!(change(DEFAULT).unwrap()["account_key"], DEFAULT, "{folder} {other}");
-            assert_eq!(home.recorded(folder), [DEFAULT], "{folder} {other}");
+            changed();
+            assert_eq!(home.recorded(record), [DEFAULT], "{record:?} {other}");
         }
         // The first one took over what the page shows, and the second one plays by the time of the change.
         home.clear();
-        change(DEFAULT).unwrap();
-        let seen = page();
+        let made = changed();
         home.sign_in(FIRST);
-        assert_eq!(page(), FIRST, "{folder}");
+        assert_eq!(content(read(record, None).unwrap()), made, "{record:?}");
         home.sign_in(SECOND);
-        assert_eq!(change(&seen).unwrap()["account_key"], DEFAULT, "{folder}");
-        assert_eq!(home.recorded(folder), [FIRST, DEFAULT], "{folder}");
+        assert_eq!(of(DEFAULT), nothing, "neither of them is shown for it, {record:?}");
+        changed();
+        assert_eq!(home.recorded(record), [FIRST, DEFAULT], "{record:?}");
         // The only one there is gets it, with a record of its own or without, and whatever else it has.
         home.clear();
-        let seen = page();
-        elsewhere(folder).for_each(|other| home.write(&home.path(other, FIRST), "{}"));
+        for other in of_accounts().filter(|other| !one_of(*other, &[record])) {
+            change_as_a_page(other, FIRST).unwrap();
+        }
         home.sign_in(FIRST);
         for _ in 0..2 {
-            assert_eq!(change(&seen).unwrap()["account_key"], FIRST, "{folder}");
-            assert_eq!(home.recorded(folder), [FIRST], "{folder}");
+            assert_eq!(changed(), of(FIRST), "{record:?}");
+            assert_eq!(home.recorded(record), [FIRST], "{record:?}");
         }
     }
 }
 
 #[test]
-fn a_neighbor_record_nobody_took_over_can_still_be_chosen() {
+fn a_record_nobody_took_over_can_still_be_chosen() {
     let home = Home::new();
-    let made = change_neighbors(DEFAULT).unwrap()["found"].clone();
-    home.write(&home.path(BACKPACK, FIRST), "{}");
-    home.sign_in(SECOND);
-    for key in [SECOND, FIRST, DEFAULT] {
-        let seen = neighbors(Some(key)).unwrap();
-        assert_eq!(seen["account_key"], key);
-        let listed = seen["accounts"].as_array().unwrap().iter().map(|account| &account["key"]);
-        assert!(listed.eq([SECOND, FIRST, DEFAULT]), "{key}");
-        assert_eq!(seen["found"], if key == DEFAULT { made.clone() } else { json!({}) }, "{key}");
+    for record in taken_over() {
+        home.clear();
+        let nothing = content(read(record, None).unwrap());
+        let made = content(change_as_a_page(record, DEFAULT).unwrap());
+        home.write(&home.in_folder("accounts", FIRST), "{}");
+        home.sign_in(SECOND);
+        for key in [SECOND, FIRST, DEFAULT] {
+            let seen = read(record, Some(key)).unwrap();
+            assert_eq!(seen["account_key"], key, "{record:?}");
+            let listed = seen["accounts"].as_array().unwrap().iter().map(|account| &account["key"]);
+            assert!(listed.eq([SECOND, FIRST, DEFAULT]), "{record:?} {key}");
+            assert_eq!(&content(seen), if key == DEFAULT { &made } else { &nothing }, "{record:?} {key}");
+        }
+        assert_eq!(home.recorded(record), [DEFAULT], "{record:?}");
     }
-    assert_eq!(home.recorded(NEIGHBORS), [DEFAULT]);
-    // Without one, asking for it shows the account that plays.
-    fs::remove_file(home.path(NEIGHBORS, DEFAULT)).unwrap();
-    let seen = neighbors(Some(DEFAULT)).unwrap();
-    assert_eq!(seen["account_key"], SECOND);
-    assert_eq!(seen["accounts"].as_array().unwrap().len(), 2);
+}
+
+/// Whose the record is, is said once: whoever asks before he changes it is told of the very one that the change finds.
+#[test]
+fn whoever_is_about_to_change_a_record_hears_what_the_change_starts_from() {
+    let home = Home::new();
+    let know = |key: &str| home.write(&home.in_folder("accounts", key), "{}");
+    let meanwhile: [(&str, &dyn Fn(AccountRecord)); 5] = [
+        ("nobody is known", &|_| {}),
+        ("one is known", &|_| know(FIRST)),
+        ("one is known, and another one plays", &|_| { know(FIRST); home.sign_in(SECOND); }),
+        ("two are known", &|_| { know(FIRST); know(SECOND); }),
+        ("one has such a record", &|record| drop(change_as_a_page(record, FIRST).unwrap())),
+    ];
+    for record in all() {
+        for (about, happens) in meanwhile {
+            for key in [FIRST, SECOND, DEFAULT] {
+                home.clear();
+                change_as_a_page(record, DEFAULT).unwrap();
+                happens(record);
+                let before = home.files();
+                let told = to_change(record, key).unwrap();
+                assert!(home.files() == before, "to ask changes nothing: {record:?} for {key}, {about}");
+                assert_eq!(told["account_key"], key);
+                let found = change(record, key, json!({})).unwrap();
+                assert_eq!(content(told), content(found), "{record:?} for {key}, {about}");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_account_that_is_new_here_starts_with_nothing_of_the_one_that_plays_and_is_none_before_it_has_something() {
+    let home = Home::new();
+    for record in of_accounts() {
+        home.clear();
+        home.sign_in(FIRST);
+        let nothing = content(read(record, None).unwrap());
+        let theirs = change_as_a_page(record, FIRST).unwrap();
+        let told = to_change(record, SECOND).unwrap();
+        assert_eq!((&told["account_key"], &told["accounts"]), (&json!(SECOND), &theirs["accounts"]), "{record:?}");
+        assert_eq!(content(told), nothing, "{record:?}");
+        let listed = change_as_a_page(record, SECOND).unwrap()["accounts"].take();
+        assert!(listed.as_array().unwrap().iter().any(|account| account["key"] == SECOND), "{record:?}");
+        assert_eq!(content(read(record, Some(FIRST)).unwrap()), content(theirs), "{record:?}");
+    }
 }
 
 #[test]
 fn an_account_is_asked_for_by_its_key() {
     let home = Home::new();
     home.sign_in(FIRST);
-    for none in [None, Some(""), Some("  ")] {
-        assert_eq!(cooking(none).unwrap()["selected_key"], FIRST);
-        assert_eq!(backpack(none).unwrap()["selected_key"], FIRST);
+    for record in of_accounts() {
+        for none in [None, Some(""), Some("  ")] {
+            assert_eq!(read(record, none).unwrap()["account_key"], FIRST);
+        }
+        // Nothing is known of the second one. It has an empty record where showing that gives it nobody else's.
+        let shown = if one_of(record, &STAY_APART) { SECOND } else { FIRST };
+        assert_eq!(read(record, Some(" CN:100000002 ")).unwrap()["account_key"], shown, "{record:?}");
+        for key in ["100000002", "CN:", "CN:../x", "DEFAULT"] {
+            assert_eq!(read(record, Some(key)).unwrap_err(), "账号 UID 无效。", "{key}");
+        }
+        // Nothing is ever changed for an account that was only guessed or cleaned up.
+        for key in ["", " ", " CN:100000002", "100000002", "CN:", "CN:../x", "DEFAULT"] {
+            assert_eq!(change_as_a_page(record, key).unwrap_err(), "账号 UID 无效。", "{record:?} {key:?}");
+        }
+        assert!(home.recorded(record).is_empty(), "{record:?}");
     }
-    assert_eq!(
-        cooking(Some(" CN:100000002 ")).unwrap()["selected_key"],
-        SECOND
-    );
-    let uid = "账号 UID 无效。";
-    for key in ["100000002", "CN:", "CN:../x", "DEFAULT"] {
-        assert_eq!(cooking(Some(key)).unwrap_err(), uid, "{key}");
-        assert_eq!(
-            change_cooking(Some(key), json!({ "cooking_level": 1 })).unwrap_err(),
-            uid
-        );
-        assert_eq!(backpack(Some(key)).unwrap_err(), uid);
-        assert_eq!(change_backpack(key, furniture()).unwrap_err(), uid);
-        assert_eq!(change_wishlist(key).unwrap_err(), uid);
-        assert_eq!(neighbors(Some(key)).unwrap_err(), uid);
-        assert_eq!(change_neighbors(key).unwrap_err(), uid);
-    }
-    // The backpack is never changed for an account that was only guessed or cleaned up.
-    let unnamed = "没有写明要存到哪个账号的背包。";
-    for key in ["", " ", " CN:100000002"] {
-        assert_eq!(
-            change_backpack(key, furniture()).unwrap_err(),
-            unnamed,
-            "{key:?}"
-        );
-    }
-    for folder in [COOKING, BACKPACK, WISHLIST, NEIGHBORS] {
-        assert!(home.recorded(folder).is_empty(), "{folder}");
+}
+
+/// Who asks for an account has to be told which of the two it is: his mistake, or a file that needs looking after.
+#[test]
+fn something_that_is_no_account_is_told_apart_from_a_record_that_does_not_read() {
+    let home = Home::new();
+    for record in all() {
+        home.clear();
+        let asked = |key: &str| [false, true].map(|to_change| wait(get_account_record(record, Some(key.to_string()), to_change)).unwrap_err());
+        for key in ["100000001", "CN:", "CN:../x", "DEFAULT"] {
+            let invalid = || AccountRecordError::InvalidAccount("账号 UID 无效。".into());
+            assert_eq!(asked(key), [invalid(), invalid()], "{record:?} {key}");
+        }
+        assert!(!home.root.join("config").exists(), "nothing is looked for, {record:?}");
+        home.write(&home.path(record, DEFAULT), "{}");
+        assert!(asked(DEFAULT).iter().all(|why| matches!(why, AccountRecordError::Unreadable(_))), "{record:?}");
     }
 }
 
 #[test]
-fn cooking_the_backpack_and_the_groups_share_a_lock_and_read_without_it() {
+fn the_ingredient_groups_are_the_same_for_every_account() {
     let home = Home::new();
-    let block = |folder: &str| {
-        let lock = home.root.join("config").join(folder).join("store.lock");
-        let _ = fs::remove_file(&lock);
-        fs::create_dir_all(lock).unwrap();
-    };
+    home.sign_in(FIRST);
+    let made = change_as_a_page(FOR_ALL, SECOND).unwrap();
+    assert_eq!((&made["account_key"], &made["accounts"]), (&json!(SECOND), &json!([])));
+    for (key, shown) in [(None, FIRST), (Some(FIRST), FIRST), (Some(DEFAULT), DEFAULT)] {
+        let seen = read(FOR_ALL, key).unwrap();
+        assert_eq!((&seen["groups"], &seen["account_key"]), (&made["groups"], &json!(shown)), "{key:?}");
+    }
+    assert_eq!(home.recorded(COOKING), [""; 0], "they are beside the cooking records, and none of them");
+}
+
+#[test]
+fn cooking_the_backpack_and_the_groups_share_a_lock_and_the_others_have_one_each() {
+    let home = Home::new();
     record_everything(FIRST);
-    change_groups().unwrap();
-    assert!(!home.root.join("config/backpack/store.lock").exists());
-    block(COOKING);
-    let level = json!({ "cooking_level": 6 });
-    let locked = "无法打开料理记录锁文件。";
-    assert_eq!(change_cooking(Some(FIRST), level).unwrap_err(), locked);
-    assert_eq!(change_backpack(FIRST, furniture()).unwrap_err(), locked);
-    assert_eq!(change_groups().unwrap_err(), locked);
-    assert_eq!(cooking(Some(FIRST)).unwrap()["record"]["cooking_level"], 5);
-    let section = &backpack(Some(FIRST)).unwrap()["sections"]["furniture"];
-    assert_eq!(section["items"], json!({ "1101": 1 }));
-    // The other two have a lock each. Reading may move a file, so it needs the lock as well.
-    change_wishlist(FIRST).unwrap();
-    change_neighbors(FIRST).unwrap();
-    block(WISHLIST);
-    block(NEIGHBORS);
-    assert_eq!(
-        change_wishlist(FIRST).unwrap_err(),
-        "无法打开愿望单锁文件。"
-    );
-    assert_eq!(wait(get_wishlist()).unwrap_err(), "无法打开愿望单锁文件。");
-    assert_eq!(
-        change_neighbors(FIRST).unwrap_err(),
-        "无法打开友邻记录锁文件。"
-    );
-    assert_eq!(neighbors(None).unwrap_err(), "无法打开友邻记录锁文件。");
-}
-
-#[test]
-fn looking_at_the_cooking_record_or_the_backpack_leaves_no_trace() {
-    let home = Home::new();
-    cooking(None).unwrap();
-    backpack(Some(FIRST)).unwrap();
-    change_backpack("", furniture()).unwrap_err();
-    assert!(!home.root.exists());
-    // Nor does a change of nothing leave a record.
-    change_cooking(Some(FIRST), json!({})).unwrap();
-    assert!(home.recorded(COOKING).is_empty() && home.recorded(BACKPACK).is_empty());
+    for (folder, records) in [("cuisine", vec![COOKING, BACKPACK, FOR_ALL])].into_iter().chain(taken_over().map(|record| (record.name(), vec![record]))) {
+        let lock = home.folder(folder).join("store.lock");
+        fs::remove_file(&lock).unwrap();
+        fs::create_dir_all(&lock).unwrap();
+        // Reading can move a file, or look into two that change together, so it needs the lock as well.
+        for record in all() {
+            let blocked = one_of(record, &records);
+            for reply in [change(record, FIRST, json!({})), read(record, None)] {
+                match reply {
+                    Ok(_) => assert!(!blocked, "{record:?} without {folder}"),
+                    Err(error) => assert!(blocked && error.starts_with("无法打开") && error.ends_with("锁文件。"), "{record:?}: {error}"),
+                }
+            }
+        }
+        fs::remove_dir(&lock).unwrap();
+    }
+    assert!(!home.folder("backpack").join("store.lock").exists());
 }
 
 #[test]
 fn a_file_in_an_unknown_format_is_named_and_left_as_it_is() {
     let home = Home::new();
     home.sign_in(FIRST);
-    let level = || change_cooking(Some(FIRST), json!({ "cooking_level": 1 }));
-    let nothing =
-        json!({ "items": {}, "gone": [], "doubtful": [], "unresolved": [], "full": false });
-    let scan = || scan_backpack(FIRST, nothing.clone());
-    let calls: [(&str, &str, Vec<Call>); 4] = [
-        (
-            COOKING,
-            "料理记录格式无效。",
-            vec![&|| cooking(None), &level],
-        ),
-        (
-            BACKPACK,
-            "背包记录格式无效。",
-            vec![
-                &|| cooking(None),
-                &level,
-                &|| backpack(None),
-                &|| change_backpack(FIRST, furniture()),
-                &scan,
-            ],
-        ),
-        (
-            WISHLIST,
-            "愿望单文件格式无效。",
-            vec![&|| wait(get_wishlist()), &|| change_wishlist(FIRST)],
-        ),
-        (
-            NEIGHBORS,
-            "友邻记录文件格式无效。",
-            vec![&|| neighbors(None), &|| change_neighbors(FIRST)],
-        ),
-    ];
-    for (folder, invalid, calls) in calls {
-        let path = home.path(folder, FIRST);
-        for text in [r#"{"schema_version": 2}"#, "{}", "[]", "null"] {
+    for record in all() {
+        let (open, page) = (|| read(record, None), || change_as_a_page(record, FIRST));
+        let scan = || scan_backpack(FIRST, json!([]));
+        let mut calls: Vec<Call> = vec![&open, &page];
+        if one_of(record, &[BACKPACK]) {
+            calls.push(&scan);
+        }
+        let path = home.path(record, FIRST);
+        for text in [r#"{"schema_version": 9}"#, "{}", "[]", "null"] {
             home.write(&path, text);
             for call in &calls {
-                assert_eq!(call().unwrap_err(), invalid, "{folder} {text}");
+                let error = call().unwrap_err();
+                assert!(error.ends_with("格式无效。"), "{record:?} {text}: {error}");
             }
             assert_eq!(fs::read_to_string(&path).unwrap(), text);
         }
-        // One that is not even JSON is named by its path.
-        home.write(&path, "{");
-        let slashes = |text: String| text.replace('\\', "/");
-        let broken = slashes(format!("JSON 格式无效：{}", path.display()));
-        for call in &calls {
-            assert_eq!(slashes(call().unwrap_err()), broken);
+        if one_of(record, &[BACKPACK]) {
+            // Nothing of the kitchen's own is in there.
+            assert_eq!(change(COOKING, FIRST, level(1)).unwrap()["cooking_level"], 1);
+            fs::remove_file(home.path(COOKING, FIRST)).unwrap();
         }
         fs::remove_file(path).unwrap();
+    }
+}
+
+/// What a player reads gets into the answers of the web server, the logs of the pages and the log of a run, and from there to somebody else.
+#[test]
+fn why_a_file_cannot_be_read_says_which_record_it_is_and_neither_whose_nor_where() {
+    let home = Home::new();
+    home.sign_in(FIRST);
+    for record in all() {
+        let path = home.path(record, FIRST);
+        let (open, start, page) = (|| read(record, None), || to_change(record, FIRST), || change_as_a_page(record, FIRST));
+        let scan = || scan_backpack(FIRST, json!([]));
+        let mut calls: Vec<Call> = vec![&open, &start, &page];
+        if one_of(record, &[BACKPACK]) {
+            calls.push(&scan);
+        }
+        let refused = |why: &str| {
+            for call in &calls {
+                let error = call().unwrap_err();
+                assert!(error.starts_with("无法读取") && error.contains(why), "{record:?}: {error}");
+                let name = home.root.file_name().unwrap().to_str().unwrap();
+                let told = [&FIRST[3..], name, "/", "\\", "CN"].into_iter().find(|private| error.contains(private));
+                assert_eq!(told, None, "{record:?}: {error}");
+            }
+        };
+        home.write(&path, "{");
+        refused("：JSON 格式无效");
+        fs::write(&path, [0xff, 0xfe]).unwrap();
+        refused("：");
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let _alone = fs::File::options().read(true).share_mode(0).open(&path).unwrap();
+            refused("os error 32");
+        }
+        fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn what_a_record_does_not_know_stays_in_its_file_and_the_clients_are_told() {
+    let home = Home::new();
+    home.sign_in(FIRST);
+    for record in all() {
+        change_as_a_page(record, FIRST).unwrap();
+        assert_eq!(read(record, None).unwrap().get("left_out"), None, "{record:?}");
+        let path = home.path(record, FIRST);
+        let file = || -> Value { serde_json::from_slice(&fs::read(&path).unwrap()).unwrap() };
+        let mut later = file();
+        later["later"] = json!({ "heyu": 1 });
+        home.write(&path, &later.to_string());
+        assert_eq!(read(record, None).unwrap()["left_out"], 1, "{record:?}");
+        assert_eq!(change(record, FIRST, json!({})).unwrap()["left_out"], 1, "{record:?}");
+        assert_eq!(file()["later"], later["later"], "{record:?}");
     }
 }
 
@@ -568,81 +698,47 @@ fn a_file_in_an_unknown_format_is_named_and_left_as_it_is() {
 fn a_broken_half_of_the_ingredients_costs_no_more_than_it_has_to() {
     let home = Home::new();
     home.sign_in(FIRST);
-    let found = |items: Value| json!({ "items": items, "gone": [], "doubtful": [], "unresolved": [], "full": false });
-    // A broken cooking record: the counted sections do not depend on it, the ingredients do.
+    // A broken cooking record: it may have ingredients in it that are not in the backpack yet. Nothing else there depends on it.
     home.write(&home.path(COOKING, FIRST), "{}");
-    assert!(backpack(None).unwrap()["ingredients"].is_null());
-    let seen = scan_backpack(FIRST, found(json!({}))).unwrap();
-    assert_eq!(seen["sections"]["furniture"]["items"], json!({ "1101": 1 }));
+    let nothing_known = |seen: Value| seen["inventory"]["unknown"]["41001"] == json!([1, 2, 3]);
+    assert!(nothing_known(read(BACKPACK, None).unwrap()));
+    let seen = scan_backpack(FIRST, json!([])).unwrap();
+    assert_eq!(held(&seen, "1101"), json!([1]));
     let invalid = "料理记录格式无效。";
-    let scan = found(json!({ "41001": [1, 0, 0] }));
-    assert_eq!(scan_backpack(FIRST, scan).unwrap_err(), invalid);
-    let changes = json!({ "ingredients": { "41001": [1, 0, 0] } });
-    assert_eq!(
-        change_backpack(FIRST, changes.clone()).unwrap_err(),
-        invalid
-    );
+    let scan = json!([{ "id": 41001, "name": "", "count": 1, "stars": 1 }]);
+    assert!(nothing_known(scan_backpack(FIRST, scan).unwrap()), "the receipt names them");
+    let changes = json!({ "41001": [1, 0, 0] });
+    assert_eq!(change(BACKPACK, FIRST, changes.clone()).unwrap_err(), invalid);
     assert_eq!(fs::read_to_string(home.path(COOKING, FIRST)).unwrap(), "{}");
-    // Broken ingredients in a good backpack: the cooking record is refused, the rest is not.
+    // As long as the backpack has none itself: the ingredients are its own.
+    let own = r#"{"schema_version": 1, "sections": {"ingredients": {"items": {"41001": [3, 0, 0]}, "source": "scan"}}}"#;
+    home.write(&home.path(BACKPACK, FIRST), own);
+    assert_eq!(held(&read(BACKPACK, None).unwrap(), "41001"), json!([3, 0, 0]));
+    assert_eq!(held(&change(BACKPACK, FIRST, changes.clone()).unwrap(), "41001"), json!([1, 0, 0]));
+    // Broken ingredients in a good backpack: they alone are neither known nor written. The level and the dishes have nothing to do with them.
     fs::remove_file(home.path(COOKING, FIRST)).unwrap();
     let broken = r#"{"schema_version": 1, "sections": {"ingredients": {"items": 3}}}"#;
     home.write(&home.path(BACKPACK, FIRST), broken);
-    assert!(backpack(None).unwrap()["ingredients"].is_null());
-    let invalid = "背包记录格式无效。";
-    assert_eq!(cooking(None).unwrap_err(), invalid);
-    assert_eq!(change_backpack(FIRST, changes).unwrap_err(), invalid);
-    change_backpack(FIRST, furniture()).unwrap();
-}
-
-#[test]
-fn ingredients_in_the_old_place_move_out_with_an_edit_on_the_backpack_page() {
-    let home = Home::new();
-    let path = home.path(COOKING, FIRST);
-    let old = json!({
-        "schema_version": 1, "cooking_level": 7, "recipes": {}, "updated_at": "2026-01-01T00:00:00Z",
-        "inventory": { "items": { "41001": [5, 1, 0], "50130": [18] }, "source": "scan" },
-    });
-    home.write(&path, &old.to_string());
-    // Looking, or changing something else, leaves them there.
-    let seen = change_backpack(FIRST, furniture()).unwrap();
-    assert_eq!(seen["ingredients"]["items"], old["inventory"]["items"]);
-    assert_eq!(fs::read_to_string(&path).unwrap(), old.to_string());
-    let seen = change_backpack(FIRST, json!({ "ingredients": { "41001": null } })).unwrap();
-    assert_eq!(seen["ingredients"]["items"], json!({ "50130": [18] }));
-    let file = |path: &Path| -> Value { serde_json::from_slice(&fs::read(path).unwrap()).unwrap() };
-    let (own, stored) = (file(&path), file(&home.path(BACKPACK, FIRST)));
-    assert!(own.get("inventory").is_none());
-    assert_eq!(own["cooking_level"], 7);
-    assert_eq!(own["updated_at"], stored["updated_at"]);
-    assert_eq!(stored["sections"]["ingredients"], seen["ingredients"]);
+    let seen = read(BACKPACK, None).unwrap();
+    assert_eq!(seen["inventory"]["unreadable"], json!(["ingredients"]));
+    assert!(nothing_known(seen));
+    assert_eq!(change(BACKPACK, FIRST, changes).unwrap_err(), "背包记录格式无效。");
+    change(BACKPACK, FIRST, wood()).unwrap();
+    assert_eq!(change(COOKING, FIRST, level(1)).unwrap()["cooking_level"], 1);
+    assert_eq!(read(COOKING, None).unwrap()["cooking_level"], 1);
 }
 
 #[test]
 fn a_folder_that_cannot_be_made_is_reported() {
     let home = Home::new();
-    for folder in [COOKING, WISHLIST, NEIGHBORS] {
-        home.write(&home.root.join("config").join(folder), "");
+    for folder in ["cuisine"].into_iter().chain(taken_over().map(folder_of)) {
+        home.write(&home.folder(folder), "");
     }
-    let cooking_folder = "无法创建料理记录目录。";
-    let level = json!({ "cooking_level": 1 });
-    assert_eq!(
-        change_cooking(Some(FIRST), level).unwrap_err(),
-        cooking_folder
-    );
-    assert_eq!(
-        change_backpack(FIRST, furniture()).unwrap_err(),
-        cooking_folder
-    );
-    assert_eq!(change_groups().unwrap_err(), cooking_folder);
-    assert_eq!(change_wishlist(FIRST).unwrap_err(), "无法创建愿望单目录。");
-    assert_eq!(
-        change_neighbors(FIRST).unwrap_err(),
-        "无法创建友邻记录目录。"
-    );
-    fs::remove_file(home.root.join("config/cuisine")).unwrap();
-    home.write(&home.root.join("config/backpack"), "");
-    assert_eq!(
-        change_backpack(FIRST, furniture()).unwrap_err(),
-        "无法创建背包记录目录。"
-    );
+    for record in all() {
+        let error = change_as_a_page(record, FIRST).unwrap_err();
+        assert!(error.starts_with("无法创建") && error.ends_with("目录。"), "{record:?}: {error}");
+    }
+    fs::remove_file(home.folder("cuisine")).unwrap();
+    home.write(&home.folder("backpack"), "");
+    assert_eq!(change(BACKPACK, FIRST, wood()).unwrap_err(), "无法创建背包记录目录。");
 }

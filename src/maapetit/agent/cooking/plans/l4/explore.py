@@ -218,17 +218,6 @@ class Explorer:
     def _short(self, dish: FreeDish, max_stars: int) -> str:
         return short_slot(dish, self._supply, max_stars)
 
-    def _mark(self, name: str, explored: bool = False) -> str:
-        """Write the dish into the account record; the note to add when that failed."""
-        try:
-            self._record(name, explored)
-        except TaskStopped:
-            raise
-        except (OSError, RuntimeError, ValueError) as error:  # a lost record must not end the plan
-            self._stove.log(f"「{name}」已探索，但写入料理记录失败（{type(error).__name__}）。")
-            return "，写入料理记录失败"
-        return ""
-
     def _free_only(self, name: str, *, tab: Callable[[str], int], max_quality: str, max_stars: int,
                    choices: Sequence[SlotChoice], keep: Mapping[str, Reserve] | None) -> ExploreOutcome:
         """A dish made only in free cooking: no list to look it up in or to confirm it by."""
@@ -254,8 +243,8 @@ class Explorer:
                                    stock=self._record_stock(dish, max_stars))
         used = "、".join(unit.describe() for unit in result.used)
         if result.outcome == "unlocked":
-            return ExploreOutcome("unlocked", f"探索成功（自由烹饪用了{used}）" + self._mark(name, True),
-                                 used=result.used)
+            self._record(name, True)
+            return ExploreOutcome("unlocked", f"探索成功（自由烹饪用了{used}）", used=result.used)
         if result.outcome == "skipped":
             return ExploreOutcome("skipped", f"没有探索：{result.reason}")
         # No list confirms it: a cook of a dish the game knew shows no 探索成功 page either.
@@ -299,7 +288,8 @@ class Explorer:
         if status is None:
             return ExploreOutcome("stop", "烹饪界面已关闭", "cooking_ui_closed")
         if status in LEARNED:
-            return ExploreOutcome("already", "已经学会，记入料理记录" + self._mark(name))
+            self._record(name, False)
+            return ExploreOutcome("already", "已经学会")
         if status != "unlearned":
             return ExploreOutcome("skipped", "菜谱卡片的状态没看清，没有尝试探索")
         if dish is None or why:
@@ -315,13 +305,13 @@ class Explorer:
                                     stock=self._record_stock(dish, max_stars))
         used = "、".join(unit.describe() for unit in result.used)
         if result.outcome == "unlocked":
-            return ExploreOutcome("unlocked", f"探索成功（用了{used}）" + self._mark(name, True),
-                                 used=result.used)
+            self._record(name, True)
+            return ExploreOutcome("unlocked", f"探索成功（用了{used}）", used=result.used)
         if result.outcome == "skipped":
             return ExploreOutcome("skipped", f"没有探索：{result.reason}")
         # One cook went through without a page naming the dish: the recipe list has the last word.
         catalog.enter_recipe_list()
         if catalog.select_dish(name, category, names) and stove.dish_status() in LEARNED:
-            return ExploreOutcome("unlocked", f"探索成功（{result.reason}，菜谱列表里已经能做）" + self._mark(name, True),
-                                 used=result.used)
+            self._record(name, True)
+            return ExploreOutcome("unlocked", f"探索成功（{result.reason}，菜谱列表里已经能做）", used=result.used)
         return ExploreOutcome("skipped", f"用{used}做了一次，但没有确认探索成功：{result.reason}")

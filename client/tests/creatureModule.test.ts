@@ -5,11 +5,14 @@ import type { SelectDropdownProps } from '@/components/ui/SelectDropdown';
 import i18n, { setLanguage } from '@/i18n';
 import { creatureCollection } from '@/records/creaturePlan';
 import { areaForCreature } from '@/features/creatures/useCreatureBrowser';
-import { creatureAreas, creatureById, creatures, isCreatureAvailableInSeason } from '@/catalog/handbookCreatures';
+import { creatureAreas, creatureById, creatureHandbook, creatures, isCreatureAvailableInSeason } from '@/catalog/handbookCreatures';
 import { isletsForCreature } from '@/catalog/handbookStarsea';
+import { freshMarks } from './stubs/marks';
+import { marksHost } from './stubs/marksHost';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
+vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/marksHost')).withMarks(await original<object>()));
 vi.mock('@/components/ui/SelectDropdown', async (original) => ({
   ...await original<typeof import('@/components/ui/SelectDropdown')>(),
   SelectDropdown: (props: SelectDropdownProps) =>
@@ -28,14 +31,13 @@ vi.mock('@/components/ui/SelectDropdown', async (original) => ({
 
 import { CreatureWorkbenchModal } from '@/features/creatures/CreatureWorkbenchModal';
 
-const OWNED_KEY = 'maapetit-creature-owned-v1';
-
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
 let store: Map<string, string>;
 
 beforeEach(async () => {
   setLanguage('zh-CN');
+  freshMarks();
   dom = makeWorkbenchDom();
   store = new Map();
   vi.stubGlobal('localStorage', {
@@ -93,8 +95,7 @@ describe('creature workbench pagination, batch scope and deep-link navigation', 
     expect(winterIds.length).toBeGreaterThan(36);
 
     await click(elements().find((el) => el.getAttribute('data-testid') === 'handbook-batch-mark-btn')!);
-    const saved = JSON.parse(store.get(OWNED_KEY)!) as string[];
-    expect(saved.length).toBe(winterIds.length);
+    expect([...marksHost.marked(creatureHandbook.id)].sort()).toEqual([...winterIds].sort());
   });
 
   it('locates a creature from stats via jumpSeq and forwards starsea jumps with highlight ID', async () => {

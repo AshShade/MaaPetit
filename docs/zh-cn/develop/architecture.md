@@ -46,7 +46,7 @@ MaaPetit 运行期由四个层次协同工作：前端界面负责配置管理�
 前端基于 React 19、TypeScript 5.8、Vite 7、Tailwind CSS 4 与 Zustand 5 构建，支持桌面与浏览器双通道通信：
 
 - **桌面与远程同源**：在 Tauri 窗口（Windows 使用 WebView2，Linux 使用 WebKitGTK）内运行时直接调用 `@tauri-apps/api` IPC 命令；在外部浏览器打开局域网地址时，自动切换为请求 Rust Axum 暴露的 REST 接口与 `/ws` WebSocket 实时流，两套入口共用同一份前端组件与状态机。
-- **纯前端离线规划工作台**包括农作物与堆肥（`cropPlantingData.ts`，17 种作物、153 种果实条目、5 档保底表、12 级路线）、花朵杂交（`flowerHybrid.ts`，常驻 7、星海 6、赛季限定 1 个花系）和料理食谱（`catalog/recipes.ts`，165 道料理、4 类厨具、8 类 Buff）。它们全部在前端本地解算，无需连接游戏即可独立使用。
+- **纯前端离线规划工作台**包括农作物与堆肥（`cropPlantingData.ts`，17 种作物、153 种果实条目、5 档保底表、12 级路线）、花朵杂交（`flowerHybrid.ts`，常驻 7、星海 6、赛季限定 1 个花系）和料理食谱（`recipes.ts`，165 道料理、4 类厨具、8 类 Buff）。它们全部在前端本地解算，无需连接游戏即可独立使用。
   - 花田每色试算数量或自动配比总数上限为 999 株。`flowerEmpiricalEval.ts`、`flowerPairSolver.ts` 与 `flowerMultiSolver.ts` 按职责拆分实测 M3/M1 评分与双色/多色排阵，由 `flowerHybrid.ts` 汇总导出；`flowerSolver.ts` 提供快速排阵和完整基础搜索。`flowerSearch.ts` 在 Web Worker 中共用一次请求的截止时间，复核候选后才回传阶段结果。断点同时绑定输入和已复核的布局。工作台在提交结果前再次检查任务和下限，后台不可用时仅同步快速求解。
   - 固定花田由 `flowerExact.ts` 执行可续算的分支定界（结合有效发起上限与邻接配对上界剪枝）；只有放宽条件后仍能排除全部达标布局时才报告不可行。超时或分支过多时回到常规搜索。`flowerRepair.ts` 帮助混种寻找第一个达标阵，最终仍由 `flowerCandidates.ts` 按原约束复核。
 - **其余工作台**：生物、邻居与星海分别由 `CreatureWorkbenchModal.tsx`、`NeighborWorkbenchModal.tsx` 和 `StarseaWorkbenchModal.tsx` 实现，它们和料理、家具、服饰工作台位于 `client/src/features/`，每个页面一个文件夹。农作物和花朵工作台的组件位于 `client/src/components/`。
@@ -54,8 +54,8 @@ MaaPetit 运行期由四个层次协同工作：前端界面负责配置管理�
   - `features/`：每个页面一个文件夹，页面之间不互相引用。
   - `components/items/`：各页共用的物品展示，例如图标、收集标记、小卡和「想要」按钮。
   - `flows/`：要用到几个模块、又会改玩家记录的事，一件一个文件，例如扫描背包、扫描喜好、同步万象收藏、自动制作和料理的扫描，由它们更新 `records/`。
-  - `runs/`：任务怎么开始、停下、收尾，哪个任务都一样。它不认识任何一份玩家记录。
-  - `records/`：玩家自己的东西怎么存、怎么读、怎么改，和照着它们算的，例如今天给谁送什么。一个文件夹是一个模块，别处只走它的 `index` 和 `store`。`records/` 不用 `services/`：那里是整个程序的服务，和查聚合站这类要上网的。
+  - `runs/`：任务怎么开始、停下、收尾，它的报告怎么读，刷新后怎么接着看，结束后页面显示谁的，哪个任务都一样。它不认识任何一份玩家记录。
+  - `records/`：玩家自己的东西怎么存、怎么读、怎么改，和照着它们算的，例如今天给谁送什么。料理记录、背包、图鉴的收集标记、友邻记录和愿望单由宿主按游戏账号保存，自定义食材组也由宿主保存，但不分账号。它们都经 `utils/hostClient.ts` 读写。`records/` 不用 `services/`：那里是整个程序的服务，和查聚合站这类要上网的。工作台的做菜方案和制作队列只存在本机的 `localStorage`，不分账号。
   - `catalog/`：食材、菜谱、家具、服饰、生物和友邻喜好这些资料，以及怎么查，对每个玩家都一样。结果只由参数和界面语言决定。除了提供界面语言的 `i18n/`，它和它加载的模块都不用浏览器存储、React、store 和后端接口。
 - **移动端布局**：`hooks/useIsMobile.ts` 监听视口变化，在宽度小于 768 px 时切换为窄屏布局。导航栏在任何宽度都常驻：低于 1080 px 时自动收起为 56 px 图标栏（图标 + 分组细线），达到 1080 px 及以上时重新展开，展开态始终在当前布局内推开主内容而不使用浮层；手动切换可覆盖当前状态，直到再次跨过断点。收起与展开由 `mp-nav-shell` 上的 `data-nav-collapsed` 驱动一段共享过渡（`maapetit.css` 中的 `.mp-nav-rail` / `.mp-nav-fade` / `.mp-nav-fade-collapsed`）：导轨宽度按同一曲线插值，展开态文字先淡出、图标栏标记后淡入，反之亦然；关闭「界面轻动效」或系统开启减少动态效果时立即切换。收起/展开按钮本身是导轨底部的一条常规行，与设置行共用 `mp-nav-row` 的行高与内边距，因此它直接长在导航栏表面上：不需要独立的底色变量、边框、阴影或显隐动画，也不会在插值期间离开指针或留下残影。窄屏弹层复用 `components/shell/` 下的 `MobileSheet.tsx`。
 - **主题系统**：`client/src/themes/` 内置 8 套强调色预设（默认 `quece`，以及 `petit`、`starlight`、`sakura`、`terracotta`、`violet`、`twilight`、`crimson`），统一适配亮色与暗色高对比度色板。
@@ -211,7 +211,7 @@ Python Agent 运行在独立子进程 `./python/python.exe -u -m maapetit.agent 
 ### 类型化状态机、网络恢复与持久化
 
 - `stamina/engine.py` 的 `_SafeEatSession` 封装单次安全进食的状态。处理网络中断时，按 `network_recovery.py` 的返回类型区分正常、已恢复、停止、交还控制和失败，不能只判断真假。重连受次数和等待时间限制，遇到登录或验证码时不能继续自动重试。
-- `file_io.py` 统一提供原子 JSON 读写（`read_json` / `write_json`，临时文件 `fsync` 后原子替换）与跨进程排他文件锁 `process_file_lock`（Windows 用 `msvcrt.locking`，POSIX 用 `fcntl.flock`），供 `account_state.py`、`cooking/record.py`、`stats_ledger.py` 等共享状态文件复用。
+- `file_io.py` 统一提供原子 JSON 读写（`read_json` / `write_json`，临时文件 `fsync` 后原子替换）与跨进程排他文件锁 `process_file_lock`（Windows 用 `msvcrt.locking`，POSIX 用 `fcntl.flock`），供共享状态文件复用。按账号保存的文件（`account_state.py`、`shared/account_files.py`、`stats_ledger.py`）经过 `read_stored`、`save_stored` 和 `locked_store`，报错不带本机路径和 UID。
 - `daily_quota.py` 的 `DailyQuotaStore` 按日期和应用版本维护 `QuotaState`。它通过 `file_io.write_json` 避免 JSON 残缺，但并发锁仅在进程内有效。
 
 ### 兑换码

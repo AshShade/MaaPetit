@@ -22,12 +22,13 @@ import {
 } from '@/catalog/handbookStarsea';
 import { HandbookLink, HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
+import { caughtProgress, isMarked, type Marked } from '@/records/marks';
+import { countText } from '@/utils/uiText';
 import { galaxyInfo, starItemLabel } from '@/catalog/starseaLabels';
-import { caughtProgress } from './useStarseaProgress';
 
-function caughtSuffix(ids: readonly string[], caught: ReadonlySet<string>): string {
+function caughtSuffix(ids: readonly string[], caught: Marked): string {
   const progress = caughtProgress(ids, caught);
-  return progress.count > 0 ? ` (${progress.caught}/${progress.count})` : '';
+  return progress.count > 0 ? ` (${countText(progress.caught)}/${progress.count})` : '';
 }
 
 export interface StarseaLinks {
@@ -38,7 +39,8 @@ export interface StarseaLinks {
 
 type DetailProps = StarseaLinks & {
   islet: Islet;
-  visited: boolean;
+  /** null 是不知道 */
+  visited: boolean | null;
   compact?: boolean;
   hideHeader?: boolean;
   getRegion: (region: string) => string;
@@ -46,8 +48,8 @@ type DetailProps = StarseaLinks & {
   onHighlight: (id: string) => void;
   onSelect: (islet: Islet) => void;
   onCloseDrawer?: () => void;
-  /** 生物图鉴里已收集的生物，岛上生物的图标按它亮或灰 */
-  caught: ReadonlySet<string>;
+  /** 生物图鉴里已收集的生物，岛上生物的图标按它亮或灰，不知道时都亮着 */
+  caught: Marked;
   /** 这座岛的丰饶宝箱；没有宝箱的岛不传 */
   chest?: ChestMark;
 };
@@ -116,7 +118,8 @@ function CompactIsletDetails({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              aria-pressed={visited}
+              aria-pressed={visited ?? undefined}
+              disabled={visited === null}
               onClick={onVisit}
               className={clsx(
                 'mp-btn mp-btn-sm',
@@ -173,7 +176,7 @@ function CompactIsletDetails({
                       <div
                         key={`${id}-${index}`}
                         data-creature-id={id}
-                        data-creature-caught={caught.has(id) ? 'yes' : 'no'}
+                        data-creature-caught={caught ? (caught.has(id) ? 'yes' : 'no') : 'unknown'}
                         className="mp-dex-link-row"
                       >
                         {creature ? (
@@ -186,7 +189,7 @@ function CompactIsletDetails({
                               <HandbookItemIcon
                                 name={creature.names['zh-CN']}
                                 size={22}
-                                className={clsx(!caught.has(id) && 'grayscale opacity-40')}
+                                className={clsx(isMarked(caught, id) === false && 'grayscale opacity-40')}
                               />
                               <span className="font-medium text-text-primary truncate">
                                 {handbookName(creature.names, locale)}
@@ -394,7 +397,8 @@ function ExpandedIsletDetails({
             <button
               type="button"
               className={handbookControl}
-              aria-pressed={visited}
+              aria-pressed={visited ?? undefined}
+              disabled={visited === null}
               onClick={onVisit}
             >
               {t(visited ? 'handbook.visited' : 'handbook.markVisited')}
@@ -444,11 +448,11 @@ function ExpandedIsletDetails({
                     <article
                       key={`${id}-${index}`}
                       data-creature-id={id}
-                      data-creature-caught={caught.has(id) ? 'yes' : 'no'}
+                      data-creature-caught={caught ? (caught.has(id) ? 'yes' : 'no') : 'unknown'}
                       className={clsx(
                         'min-w-0 space-y-1.5 rounded-md border border-border bg-bg-canvas p-2.5',
                         // 只有生物图鉴能登记的才分收没收集；登记不了的（如贝壳 42015、42016）照常显示
-                        creature && !caught.has(id) && '[&_img]:grayscale [&_img]:opacity-40',
+                        creature && isMarked(caught, id) === false && '[&_img]:grayscale [&_img]:opacity-40',
                       )}
                     >
                       {creature ? (
@@ -596,7 +600,7 @@ export function IsletDetails(props: DetailProps) {
   const creatureCount = getIsletCreatureCount(islet);
   // 岛上生物的收集进度（按生物图鉴的记录），没有图鉴能登记的生物时说明一句
   const progress = caughtProgress(getIsletCreatureIds(islet), caught);
-  const progressLabel = progress.count > 0 ? t('handbook.isletCaught', progress) : t('handbook.isletCaughtNone');
+  const progressLabel = progress.count > 0 ? t('handbook.isletCaught', { ...progress, caught: countText(progress.caught) }) : t('handbook.isletCaughtNone');
   const companion = getCompanions(islet.type);
   const encounters = islet.neighbors.flatMap((id) => {
     const neighbor = neighborById.get(id);

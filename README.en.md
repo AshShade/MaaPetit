@@ -150,8 +150,8 @@ flowchart LR
   A["The player presses Start on a page"]
   B["The host launches the agent"]
   C["The agent looks through the backpack and writes a report"]
-  D["The page reads the report and has the host save it in the record of this account"]
-  E["The page shows it"]
+  D["The host saves the report in the record of this account"]
+  E["The page reads the record again and shows it"]
   A --> B --> C --> D --> E
 ```
 
@@ -172,8 +172,8 @@ Client: client/src/
 Agent: src/maapetit/agent/
   action/       tasks that move the character or hold keys down: fishing, tree chopping, navigation
   cooking/  backpack/  album/  crafting/  neighbors/   one package for each place in the game; none uses another
-  shared/       items, and screens that show up in more than one place
-  layers/       how to look at the screen, how to click, how a task reports
+  shared/       items, accounts, and screens that show up in more than one place
+  layers/       how to look at the screen, how to click, how to page through a list
 ```
 
 ### Where to start
@@ -184,6 +184,7 @@ Agent: src/maapetit/agent/
 | Fix a number that a page gets wrong | The module in `client/src/records/` that calculates it. A page only shows the result |
 | Add furniture, recipes or crops after a game update | The data is in `client/src/data/`, `client/src/catalog/` and `resource/data/`. Much of it is written by scripts: if `scripts/` has a matching `sync_...` or `build_...`, run that again instead of editing by hand |
 | Fix a screen that is not recognized | The stove, the backpack and the like have packages of their own; Resident Assist is in `src/maapetit/agent/daily/exploration.py`, other tasks are in `src/maapetit/agent/action/` |
+| Add a page, a record, a setting or a scan | [What to write for each, and where](docs/en-us/develop/layered-framework.md#adding-one-more-of-a-kind) |
 | Decide where a new file goes | [Ask from the top down; the first yes decides](docs/en-us/develop/layered-framework.md#where-a-new-file-goes) |
 | Find where something is decided | [Where to change what](docs/en-us/develop/layered-framework.md#where-to-change-what) |
 

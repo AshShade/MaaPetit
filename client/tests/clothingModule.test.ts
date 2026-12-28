@@ -3,9 +3,12 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n, { setLanguage } from '@/i18n';
 import { CLOTHING_GROUPS, clothingCatalog } from '@/catalog/clothingCatalog';
+import { furnitureCatalog } from '@/catalog/furnitureCatalog';
 import { livingItemName, livingLabel } from '@/catalog/livingCatalog';
 import { ANY, DEFAULT_LIVING_FILTERS, filterLiving } from '@/records/living/livingFilters';
 import { EMPTY_NEIGHBOR_GIFT_FILTER } from '@/catalog/neighborGifts';
+import { freshMarks } from './stubs/marks';
+import { marksHost } from './stubs/marksHost';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { dismiss: vi.fn() }));
@@ -19,34 +22,19 @@ vi.mock('@/components/ui/SelectDropdown', async (original) => ({
     return null;
   },
 }));
-vi.mock('@/records/inventory/backpackStore', () => ({
-  fetchBackpack: async () => ({ selected_key: 'default', active_key: null, sections: {} }),
-}));
-vi.mock('@/utils/hostClient', async (original) => ({
-  ...(await original<typeof import('@/utils/hostClient')>()),
-  watchJournal: () => () => undefined,
-}));
+vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/marksHost')).withMarks(await original<object>()));
 
 import { ClothingWorkbenchModal } from '@/features/furniture-clothing/ClothingWorkbenchModal';
 
-const FURNITURE_KEY = 'maapetit-furniture-owned-v1';
-const CLOTHING_KEY = 'maapetit-clothing-owned-v1';
-
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
-let store: Map<string, string>;
 
 beforeEach(async () => {
   setLanguage('zh-CN');
   toastMock.mockClear();
   dropdowns.clear();
   dom = makeWorkbenchDom();
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => { store.set(key, value); },
-    removeItem: (key: string) => { store.delete(key); },
-  });
+  freshMarks();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('document', dom.document);
   vi.stubGlobal('window', dom.document.defaultView);
@@ -97,7 +85,7 @@ describe('clothing module groups and catalog mapping', () => {
 
 describe('clothing workbench group/slot/style flow and furniture isolation', () => {
   it('clears footwear when moving to accessories, handles empty style groups, and isolates progress from furniture', async () => {
-    store.set(FURNITURE_KEY, JSON.stringify(['1753']));
+    marksHost.mark(furnitureCatalog.id, ['1753']);
     await render(React.createElement(ClothingWorkbenchModal, { open: true, variant: 'page', onClose: vi.fn() }));
 
     await click(buttons().find((btn) => btn.textContent.trim() === i18n.t('handbook.living.groups.wear'))!);
@@ -125,13 +113,13 @@ describe('clothing workbench group/slot/style flow and furniture isolation', () 
 
     // Marking and undoing clothing progress never modifies furniture progress.
     await click(looksCard.elements('button').find((el) => el.getAttribute('data-collect-icon') !== null)!);
-    expect(JSON.parse(store.get(CLOTHING_KEY)!)).toEqual([itemId]);
-    expect(JSON.parse(store.get(FURNITURE_KEY)!)).toEqual(['1753']);
+    expect(marksHost.marked(clothingCatalog.id)).toEqual([itemId]);
+    expect(marksHost.marked(furnitureCatalog.id)).toEqual(['1753']);
 
     const undo = toastMock.mock.calls.at(-1)?.[1]?.action?.onClick as (() => void) | undefined;
     expect(undo).toBeTypeOf('function');
     await React.act(async () => undo!());
-    expect(JSON.parse(store.get(CLOTHING_KEY)!)).toEqual([]);
-    expect(JSON.parse(store.get(FURNITURE_KEY)!)).toEqual(['1753']);
+    expect(marksHost.marked(clothingCatalog.id)).toEqual([]);
+    expect(marksHost.marked(furnitureCatalog.id)).toEqual(['1753']);
   });
 });

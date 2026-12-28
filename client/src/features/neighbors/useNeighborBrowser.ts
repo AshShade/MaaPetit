@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { matchesProgress } from '@/records/marks';
+import { lastRead } from '@/records/account';
+import { isMarked, matchesProgress } from '@/records/marks';
 import { useHandbookMarks } from '@/records/marks/store';
 import { handbookName } from '@/catalog/gameNames';
 import { filterNeighbors, neighborById, neighborHandbook } from '@/catalog/handbookNeighbors';
-import { metByRecord } from '@/records/neighbors';
+import { metNeighbors } from '@/records/neighbors';
 import { useNeighborRecord } from '@/records/neighbors/store';
 import type { ProgressFilter } from '@/components/ui/HandbookUI';
 
@@ -13,9 +14,8 @@ export function useNeighborBrowser(
   const [id, setId] = useState(initialNeighborId);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<ProgressFilter>('all');
-  const { owned: marked, saveFailed, toggle, mark } = useHandbookMarks(
-    'maapetit-neighbor-met-v1',
-    neighborHandbook.ids,
+  const { marked, notice, toggle, mark } = useHandbookMarks(
+    neighborHandbook,
     open,
     (neighborId) => {
       const neighbor = neighborById.get(neighborId);
@@ -23,13 +23,12 @@ export function useNeighborBrowser(
     },
   );
 
-  const { found, settled, load: loadRecord } = useNeighborRecord();
+  const record = useNeighborRecord(lastRead);
+  const loadRecord = useNeighborRecord((state) => state.load);
   useEffect(() => {
     if (open) void loadRecord();
   }, [open, loadRecord]);
-  // 解锁过喜好的、入住了的肯定已经结识。手动标的几个账号共用，这个账号的记录不写进去，只在显示时合起来
-  const certain = useMemo(() => new Set(metByRecord(found, settled).filter((known) => neighborHandbook.ids.has(known))), [found, settled]);
-  const owned = useMemo(() => new Set([...marked, ...certain]), [marked, certain]);
+  const known = useMemo(() => metNeighbors(marked, record), [marked, record]);
 
   const lastAppliedJumpSeqRef = useRef<number>(0);
   const initializedModalRef = useRef(false);
@@ -49,10 +48,10 @@ export function useNeighborBrowser(
   }, [open, isPage, jumpSeq, initialNeighborId]);
 
   const neighbor = id ? neighborById.get(id) : undefined;
-  const visible = filterNeighbors(query).filter(({ id: known }) => matchesProgress(mode, owned.has(known)));
+  const visible = filterNeighbors(query).filter((item) => matchesProgress(mode, known.certain.has(item.id) || isMarked(known.met, item.id)));
   function toggleNeighbor(neighborId: string) {
     const item = neighborById.get(neighborId);
     if (item) toggle(neighborId, handbookName(item.names, language));
   }
-  return { neighbor, select: setId, query, setQuery, mode, setMode, visible, owned, certain, found, saveFailed, mark, toggleNeighbor };
+  return { neighbor, select: setId, query, setQuery, mode, setMode, visible, known, record, notice, mark, toggleNeighbor };
 }

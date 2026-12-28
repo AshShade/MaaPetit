@@ -1,17 +1,8 @@
-import { marksKeyOf } from '@/records/marks';
-import { readKnownProgress } from '@/records/marks/store';
-import { cropHandbook } from '@/catalog/handbookCrops';
-
-export const CROP_OWNED_KEY = marksKeyOf(cropHandbook.id);
 export const CROP_META_KEY = 'maapetit-crop-meta-v1';
 
 interface StoredCropMeta {
   plantingLevel: number;
   pityCount: number;
-}
-
-export function loadOwnedFruits(): Set<number> {
-  return readKnownProgress(CROP_OWNED_KEY, cropHandbook.ids);
 }
 
 export function loadCropMeta(): StoredCropMeta {

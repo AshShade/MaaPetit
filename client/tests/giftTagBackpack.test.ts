@@ -10,16 +10,16 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'zh-CN', resolvedLanguage: 'zh-CN' },
   }),
 }));
-vi.mock('@/flows/backpackScan', async (original) => ({
-  ...(await original<typeof import('@/flows/backpackScan')>()),
+vi.mock('@/records/inventory/backpackStore', async (original) => ({
+  ...(await original<typeof import('@/records/inventory/backpackStore')>()),
   loadBackpack: async () => undefined,
 }));
 vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 
 import { GiftTagPeek } from '@/features/neighbors/GiftTagPeek';
-import { useBackpackScan } from '@/flows/backpackScan';
+import { useBackpack } from '@/records/inventory/backpackStore';
 import { loadBackpackItemIds } from '@/catalog/backpackItemIds';
-import type { BagShelves } from '@/records/inventory/backpackCounts';
+import type { Inventory } from '@/records/inventory/inventory';
 import { clothingCatalog } from '@/catalog/clothingCatalog';
 import { furnitureCatalog } from '@/catalog/furnitureCatalog';
 import { giftTagCount, giftTagItems } from '@/catalog/handbookGiftTags';
@@ -28,6 +28,8 @@ import { giftItem } from '@/catalog/handbookGiftItems';
 import { neighbors } from '@/catalog/handbookNeighbors';
 import { loadLivingEntries, type LivingEntries } from '@/catalog/livingLookup';
 import { neighborVersionId } from '@/catalog/neighborVersion';
+import { readRecord } from './stubs/accountRecord';
+import { afterScans, partlyKnown } from './stubs/inventory';
 
 let dom: ReturnType<typeof makeWorkbenchDom>;
 let root: Root;
@@ -44,7 +46,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await React.act(async () => root.unmount());
-  useBackpackScan.setState({ shelves: {} });
+  useBackpack.setState({ record: null });
   vi.unstubAllGlobals();
 });
 
@@ -54,15 +56,13 @@ const rows = () => elements().filter((element) => element.tagName.toLowerCase() 
 const peek = (name: string) => React.createElement(GiftTagPeek, {
   tag: { name }, neighborId: 'manna', label: (text: string) => text, living, opener: () => undefined, onClose: vi.fn(),
 });
-const open = async (name: string, shelves: BagShelves) => {
-  useBackpackScan.setState({ shelves });
+const open = async (name: string, inventory: Inventory | null) => {
+  useBackpack.setState({ record: inventory && readRecord({ inventory }) });
   await React.act(async () => {
     root.render(peek(name));
     await loadBackpackItemIds();
   });
 };
-const shelf = (counts: Record<string, number | null>, old: Record<string, number> = {}) =>
-  ({ at: 0, unknown: 0, counts, carried: { at: 0, counts: old } });
 
 describe('the item list of a gift tag', () => {
   it('has an id for every item it can list, so that none stays without a count', async () => {
@@ -94,7 +94,7 @@ describe('the item list of a gift tag', () => {
     const before = giftTagItems('白色', living, 'manna')!;
     // An outfit of the player's own is no gift; the version for neighbors is.
     expect(before.items).toContain('粉白波点吊带');
-    await open('白色', { furniture: shelf({ [bench]: 26 }), clothing: shelf({ [top]: 1, [neighborVersionId(shirt)]: 2 }), ingredients: shelf({ [white]: 51 }) });
+    await open('白色', afterScans({ furniture: { [bench]: 26 }, clothing: { [top]: 1, [neighborVersionId(shirt)]: 2 } }, { [white]: [51] }));
     expect(rows().slice(0, 2)).toEqual(['布艺小方凳×26', '学院白衬衣×2']);
     expect(rows()[before.items.length]).toBe('白百合×51'); // the first of the flowers guessed by colour
     expect(rows()).toHaveLength(giftTagCount(before));
@@ -105,21 +105,21 @@ describe('the item list of a gift tag', () => {
     const ids = await loadBackpackItemIds();
     const list = giftTagItems('木制', living, 'manna')!;
     const [bench, own] = ['银杏叶长椅', list.unsure[0]];
-    await open('木制', { furniture: shelf({ [ids.get(bench)!]: 3, [ids.get(own)!]: 1 }) });
+    await open('木制', afterScans({ furniture: { [ids.get(bench)!]: 3, [ids.get(own)!]: 1 } }));
     const headings = elements().filter((element) => element.getAttribute('data-gift-tag-giving') !== null).map((element) => element.textContent);
     expect(headings).toEqual([`handbook.giving.unsure · handbook.itemCount(count=${list.unsure.length})`, `handbook.giving.refused · handbook.itemCount(count=${list.refused.length})`]);
     const [first, second] = [list.items.length + list.inferred.length, list.items.length + list.inferred.length + list.unsure.length];
     expect([rows()[first], rows()[second]]).toEqual([`${own}×1`, `${bench}×3`]);
     expect(rows()).toHaveLength(giftTagCount(list));
     // Nothing of the kind among creatures.
-    await open('水生生物', {});
+    await open('水生生物', partlyKnown());
     expect(attribute('data-gift-tag-giving')).toBeUndefined();
   });
 
   it('says when a number was not read or is an earlier one', async () => {
     const ids = await loadBackpackItemIds();
     const [first, second] = giftTagItems('水生生物')!.items;
-    await open('水生生物', { creatures: shelf({ [ids.get(first)!]: null }, { [ids.get(second)!]: 4 }) });
+    await open('水生生物', partlyKnown({ [ids.get(first)!]: [{ unread: true }], [ids.get(second)!]: [{ old: 4 }] }));
     expect(rows().slice(0, 2)).toEqual([`${first}×?`, `${second}×4`]);
     const tips = elements().filter((element) => element.getAttribute('data-bag-count') !== null)
       .map((element) => element.getAttribute('aria-label'));
@@ -127,7 +127,7 @@ describe('the item list of a gift tag', () => {
   });
 
   it('lists them without any count before the first scan', async () => {
-    await open('水生生物', {});
+    await open('水生生物', partlyKnown());
     expect(rows()).toEqual([...giftTagItems('水生生物')!.items]);
   });
 });

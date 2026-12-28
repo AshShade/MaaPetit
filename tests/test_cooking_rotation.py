@@ -60,7 +60,7 @@ class CookRotatingTest(unittest.TestCase):
             return {1: count}, sure
 
         account = None if units is None else SimpleNamespace(
-            units=known, consume=lambda used, log: [], stock=lambda name, rank: units.get(name),
+            key=lambda: "default", units=known, consume=lambda used, log: [], stock=lambda name, rank: units.get(name),
             update_stock=lambda surveys, log: None,
         )
         progress = []
@@ -255,7 +255,7 @@ class CookRotatingTest(unittest.TestCase):
                 slots = self.RECIPES.slots["鱼汤"]
                 choices = tuple(self.RECIPES._choice(index, names[0], tuple(slots[index]), keep, tuple(names[1:]))
                                 for index, names in chosen.items())
-                account = SimpleNamespace(units=lambda *args: ({1: 20}, True), consume=lambda used, log: [],
+                account = SimpleNamespace(key=lambda: "default", units=lambda *args: ({1: 20}, True), consume=lambda used, log: [],
                                           stock=lambda *args: 6, update_stock=lambda surveys, log: None)
                 run, portions, refused = _cook_entry(macros, Settings(0, "blue", True, False, None, True),
                                                      PlanEntry("鱼汤", target, choices), self.RECIPES, keep, account,
@@ -388,23 +388,23 @@ class RecordUnitsTest(unittest.TestCase):
     KEY = "CN:100001"
 
     def test_units_within_the_range_and_the_reserve(self):
-        from maapetit.agent.cooking.record import replace_inventory
+        from tests.backpack_file import put_stock
 
         recipes = Recipes.load()
         ids = {name: mid for mid, name in recipes.materials.items()}
         with tempfile.TemporaryDirectory() as folder, \
-                patch("maapetit.agent.cooking.record._root", lambda root=None: Path(folder)):
+                patch("maapetit.agent.shared.account_files._root", lambda root=None: Path(folder)):
             account = Account(SimpleNamespace(account_key=lambda: self.KEY))  # type: ignore[arg-type]
             self.assertEqual(account.units(SALMON, Reserve(), 3, 3), ({}, False))  # nothing scanned yet
-            replace_inventory(self.KEY, {ids[SALMON]: [5, 3, 2]}, root=Path(folder))
+            put_stock(self.KEY, {ids[SALMON]: [5, 3, 2]}, root=Path(folder))
             self.assertEqual(account.units(SALMON, Reserve(), 3, 3), ({1: 5, 2: 3, 3: 2}, True))
             self.assertEqual(account.units(SALMON, Reserve(), 3, 1), ({1: 5}, True))
             self.assertEqual(account.units(SALMON, Reserve((0, 4, 0, 0), (1, 3)), 3, 1), ({1: 1, 3: 2}, True))
             self.assertEqual(account.units(SALMON, Reserve(total=4), 3, 3), ({0: 6}, True))
             self.assertEqual(account.units(BLUE, Reserve(), 3, 3), ({}, True))  # a whole scan without it
             # A stack the scan could not name may be more of it (review of #1408): 10 are known, not all.
-            replace_inventory(self.KEY, {ids[SALMON]: [5, 3, 2]}, unresolved=[{"rank": 0, "stars": 1, "count": 4}],
-                              root=Path(folder))
+            put_stock(self.KEY, {ids[SALMON]: [5, 3, 2]}, unresolved=[{"rank": 0, "stars": 1, "count": 4}],
+                      root=Path(folder))
             self.assertEqual(account.units(SALMON, Reserve(), 3, 3), ({1: 5, 2: 3, 3: 2}, False))
             self.assertEqual(account.units(BLUE, Reserve(), 3, 3), ({}, False))
             with patch("maapetit.agent.cooking.record.read_record", side_effect=TaskStopped("任务已停止")), \

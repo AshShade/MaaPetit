@@ -1,6 +1,5 @@
-/** 家具「自动制作」的队列，存在本机；做好的由 `flows/craftQueue.ts` 减掉 */
+/** 家具「自动制作」的队列，留在这台设备上；做好的由 `flows/craftQueue.ts` 减掉 */
 import { create } from 'zustand';
-import { createDeviceRecord, createWorkingCopy } from '@/records/device';
 import {
   atLeastCrafts,
   CRAFT_QUEUE_KEY,
@@ -18,6 +17,40 @@ import {
   type NotedCraft,
   type Pieces,
 } from './craftQueue';
+import { createDeviceRecord, createWorkingCopyInTurn } from '@/records/device';
+
+/** 报告说这一种到现在一共做好了几件 */
+type Made = Pick<CraftLine, 'id' | 'made'>;
+
+/** 每样改动都马上照着用；没存到这台设备上时玩家会看到提示，关掉以后就没有了 */
+interface CraftQueueStore {
+  entries: readonly CraftEntry[];
+  /** 从来一共减了几件。只增不减，做完、移出以后也留着 */
+  made: Pieces;
+  /** 交给宿主以后还没有收尾的那次制作 */
+  unsettled: NotedCraft | null;
+  /** 上一次收尾的制作。收尾以后才读到更完整的报告时，接着减 */
+  settled: NotedCraft | null;
+  /**
+   * 记下要交给宿主的这一次，`planned` 是按哪份队列做。记下了才能交给宿主，不然刷新以后没有人记得做过，会再做一遍。`changed`
+   * 是存着的已经不是那份队列，或者别的页面还有一次没收尾；`notSaved` 是没存下，或者等不到别的页面改完
+   */
+  begin: (session: string, run: string, planned: readonly CraftEntry[]) => Promise<'noted' | 'changed' | 'notSaved'>;
+  /** 这一次收尾了，可以开始新的。最后读到的 `lines` 里还没减的一起减掉；现在记着的不是这一次时不动 */
+  finish: (session: string, lines?: readonly Made[]) => Promise<void>;
+  /** 每种至少排这么多件：不到的补足，没有的加在最后，满了就加不进；够了的不动，所以再叫一次什么也不变 */
+  atLeast: (wanted: readonly CraftEntry[]) => void;
+  move: (id: string, offset: -1 | 1) => void;
+  setCount: (id: string, count: number) => void;
+  /** 这次制作到现在一共做好了这些：还没减过的从队列里减掉 */
+  take: (session: string, lines: readonly Made[]) => void;
+  remove: (id: string) => void;
+  /**
+   * 清空页面上看到的，别的页面刚加的留着。返回放回去的办法（`putBackCrafts`），完成时是有几种放不下、没有放回；又有一次制作没收尾时
+   * 不放，是 null：做好的会又排进来
+   */
+  clear: () => () => Promise<number | null>;
+}
 
 /**
  * 队列，和制作已经从里面减了几件。做好一件时两样一起变，所以一起存：分两次存，只存下一半时，刷新以后不是少减一件，
@@ -30,49 +63,15 @@ import {
  * - 回到了这一次开始以前，队列里就没有提到这一次。隔了几次制作都一样：先照 `lastRun` 补减以前各次的，这一次从零减起。
  * - 收尾被盖掉，这一次就又是没收尾的，下次先接着收尾，不开始新的。
  */
-interface SavedQueue {
-  entries: readonly CraftEntry[];
-  /** 从来一共减了几件。只增不减，做完、移出以后也留着 */
-  made: Pieces;
-  /** 交给宿主以后还没有收尾的那次制作 */
-  unsettled: NotedCraft | null;
-  /** 上一次收尾的制作。收尾以后才读到更完整的报告时，接着减 */
-  settled: NotedCraft | null;
-}
+type SavedQueue = Pick<CraftQueueStore, 'entries' | 'made' | 'unsettled' | 'settled'>;
 
-/** 报告说这一种到现在一共做好了几件 */
-type Made = Pick<CraftLine, 'id' | 'made'>;
-
-/** 每样改动都从存着的改起，别的页面刚改的不会被盖掉；改完马上照着用，没存下时只管到页面关掉为止 */
-interface CraftQueueStore extends SavedQueue {
-  /**
-   * 记下要交给宿主的这一次，`planned` 是按哪份队列做。记下了才能交给宿主，不然刷新以后没有人记得做过，会再做一遍。`changed`
-   * 是存着的已经不是那份队列，或者别的页面还有一次没收尾；`notSaved` 是没存下，或者等不到别的页面改完
-   */
-  begin: (session: string, run: string, planned: readonly CraftEntry[]) => Promise<'noted' | 'changed' | 'notSaved'>;
-  /** 这一次收尾了，可以开始新的。最后读到的 `lines` 里还没减的一起减掉；现在记着的不是这一次时不动 */
-  finish: (session: string, lines: readonly Made[]) => Promise<void>;
-  /** 每种至少排这么多件：不到的补足，没有的加在最后，满了就加不进；够了的不动，所以再叫一次什么也不变 */
-  atLeast: (wanted: readonly CraftEntry[]) => void;
-  move: (id: string, offset: -1 | 1) => void;
-  setCount: (id: string, count: number) => void;
-  /** 这次制作到现在一共做好了这些：还没减过的从队列里减掉，所以同一份报告再读一遍也不会多减 */
-  take: (session: string, lines: readonly Made[]) => Promise<void>;
-  remove: (id: string) => void;
-  /**
-   * 清空页面上看到的，别的页面刚加的留着。返回放回去的办法（`putBackCrafts`），完成时是有几种放不下、没有放回；又有一次制作没收尾时
-   * 不放，是 null：做好的会又排进来
-   */
-  clear: () => () => Promise<number | null>;
-}
-
-/** 这个浏览器最后开始的那一次。`made` 是开始时队列里的那份，以前各次减掉的都在里面 */
+/** 这个浏览器最后开始的那一次。`made` 是开始时队列里的那份，以前各次减掉的都在里面。没存下时由 `begin` 说 */
 const lastRun = createDeviceRecord<(Pick<NotedCraft, 'session' | 'run'> & Pick<SavedQueue, 'made'>) | null>(CRAFT_RUN_KEY, {
   read: (stored) => {
     const craft = sanitizeNotedCraft(stored);
     return craft && { session: craft.session, run: craft.run, made: sanitizePieces(Object(stored).made) };
   },
-});
+}, null);
 
 const saved = createDeviceRecord<SavedQueue>(CRAFT_QUEUE_KEY, {
   read: (stored) => {
@@ -114,43 +113,37 @@ function takeOff(now: SavedQueue, session: string, lines: readonly Made[]): Save
 }
 
 export const useCraftQueueStore = create<CraftQueueStore>((set, get) => {
-  const { change, inTurn } = createWorkingCopy<SavedQueue>(saved, {
-    get: () => {
-      const { entries, made, unsettled, settled } = get();
-      return { entries, made, unsettled, settled };
-    },
-    set,
-  });
-  const edit = (update: (entries: readonly CraftEntry[]) => readonly CraftEntry[]) => change((now) => ({ ...now, entries: update(now.entries) }));
+  const queue = createWorkingCopyInTurn(saved, (now) => set(now));
+  const edit = (change: (entries: readonly CraftEntry[]) => readonly CraftEntry[]) => queue.change((now) => ({ ...now, entries: change(now.entries) }));
   return {
-    ...(saved.read() ?? { entries: [], made: {}, unsettled: null, settled: null }),
+    ...queue.read(),
     begin: async (session, run, planned) => {
-      const outcome = await inTurn((now) => {
+      const outcome = await queue.inTurn((now) => {
         if (now.unsettled || !sameCrafts(now.entries, planned)) return 'changed';
-        return lastRun.save({ session, run, made: now.made }) ? 'noted' : 'notSaved';
+        return lastRun.change(() => ({ session, run, made: now.made })) ? 'noted' : 'notSaved';
       });
-      if (outcome === 'noted') await change((now) => now); // 队列里也写上，几个页面就都知道了
+      if (outcome === 'noted') await queue.change((now) => ({ ...now })); // 队列里也写上，几个页面就都知道了
       return outcome ?? 'notSaved';
     },
-    finish: (session, lines) => change((now) => {
+    finish: (session, lines = []) => queue.change((now) => {
       const rest = takeOff(now, session, lines);
       return rest.unsettled?.session === session ? { ...rest, unsettled: null, settled: rest.unsettled } : rest;
     }),
     atLeast: (wanted) => edit((entries) => atLeastCrafts(entries, wanted)),
     move: (id, offset) => edit((entries) => moveCraft(entries, id, offset)),
     setCount: (id, count) => edit((entries) => setCraftCount(entries, id, count)),
-    take: (session, lines) => change((now) => takeOff(now, session, lines)),
+    take: (session, lines) => queue.change((now) => takeOff(now, session, lines)),
     remove: (id) => edit((entries) => entries.filter((entry) => entry.id !== id)),
     clear: () => {
       const seen = new Set(get().entries.map(({ id }) => id));
       let cleared: SavedQueue = get(); // 不止做一次，最后一次是存着的里面真正清掉的，件数可能已经在别的页面改过
-      change((now) => {
+      queue.change((now) => {
         cleared = { ...now, entries: now.entries.filter(({ id }) => seen.has(id)) };
         return { ...now, entries: now.entries.filter(({ id }) => !seen.has(id)) };
       });
       return async () => {
         let leftOut: number | null = null; // 不止算一次，最后一次是照存着的算的
-        await change((now) => {
+        await queue.change((now) => {
           // 清掉以后才报告做好的不放回来
           const back = now.unsettled ? null : putBackCrafts(now.entries, deduct(cleared, beyond(now.made, cleared.made)).entries);
           leftOut = back && back.leftOut;

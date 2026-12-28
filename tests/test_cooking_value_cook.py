@@ -269,7 +269,7 @@ class ValueCookTaskTest(unittest.TestCase):
 
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.enterContext(patch("maapetit.agent.cooking.record._root", return_value=self.root))
+        self.enterContext(patch("maapetit.agent.shared.account_files._root", return_value=self.root))
         # The overlay is read below: in Chinese, whatever the machine is set to.
         self.enterContext(patch("maapetit.agent.cooking.text.mxu_config", return_value={"settings": {"language": "zh-CN"}}))
 
@@ -288,8 +288,8 @@ class ValueCookTaskTest(unittest.TestCase):
         self.metrics = {}
         kitchen = SimpleNamespace(stove=self.stove, free=None, catalog=SimpleNamespace(
             selected_dish=lambda names: (dish, tier) if dish in names else None))
-        with patch.object(self.stove, "overlay", return_value=contextlib.nullcontext(self.shown.append)), \
-                patch.object(self.stove, "account_key", return_value=None), \
+        with patch.object(self.stove.task, "overlay", create=True, return_value=contextlib.nullcontext(self.shown.append)), \
+                patch.object(self.stove.task, "account_key", create=True, return_value=None), \
                 patch("maapetit.agent.telemetry.record_task_metrics", side_effect=lambda **kw: self.metrics.update(kw)):
             return value_cook_task(kitchen, {"max_quality": "white", "least": "good", **params})
 
@@ -324,6 +324,18 @@ class ValueCookTaskTest(unittest.TestCase):
         from maapetit.agent.cooking.record import read_record
         items = read_record("default", root=self.root)["inventory"]["items"]
         self.assertEqual((items["41002"], items["41012"]), ([0, 0, 0], [22, 0, 0]))
+
+    def test_a_run_leaves_every_record_alone_when_nobody_knows_whose_game_it_is(self):
+        from maapetit.agent.cooking.record import read_inventory
+        from tests.backpack_file import put_stock
+        for key in ("CN:100000001", "CN:200000002"):
+            put_stock(key, {"41002": [7, 0, 0]}, root=self.root)
+        screen = self.kitchen(("草鱼", 1, 0, 7), ("罗非鱼", 1, 0, 7))
+        self.assertTrue(self.run_task(screen), screen.logs)
+        self.assertEqual(self.metrics["portions"], 7)
+        for key in ("CN:100000001", "CN:200000002"):
+            self.assertEqual(read_inventory(key, self.root).levels("41002")[0].count, 7)
+        self.assertEqual(sum("说不准是谁的：这次用掉的食材没有从库存里扣，可以重新扫描库存。" in line for line in screen.logs), 1)
 
     def test_a_slot_left_empty_is_filled(self):
         for slot, other in (([FISH[2]] * 4, []), ([], [FISH[2]] * 4), ([], [])):

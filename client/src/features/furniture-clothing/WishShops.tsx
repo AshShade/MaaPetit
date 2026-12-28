@@ -8,16 +8,18 @@ import { useStarVisitAvailability } from '@/hooks/useStarVisitAvailability';
 import { useStarVisitStore } from '@/services/starVisitService';
 import {
   findShops,
-  loadGiven,
   markBought,
+  purchasesLeft,
   setPurchasesLeft,
   shopDay,
   skipShop,
   useWishShops,
-  wishPurchases,
   type ShopSearch,
 } from '@/flows/wishShops';
 import { useAppStore } from '@/stores/appStore';
+import { isReading } from '@/records/account';
+import { useRecordNotice } from '@/records/account/store';
+import { useNeighborRecord } from '@/records/neighbors/store';
 import { useWishlistStore } from '@/records/wishlist/store';
 import { marketSource } from '@/types/config';
 import { livingItemName } from '@/catalog/livingCatalog';
@@ -25,6 +27,7 @@ import { wishSection, DAILY_PURCHASES, planShopStops, type ShopStop } from '@/re
 import { StarCode } from '@/components/aggregator/StarVisitButton';
 import { NumberInput } from '@/components/FormControls';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
+import { RecordLine } from '@/components/items/RecordLine';
 import { nameList } from '@/utils/uiText';
 
 const DAY_MS = 86_400_000;
@@ -32,20 +35,26 @@ const DAY_MS = 86_400_000;
 export function WishShops() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const wishes = useWishlistStore((state) => state.wishes);
+  const wishes = useWishlistStore(({ record }) => record?.wishes);
   const source = useAppStore((state) => marketSource(state.gameServer));
-  const account = useWishlistStore((state) => state.accountKey);
-  const shops = useWishShops();
-  const { progress, search, skipped } = shops;
-  const { left, reading, error } = wishPurchases(account, shops);
-  useEffect(() => { void loadGiven(account); }, [account]);
+  const { progress, search, skipped, quota } = useWishShops();
+  // 今天买来送友邻的也算在内，记在友邻记录里。还没有哪一页读过它
+  const account = useWishlistStore(({ record }) => record?.accountKey ?? null);
+  const sent = useNeighborRecord(({ record }) => record?.sent);
+  const reading = useNeighborRecord(isReading);
+  const neighborNotice = useRecordNotice(useNeighborRecord);
+  useEffect(() => {
+    const { record, load } = useNeighborRecord.getState();
+    if (!record) void load();
+  }, []);
+  const left = purchasesLeft({ quota }, account, sent ?? {});
   const today = search?.day === shopDay() ? search : null;
   useNextDay(today?.day ?? (left < DAILY_PURCHASES ? shopDay() : ''));
 
   /** 查过的里面现在还想去店里买的：又能自己做的，可能已经改成自己做了 */
   const wants = useMemo(
     () => new Map([...today?.items ?? []].flatMap(([id, item]) => {
-      const wish = wishes[id];
+      const wish = wishes?.[id];
       return wish && wishSection(item, wish) === 'glenn' ? [[id, wish.count] as const] : [];
     })),
     [today, wishes],
@@ -76,7 +85,7 @@ export function WishShops() {
             className="!w-12 !px-1 text-center tabular-nums" />
         </label>
       </div>
-      {error !== null && <p role="alert" className="text-xs text-error [overflow-wrap:anywhere]">{t('handbook.neighborLoadFailed', { error })}</p>}
+      <RecordLine notice={neighborNotice} />
       {search && !today && !progress && (
         <p role="note" className="text-sm text-text-secondary" data-wish-shops-expired>{t('handbook.living.shops.expired')}</p>
       )}

@@ -1,46 +1,43 @@
 [
   {
-    "name": "a scan found none: levels entered on two pages both stay, and the one left open is none",
-    "sections": { "creatures": { "items": {}, "unknown": 0, "source": "scan", "updated_at": "2026-12-22T07:00:00Z" } },
-    "ingredients": { "items": {}, "coverage": "partial" },
+    "says": "a scan found none: levels entered on two pages both stay, and the one left open is none",
+    "ingredients": { "items": {}, "source": "scan", "updated_at": "2026-12-22T07:00:00Z", "coverage": "partial", "looks": [{ "place": "creatures", "at": "2026-12-22T07:00:00Z", "whole": true }] },
     "entered": [{ "41002": [null, null, 7] }, { "41002": [null, 4, null] }],
-    "after": { "items": { "41002": [0, 4, 7] }, "coverage": "partial" }
+    "known": { "41002": [0, 4, 7] }
   },
   {
-    "name": "a 0 entered on the second page stays a 0",
-    "sections": { "creatures": { "items": {}, "unknown": 0, "source": "scan", "updated_at": "2026-12-22T07:00:00Z" } },
-    "ingredients": { "items": {}, "coverage": "partial" },
+    "says": "a 0 entered on the second page stays a 0",
+    "ingredients": { "items": {}, "source": "scan", "updated_at": "2026-12-22T07:00:00Z", "coverage": "partial", "looks": [{ "place": "creatures", "at": "2026-12-22T07:00:00Z", "whole": true }] },
     "entered": [{ "41002": [2, 5, 7] }, { "41002": [null, 0, null] }],
-    "after": { "items": { "41002": [2, 0, 7] }, "coverage": "partial" }
+    "known": { "41002": [2, 0, 7] }
   },
   {
-    "name": "the scan could not recognize a cell: the level left open is not known",
-    "sections": { "creatures": { "items": {}, "unknown": 1, "source": "scan", "updated_at": "2026-12-22T07:00:00Z" } },
-    "ingredients": { "items": {}, "coverage": "partial" },
+    "says": "the scan could not recognize a cell: the level left open is not known",
+    "ingredients": { "items": {}, "source": "scan", "updated_at": "2026-12-22T07:00:00Z", "coverage": "partial", "looks": [{ "place": "creatures", "at": "2026-12-22T07:00:00Z", "whole": false }] },
     "entered": [{ "41002": [null, null, 7] }, { "41002": [null, 4, null] }],
-    "after": { "items": { "41002": [0, 4, 7] }, "coverage": "partial", "unread_levels": { "41002": [1] } }
+    "known": { "41002": [null, 4, 7] }
   },
   {
-    "name": "nobody scanned the tab, a creature was only entered by hand",
-    "sections": { "creatures": { "items": { "44097": 3 }, "unknown": 0, "source": "manual", "updated_at": "2026-12-22T07:00:00Z" } },
+    "says": "nobody has looked for any ingredient",
     "ingredients": null,
     "entered": [{ "41002": [null, null, 7] }, { "41002": [null, 4, null] }],
-    "after": { "items": { "41002": [0, 4, 7] }, "coverage": "partial", "unread_levels": { "41002": [1] } }
+    "known": { "41002": [null, 4, 7] }
   },
   {
-    "name": "a later look at the stove kept an older count and could not read a stack: these levels stay open",
-    "sections": { "creatures": { "items": {}, "unknown": 0, "source": "scan", "updated_at": "2026-12-22T07:00:00Z" } },
+    "says": "the look before is of a time when only the list at the stove was read, and says nothing of what it did not show",
+    "ingredients": { "items": {}, "source": "scan", "updated_at": "2026-12-22T07:00:00Z", "coverage": "partial" },
+    "entered": [{ "41002": [null, null, 7] }, { "41002": [null, 4, null] }],
+    "known": { "41002": [null, 4, 7] }
+  },
+  {
+    "says": "a later look at the stove kept an older count and could not read a stack: these levels stay open",
     "ingredients": {
-      "items": {}, "coverage": "partial",
+      "items": {}, "source": "scan", "updated_at": "2026-12-23T07:00:00Z", "coverage": "partial",
       "unresolved": [{ "rank": 0, "stars": 1, "count": null, "material": "41002" }],
-      "carried": { "41003": [6, 0, 0] }, "carried_at": "2026-12-22T08:00:00Z"
+      "carried": { "41006": [6, 0, 0] }, "carried_at": "2026-12-22T07:00:00Z",
+      "looks": [{ "place": "stove", "at": "2026-12-23T07:00:00Z", "whole": false }]
     },
-    "entered": [{ "41002": [null, null, 7] }, { "41003": [null, 4, null] }],
-    "after": {
-      "items": { "41002": [0, 0, 7], "41003": [0, 4, 0] }, "coverage": "partial",
-      "unread_levels": { "41002": [1, 2], "41003": [1, 3] },
-      "unresolved": [{ "rank": 0, "stars": 1, "count": null, "material": "41002" }],
-      "carried": { "41003": [6, 0, 0] }, "carried_at": "2026-12-22T08:00:00Z"
-    }
+    "entered": [{ "41002": [null, null, 7] }, { "41006": [null, 4, null] }],
+    "known": { "41002": [null, null, 7], "41006": [null, 4, null] }
   }
 ]

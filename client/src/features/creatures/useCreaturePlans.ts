@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { creatureById, type CreatureAreaFilter } from '@/catalog/handbookCreatures';
+import type { Marked } from '@/records/marks';
 import { buildPlanFromFilters, type CreatureFilters, type FarmingPlan } from '@/records/creaturePlan';
 
 const MAX_COMPARE_PLANS = 3;
 
-export function useCreaturePlans(filters: CreatureFilters, selectedIsletId: string, owned: ReadonlySet<string>) {
+export function useCreaturePlans(filters: CreatureFilters, selectedIsletId: string, owned: Marked) {
   const [plannerArea, setPlannerArea] = useState<CreatureAreaFilter>('all');
   const [targetIds, setTargetIds] = useState<string[]>([]);
   const [pinnedPlans, setPinnedPlans] = useState<FarmingPlan[]>([]);

@@ -10,6 +10,7 @@ import { creatures, isCreatureAvailableInSeason } from '@/catalog/handbookCreatu
 import { makeWorkbenchDom, WorkbenchElement } from './stubs/workbenchDom';
 
 vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
+vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/marksHost')).withMarks(await original<object>()));
 
 const SUMMER_DATE_MS = new Date(2026, 6, 15, 12, 0, 0).getTime();
 const WINTER_DATE_MS = new Date(2026, 0, 15, 12, 0, 0).getTime();

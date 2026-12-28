@@ -89,16 +89,6 @@ class FreeCooker:
             if stack.name in taken:
                 total[stack.name] = total.get(stack.name, 0) + 1
 
-    def _explored(self, name: str) -> None:
-        if self._record is None:
-            return
-        try:
-            self._record(name, True)
-        except TaskStopped:
-            raise
-        except (OSError, RuntimeError, ValueError) as error:  # a lost record must not end the plan
-            self._log(f"「{name}」第一次做出来了，但写入料理记录失败（{type(error).__name__}）。")
-
     def run(self, name: str, portions: int, *, tab: Callable[[str], int], max_quality: str, max_stars: int,
             choices: Sequence[SlotChoice] = (), keep: Mapping[str, Reserve] | None = None,
             progress: Callable[[int], None] | None = None) -> FreeCookRun:
@@ -128,8 +118,9 @@ class FreeCooker:
                     run.portions += 1
                     self._spend(result.used, total)
                     if result.outcome == "unlocked":
-                        self._log(f"「{name}」是第一次做出来，记为已探索。")
-                        self._explored(name)
+                        self._log(f"「{name}」是第一次做出来，已经学会。")
+                        if self._record is not None:
+                            self._record(name, True)
                     if progress is not None:
                         progress(run.portions)
                     continue

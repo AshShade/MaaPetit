@@ -7,8 +7,11 @@ import { CollectIcon, CollectIconHint } from '@/components/items/CollectIcon';
 import { IsletChestBadge, IsletChestCardLabel, IsletChestFilter } from './IsletChest';
 import clsx from 'clsx';
 import { handbookName } from '@/catalog/gameNames';
+import { countMarked, isMarked } from '@/records/marks';
 import { AlbumControls } from '@/components/items/AlbumControls';
+import { useOldMarksNotice } from '@/components/items/oldMarksNotice';
 import { filterIslets, getIsletChestCard, regions, starItems } from '@/catalog/handbookStarsea';
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { DialogFrame } from '@/components/ui/DialogFrame';
 import { PageHeaderTabs } from '@/components/ui/PageFrame';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -30,8 +33,6 @@ import { IsletDetails, type StarseaLinks } from '@/features/starsea/IsletDetails
 import { isletResults } from '@/records/isletFilters';
 import { useStarseaProgress } from '@/features/starsea/useStarseaProgress';
 import { useStarseaNavigation, type StarView } from '@/features/starsea/useStarseaNavigation';
-
-export { caughtProgress } from '@/features/starsea/useStarseaProgress';
 
 /** 地图、网格、列表切换：和别的图鉴一样只显示图标，地图放在最前面 */
 function StarViewToggle({ value, withMap, onChange }: {
@@ -94,11 +95,14 @@ export function StarseaWorkbenchModal({
     detailSectionId, map, effectiveView, islet, highlightCreature,
     highlighted, changeRegion, selectIslet, showHighlight,
   } = useStarseaNavigation({ open, isPage, initialIsletId, initialHighlightCreatureId, jumpSeq });
-  const { owned, saveFailed, toggle, mark, caught, chests, chestOf, caughtLabel, caughtShort, total } =
-    useStarseaProgress(open, locale);
+  const {
+    owned, notice, otherAccount, toggle, mark, caught, opened, chestOf, caughtLabel, caughtShort, visitedText, total,
+  } = useStarseaProgress(open, locale);
+  const oldMarks = useOldMarksNotice();
   const [unopenedOnly, setUnopenedOnly] = useState(false);
-  const { visible, fullRegion, hasChests } = isletResults(region, query, unopenedOnly, chests.owned);
-  const chestFilter = hasChests && (
+  const { visible, fullRegion, hasChests } = isletResults(region, query, unopenedOnly, opened);
+  const visitedHere = countMarked(owned, fullRegion.map((item) => item.id));
+  const chestFilter = hasChests && opened && (
     <IsletChestFilter active={unopenedOnly} onToggle={() => setUnopenedOnly((only) => !only)} />
   );
   const detailMode = !isPage && Boolean(islet && effectiveView !== 'map');
@@ -129,7 +133,7 @@ export function StarseaWorkbenchModal({
         tabKey={region}
         noBodyPadding
         title={t('handbook.starsea')}
-        saveFailed={saveFailed || chests.saveFailed}
+        notices={[notice, oldMarks]}
         navigation={
           <PageHeaderTabs
             overflowLabel={t('common.more')}
@@ -140,10 +144,11 @@ export function StarseaWorkbenchModal({
             onSelect={changeRegion}
           />
         }
+        account={otherAccount && <AccountPicker {...otherAccount} />}
         context={
           <HandbookProgressPill
             label={t('handbook.isletVisitPill', '星屿探访')}
-            current={owned.size}
+            current={owned && owned.size}
             total={total}
           />
         }
@@ -163,12 +168,11 @@ export function StarseaWorkbenchModal({
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-text-muted tabular-nums whitespace-nowrap">
-                  {t('handbook.visitedCount', {
-                    count: fullRegion.filter((item) => owned.has(item.id)).length,
-                    total: fullRegion.length,
-                  })}
-                </span>
+                {visitedHere !== null && (
+                  <span className="text-xs text-text-muted tabular-nums whitespace-nowrap">
+                    {t('handbook.visitedCount', { count: visitedHere, total: fullRegion.length })}
+                  </span>
+                )}
                 {chestFilter}
                 <HandbookBatchMarkButton ids={visible.map((item) => item.id)} owned={owned} onApply={mark} />
                 <StarViewToggle
@@ -201,7 +205,7 @@ export function StarseaWorkbenchModal({
             )}
 
             {effectiveView !== 'map' && (
-              <CollectIconHint>{t('handbook.collectIconHint', { state: t('handbook.visited') })}</CollectIconHint>
+              <CollectIconHint known={owned !== null}>{t('handbook.collectIconHint', { state: t('handbook.visited') })}</CollectIconHint>
             )}
 
             {map && effectiveView === 'map' ? (
@@ -225,7 +229,7 @@ export function StarseaWorkbenchModal({
                   {visible.map((item) => {
                     const displayName = handbookName(item.names, locale);
                     const iconName = starItems[item.specialties[0]?.itemId]?.['zh-CN'] ?? item.names['zh-CN'];
-                    const isVisited = owned.has(item.id);
+                    const isVisited = isMarked(owned, item.id);
                     const isHl = highlighted.has(item.id);
                     const chestCard = getIsletChestCard(item.id);
                     const typeLabel = isHl
@@ -289,7 +293,7 @@ export function StarseaWorkbenchModal({
                                     {t('handbook.advancedIslet')}
                                   </span>
                                 )}
-                                {chests.owned.has(item.id) && <IsletChestBadge />}
+                                {isMarked(opened, item.id) && <IsletChestBadge />}
                               </div>
                               <div className="flex items-center gap-1 min-h-[18px] whitespace-nowrap overflow-hidden">
                                 {specialtyNames.length > 0 ? (
@@ -324,7 +328,7 @@ export function StarseaWorkbenchModal({
                                     : 'bg-bg-panel text-text-muted font-medium',
                                 )}
                               >
-                                {isVisited ? t('handbook.visited') : t('handbook.notVisited')}
+                                {visitedText(isVisited)}
                               </span>
                             </div>
 
@@ -332,7 +336,7 @@ export function StarseaWorkbenchModal({
                               <div
                                 className="h-full rounded-full transition-all duration-300"
                                 style={{
-                                  width: isVisited ? '100%' : '18%',
+                                  width: isVisited === null ? 0 : isVisited ? '100%' : '18%',
                                   background: isVisited
                                     ? 'var(--color-success, #10b981)'
                                     : 'linear-gradient(90deg, var(--color-accent), #a855f7)',
@@ -357,7 +361,7 @@ export function StarseaWorkbenchModal({
                     {visible.map((item) => {
                       const displayName = handbookName(item.names, locale);
                       const iconName = starItems[item.specialties[0]?.itemId]?.['zh-CN'] ?? item.names['zh-CN'];
-                      const isVisited = owned.has(item.id);
+                      const isVisited = isMarked(owned, item.id);
                       const isHl = highlighted.has(item.id);
                       const chestCard = getIsletChestCard(item.id);
                       const typeLabel = isHl
@@ -416,7 +420,7 @@ export function StarseaWorkbenchModal({
                                     {t('handbook.advancedIslet')}
                                   </span>
                                 )}
-                                {chests.owned.has(item.id) && <IsletChestBadge />}
+                                {isMarked(opened, item.id) && <IsletChestBadge />}
                               </div>
                               {chestCard && <IsletChestCardLabel card={chestCard} />}
                               {specialtyNames.length > 0 && (
@@ -469,7 +473,7 @@ export function StarseaWorkbenchModal({
                                   : 'bg-bg-panel text-text-muted font-medium',
                               )}
                             >
-                              {isVisited ? t('handbook.visited') : t('handbook.notVisited')}
+                              {visitedText(isVisited)}
                             </span>
                           </div>
 
@@ -485,7 +489,7 @@ export function StarseaWorkbenchModal({
                                   : 'bg-bg-panel text-text-muted font-medium',
                               )}
                             >
-                              {isVisited ? t('handbook.visited') : t('handbook.notVisited')}
+                              {visitedText(isVisited)}
                             </span>
                           </div>
                         </article>
@@ -510,7 +514,7 @@ export function StarseaWorkbenchModal({
               <IsletDetails
                 key={islet.id}
                 islet={islet}
-                visited={owned.has(islet.id)}
+                visited={isMarked(owned, islet.id)}
                 compact
                 getRegion={getRegion}
                 onVisit={() => toggle(islet.id, handbookName(islet.names, locale))}
@@ -541,16 +545,17 @@ export function StarseaWorkbenchModal({
             headerRight={
               <button
                 type="button"
-                aria-pressed={owned.has(islet.id)}
+                aria-pressed={isMarked(owned, islet.id) ?? undefined}
+                disabled={!owned}
                 onClick={() => toggle(islet.id, handbookName(islet.names, locale))}
                 className={clsx(
                   'mp-btn mp-btn-sm',
-                  owned.has(islet.id) &&
+                  isMarked(owned, islet.id) &&
                     '!border-success/45 !bg-success/12 !text-success font-semibold',
                 )}
               >
-                {owned.has(islet.id) && <Check className="w-3.5 h-3.5 shrink-0" />}
-                <span>{t(owned.has(islet.id) ? 'handbook.visited' : 'handbook.markVisited')}</span>
+                {isMarked(owned, islet.id) && <Check className="w-3.5 h-3.5 shrink-0" />}
+                <span>{t(isMarked(owned, islet.id) ? 'handbook.visited' : 'handbook.markVisited')}</span>
               </button>
             }
             maxHeight="72dvh"
@@ -559,7 +564,7 @@ export function StarseaWorkbenchModal({
             <IsletDetails
               key={islet.id}
               islet={islet}
-              visited={owned.has(islet.id)}
+              visited={isMarked(owned, islet.id)}
               compact
               hideHeader
               getRegion={getRegion}
@@ -585,7 +590,7 @@ export function StarseaWorkbenchModal({
             <IsletDetails
               key={islet.id}
               islet={islet}
-              visited={owned.has(islet.id)}
+              visited={isMarked(owned, islet.id)}
               getRegion={getRegion}
               onVisit={() => toggle(islet.id, handbookName(islet.names, locale))}
               onSelect={selectIslet}
@@ -608,7 +613,7 @@ export function StarseaWorkbenchModal({
       navigationBack={navigationBack}
       onBack={selected ? () => setSelected(null) : undefined}
       title={t('handbook.starsea')}
-      saveFailed={saveFailed || chests.saveFailed}
+      notices={[notice, oldMarks]}
     >
       <div className="space-y-4">
         {!detailMode && (
@@ -641,10 +646,7 @@ export function StarseaWorkbenchModal({
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-text-secondary">
-                {t('handbook.visitedCount', {
-                  count: fullRegion.filter((item) => owned.has(item.id)).length,
-                  total: fullRegion.length,
-                })}
+                {visitedHere !== null && t('handbook.visitedCount', { count: visitedHere, total: fullRegion.length })}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 {chestFilter}
@@ -692,7 +694,7 @@ export function StarseaWorkbenchModal({
             </>
           ) : (
             <>
-              <CollectIconHint>{t('handbook.collectIconHint', { state: t('handbook.visited') })}</CollectIconHint>
+              <CollectIconHint known={owned !== null}>{t('handbook.collectIconHint', { state: t('handbook.visited') })}</CollectIconHint>
               <div className={effectiveView === 'grid' ? handbookGrid : 'space-y-2'}>
                 {visible.map((item) => (
                   <HandbookCard
@@ -708,7 +710,7 @@ export function StarseaWorkbenchModal({
                     subtitle={caughtLabel(item)}
                     onOpen={() => setSelected(item.id)}
                     mark={{
-                      checked: owned.has(item.id),
+                      checked: isMarked(owned, item.id),
                       label: `${t('handbook.markVisited')} · ${handbookName(item.names, locale)}`,
                       onToggle: () => toggle(item.id, handbookName(item.names, locale)),
                     }}
@@ -725,7 +727,7 @@ export function StarseaWorkbenchModal({
             <IsletDetails
               key={islet.id}
               islet={islet}
-              visited={owned.has(islet.id)}
+              visited={isMarked(owned, islet.id)}
               getRegion={getRegion}
               onVisit={() => toggle(islet.id, handbookName(islet.names, locale))}
               onSelect={selectIslet}

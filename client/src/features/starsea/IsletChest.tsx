@@ -9,7 +9,8 @@ import { uiLanguage } from '@/i18n';
 import { marketItemName } from '@/components/aggregator/aggregatorLocale';
 
 export interface ChestMark {
-  opened: boolean;
+  /** null 是不知道，不能点 */
+  opened: boolean | null;
   onToggle: () => void;
   /** 丰饶宝箱内含的创想卡（简体中文标准名）；该岛宝箱不含创想卡时为 null */
   card?: string | null;
@@ -21,7 +22,7 @@ export function IsletChestRow({ opened, onToggle, card }: ChestMark) {
   const locale = uiLanguage(i18n.resolvedLanguage ?? i18n.language);
   const displayCard = card ? marketItemName(card, locale) : null;
   return (
-    <div className="flex items-center justify-between gap-2" data-islet-chest={opened ? 'opened' : 'unopened'}>
+    <div className="flex items-center justify-between gap-2" data-islet-chest={opened === null ? 'unknown' : opened ? 'opened' : 'unopened'}>
       <div className="min-w-0 flex flex-col gap-0.5">
         <span className="text-xs font-semibold text-text-secondary">{t('handbook.chest.name')}</span>
         {card !== undefined && (
@@ -38,7 +39,8 @@ export function IsletChestRow({ opened, onToggle, card }: ChestMark) {
       </div>
       <button
         type="button"
-        aria-pressed={opened}
+        aria-pressed={opened ?? undefined}
+        disabled={opened === null}
         onClick={onToggle}
         className={clsx('mp-btn mp-btn-sm shrink-0', opened && '!border-success/45 !bg-success/12 !text-success font-semibold')}
       >

@@ -19,6 +19,7 @@
  * 送出的数量多于可再次制作的数量时，结果也可能不是绝对最优。
  */
 
+import type { HeldCount } from '@/records/inventory';
 import type { GiftKey } from '@/records/neighbors';
 import type { ItemId } from '@/catalog/backpackItemIds';
 
@@ -67,13 +68,9 @@ export interface MadeGift {
   untried?: boolean;
 }
 
-/** 背包里能送的一样东西 */
-export interface HeldGift {
+/** 背包里能送的一样东西，和有几件 */
+export interface HeldGift extends HeldCount {
   id: string;
-  /** 一共几件；没看清时是 null */
-  count: number | null;
-  /** 没看清一共几件时，肯定还有几件；没写的至少有一件 */
-  read?: number;
   /** 一件能卖多少碎钱，友邻服饰是买价；查不到时是 null */
   value: number | null;
   /** 最后一件留着不送 */
@@ -187,7 +184,7 @@ function options(receiver: Receiver, supply: GiftSupply): Option[] {
     const made = supply.made.get(name);
     if (held) {
       const cost = made && !made.untried ? cheaper(held.value, made.value) : held.value;
-      add('bag', cost, (held.count ?? held.read ?? 1) - (held.keepLast ? 1 : 0), false, held.outfit && fresh ? 0 : cost);
+      add('bag', cost, held.known - (held.keepLast ? 1 : 0), false, held.outfit && fresh ? 0 : cost);
     }
     if (made) add(made.source, made.value, Math.min(...[...made.materials].map(([id, count]) => Math.floor((supply.materials.get(id) ?? 0) / count)), Infinity), made.untried);
     const price = supply.shop.get(name);
@@ -373,12 +370,9 @@ function shortage(gifts: Assignment['gifts'], supply: GiftSupply): { material: s
 /** 送出这几件以后手头还剩什么 */
 function leftAfter(gifts: readonly GiftChoice[], supply: GiftSupply): GiftSupply {
   const gone = (id: string) => gifts.reduce((sum, gift) => sum + used(gift, id, supply), 0);
-  const less = (held: HeldGift): HeldGift => (held.count === null
-    ? { ...held, read: (held.read ?? 1) - gone(held.id) }
-    : { ...held, count: held.count - gone(held.id) });
   return {
     ...supply,
-    bag: new Map([...supply.bag].map(([name, held]) => [name, less(held)])),
+    bag: new Map([...supply.bag].map(([name, held]) => [name, { ...held, known: held.known - gone(held.id), possible: held.possible - gone(held.id) }])),
     materials: new Map([...supply.materials].map(([id, count]) => [id, count - gone(id)])),
     purchases: supply.purchases - gifts.filter(({ source }) => source === 'shop').length,
   };

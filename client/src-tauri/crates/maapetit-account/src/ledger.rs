@@ -1,6 +1,6 @@
 //! Statistics files share a UID layout, but retain independent locks and contents.
 use super::account_rules::{
-    account_uid, multi_account_stats_enabled_in, uid_files, valid_account_key,
+    account_uid, multi_account_stats_enabled_in, uid_files, unread, valid_account_key,
 };
 use super::lock::lock_file;
 use maapetit_storage::{read_json, write_atomic};
@@ -20,6 +20,11 @@ impl Ledger {
             Self::Fishing => "钓鱼统计",
             Self::Harvest => "收获统计",
         }
+    }
+
+    /// Why the file of an account cannot be read. What is wrong with it does not say which file it is.
+    pub(super) fn unread(self, error: String) -> String {
+        unread(&format!("{}账本", self.name()), error)
     }
 
     fn scope(self) -> &'static str {
@@ -113,7 +118,7 @@ impl Ledger {
         let path = self.path(root, &key)?;
         fs::create_dir_all(self.dir(root)).map_err(|_| format!("无法创建{}目录。", self.name()))?;
         let _lock = self.lock(root)?;
-        let current = read_json(&path).map_err(|_| format!("无法读取{}账本。", self.name()))?;
+        let current = read_json(&path).map_err(|error| self.unread(error))?;
         if current
             .as_ref()
             .is_some_and(|doc| !self.supports(doc, &key))

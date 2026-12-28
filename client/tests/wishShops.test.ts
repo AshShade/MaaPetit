@@ -1,28 +1,29 @@
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Wish, WishChanges } from '@/records/wishlist/wishlistRecord';
+import type { Wish, WishChanges } from '@/records/wishlist/wishlist';
+import { forget, readRecord, toldRecord } from './stubs/accountRecord';
 import { makeWorkbenchDom, type WorkbenchElement } from './stubs/workbenchDom';
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), updateWishlist: vi.fn(), toast: { success: vi.fn(), error: vi.fn() }, visit: vi.fn(), tauri: false }));
-/** What each account has given, as the neighbor records of the host have it, and who wants to hear of a change. */
-const host = vi.hoisted(() => ({
-  sent: {} as Record<string, Record<string, object>>, unreadable: '', answers: Promise.resolve(), changed: [] as (() => void)[],
-}));
 vi.mock('@/services/starVisitService', async (original) => ({ ...await original<object>(), startOneClickStarVisit: mocks.visit }));
 vi.mock('@/services/aggregatorService', async (original) => ({ ...await original<object>(), aggregatorFetch: mocks.fetch }));
-vi.mock('@/utils/hostClient', async (original) => ({
-  ...await original<object>(),
-  /** As the host answers for an account that it has nothing of: with the record of another one, under its name */
-  query: async (_command: string, _path: string, { accountKey }: { accountKey: string }) => {
-    await host.answers;
-    if (host.unreadable) throw new Error(host.unreadable);
-    const key = accountKey in host.sent ? accountKey : Object.keys(host.sent)[0] ?? accountKey;
-    return { account_key: key, accounts: [], found: {}, settled: {}, sent: structuredClone(host.sent[key] ?? {}) };
-  },
-  watchJournal: (event: string, refresh: () => void) => { if (event === 'account-record-changed') host.changed.push(refresh); return () => {}; },
+/** What each account has given, as the neighbor records of the host have it, and who wants to hear of a change. */
+const host = vi.hoisted(() => ({
+  sent: {} as Record<string, NeighborRecord['sent']>, unreadable: false, answers: Promise.resolve(), changed: [] as (() => void)[],
 }));
-vi.mock('@/records/wishlist/wishlistRecord', () => ({ fetchWishlist: vi.fn(), updateWishlist: mocks.updateWishlist }));
+vi.mock('@/utils/hostClient', async (original) => (await import('./stubs/accountRecord')).withRecords({
+  watch: (event, refresh) => { if (event === 'account-record-changed') host.changed.push(refresh); },
+  read: async (record, account) => {
+    if (record !== 'neighbors') throw new Error('nobody was to ask for it');
+    await host.answers;
+    if (host.unreadable) throw new Error('友邻记录文件格式无效。');
+    // As the host answers when it is asked for an account that it does not know (any more): with the record of another one, under its name
+    const key = account === null || account in host.sent ? account ?? ME : Object.keys(host.sent)[0] ?? account;
+    return toldRecord(key, { found: {}, settled: {}, sent: structuredClone(host.sent[key] ?? {}) });
+  },
+  change: (_record, account, changes: WishChanges) => mocks.updateWishlist(account, changes),
+}, await original<object>()));
 vi.mock('@/utils/paths', async (original) => ({ ...await original<object>(), isTauri: () => mocks.tauri }));
 vi.mock('sonner', () => ({ toast: mocks.toast }));
 vi.mock('react-i18next', async (original) => ({
@@ -35,11 +36,12 @@ vi.mock('react-i18next', async (original) => ({
 }));
 vi.mock('@/components/items/HandbookItemIcon', () => ({ HandbookItemIcon: () => null }));
 
+import i18n from '@/i18n';
 import { WishShops } from '@/features/furniture-clothing/WishShops';
 import { aggregatorWindowKey } from '@/services/aggregatorService';
-import { findShops, loadGiven, markBought, setPurchasesLeft, shopDay, skipShop, useWishShops, wishPurchases } from '@/flows/wishShops';
+import { findShops, markBought, purchasesLeft, setPurchasesLeft, shopDay, skipShop, useWishShops } from '@/flows/wishShops';
 import { useAppStore } from '@/stores/appStore';
-import { useNeighborRecord } from '@/records/neighbors/neighborRecordStore';
+import { useNeighborRecord, type NeighborRecord } from '@/records/neighbors/neighborRecordStore';
 import { useWishlistStore } from '@/records/wishlist/wishlistStore';
 import { clothingCatalog } from '@/catalog/clothingCatalog';
 import { furnitureCatalog } from '@/catalog/furnitureCatalog';
@@ -102,19 +104,27 @@ const [ONE, TWO, THREE] = ['AAAA1111', 'BBBB2222', 'CCCC3333'];
 const listing = (name: string, star_code: string, more = {}) => ({ id: `${name}${star_code}`, item_name: name, star_code, status: 'active', ...more });
 const answer = (items: object[], more = {}) => ({ data: { items }, stale: false, windowKey: aggregatorWindowKey('shop_items'), ...more });
 const [ME, OTHER] = ['CN:100000001', 'CN:100000002'];
-const wish = (wishes: Record<string, Wish>, accountKey = ME) => useWishlistStore.setState({ accountKey, wishes, failed: false });
+const wish = (wishes: Record<string, Wish>, accountKey = ME) => useWishlistStore.setState({ record: readRecord({ wishes }, { accountKey }) });
+/** The neighbor record of whom the pages show, as it was read */
+const neighbors = (sent: NeighborRecord['sent'], accountKey = ME) => {
+  const record = readRecord({ found: {}, settled: {}, sent }, { accountKey });
+  useNeighborRecord.setState({ record, told: record, error: null });
+};
 /** So many pieces bought for neighbors today */
-const gifts = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, n) => [`n${n}`, { day: shopDay(), gift: '1101', bought: true }]));
+const gifts = (count: number): NeighborRecord['sent'] => Object.fromEntries(Array.from({ length: count }, (_, n) => [`n${n}`, { day: shopDay(), gift: '1101', bought: true }]));
+/** How many can still be bought */
+const left = () => purchasesLeft(useWishShops.getState(), useWishlistStore.getState().record!.accountKey, useNeighborRecord.getState().record?.sent ?? {});
 const search = () => useWishShops.getState().search!;
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.tauri = false;
-  mocks.updateWishlist.mockImplementation(async (key: string, _changes: WishChanges) => ({ account_key: key, wishes: useWishlistStore.getState().wishes }));
-  Object.assign(host, { sent: {}, unreadable: '', answers: Promise.resolve() });
+  mocks.updateWishlist.mockImplementation(async (key: string, _changes: WishChanges) => ({ account_key: key, accounts: [], wishes: useWishlistStore.getState().record!.wishes }));
+  Object.assign(host, { sent: {}, unreadable: false, answers: Promise.resolve() });
   useWishShops.setState({ ...useWishShops.getInitialState(), skipped: new Set() });
   useAppStore.setState({ gameServer: 'cn' });
-  useNeighborRecord.setState(useNeighborRecord.getInitialState(), true);
+  forget(useNeighborRecord);
+  neighbors({});
   wish({ [CHAIR.id]: { count: 1 }, [LAMP.id]: { count: 2 }, [COAT.id]: { count: 1 } });
 });
 afterEach(() => vi.useRealTimers());
@@ -148,37 +158,27 @@ describe('looking for the shops', () => {
 
   it('counts what was bought off the wishlist and off the day', () => {
     markBought([{ id: String(CHAIR.id), count: 1 }, { id: String(LAMP.id), count: 1 }]);
-    expect(useWishlistStore.getState().wishes).toEqual({ [LAMP.id]: { count: 1 }, [COAT.id]: { count: 1 } });
-    expect(wishPurchases().left).toBe(3);
+    expect(useWishlistStore.getState().record!.wishes).toEqual({ [LAMP.id]: { count: 1 }, [COAT.id]: { count: 1 } });
+    expect(left()).toBe(3);
     // The next day there are five again.
     useWishShops.setState({ quota: { account: ME, day: '2020-01-01', left: 0 } });
-    expect(wishPurchases().left).toBe(5);
+    expect(left()).toBe(5);
     setPurchasesLeft(9);
-    expect(wishPurchases().left).toBe(5);
+    expect(left()).toBe(5);
   });
 
-  it('counts what was bought for a neighbor off the day as well', async () => {
-    const sent = async (given: Record<string, object>) => { host.sent = { [ME]: given }; await loadGiven(); };
-    await sent({ ...gifts(2), own: { day: shopDay(), gift: '1101' }, before: { day: '2020-01-01', gift: '1101', bought: true } });
-    expect(wishPurchases().left).toBe(3);
+  it('counts what was bought for a neighbor off the day as well', () => {
+    neighbors({ ...gifts(2), own: { day: shopDay(), gift: '1101' }, before: { day: '2020-01-01', gift: '1101', bought: true } });
+    expect(left()).toBe(3);
     markBought([{ id: String(CHAIR.id), count: 1 }]);
-    expect(wishPurchases().left).toBe(2);
+    expect(left()).toBe(2);
     // A number entered by hand counts from then on.
     setPurchasesLeft(4);
-    expect(wishPurchases().left).toBe(4);
-    await sent(gifts(3));
-    expect(wishPurchases().left).toBe(3);
-    await sent({});
-    expect(wishPurchases().left).toBe(5);
-  });
-
-  it('counts nothing that another account bought for its neighbors, whoever the host answers for', async () => {
-    host.sent = { [OTHER]: gifts(3) };
-    await loadGiven();
-    expect(wishPurchases()).toEqual({ left: 5, reading: false, error: null });
-    host.sent = { [OTHER]: gifts(3), [ME]: gifts(1) };
-    await loadGiven();
-    expect(wishPurchases().left).toBe(4);
+    expect(left()).toBe(4);
+    neighbors(gifts(3));
+    expect(left()).toBe(3);
+    neighbors({});
+    expect(left()).toBe(5);
   });
 });
 
@@ -216,6 +216,7 @@ describe('the list of shops', () => {
 
     it('less those for the neighbors, also when nobody has opened their handbook', async () => {
       host.sent = { [ME]: gifts(2), [OTHER]: gifts(5) };
+      forget(useNeighborRecord);
       await openAgain();
       expect(field().value).toBe('3');
       host.sent = { [ME]: gifts(1) }; // one of them was taken back, on this page or on another device
@@ -223,27 +224,40 @@ describe('the list of shops', () => {
       expect(field().value).toBe('4');
     });
 
-    it('to the account whose wishlist it is, whichever the neighbor handbook shows', async () => {
-      host.sent = { [ME]: gifts(1), [OTHER]: gifts(4) };
+    it('and not those of another account, when the host answers for that one', async () => {
+      host.sent = { [ME]: gifts(1), [OTHER]: gifts(3) };
+      forget(useNeighborRecord);
       await openAgain();
-      await React.act(async () => useNeighborRecord.setState({ accountKey: OTHER, chosenKey: OTHER, sent: gifts(4) as never }));
       expect(field().value).toBe('4');
-      // Nor does the number entered for one account say anything about the next one that signs in.
+      delete host.sent[ME];
+      await React.act(async () => { for (const refresh of host.changed) refresh(); });
+      expect([useWishlistStore.getState().record?.accountKey, field().value, alert()])
+        .toEqual([ME, '5', i18n.t('records.unread', { record: i18n.t('records.names.neighbors') })]);
+    });
+
+    it('to the account the pages show: the number entered for one says nothing about the next', async () => {
+      host.sent = { [ME]: gifts(1), [OTHER]: gifts(4) };
+      forget(useNeighborRecord);
+      await openAgain();
+      expect(field().value).toBe('4');
       await React.act(async () => setPurchasesLeft(0));
       expect(field().value).toBe('0');
-      await React.act(async () => wish(useWishlistStore.getState().wishes, OTHER));
+      const { wishes } = useWishlistStore.getState().record!;
+      await React.act(async () => { neighbors(gifts(4), OTHER); wish(wishes, OTHER); });
       expect(field().value).toBe('1');
+      await React.act(async () => { neighbors(gifts(1)); wish(wishes); });
+      expect(field().value).toBe('0');
     });
 
     it('and takes no number before it knows that, unless it cannot be read', async () => {
       const read = Promise.withResolvers<void>();
-      host.answers = read.promise;
-      host.unreadable = '友邻记录文件格式无效。';
-      useWishShops.setState(useWishShops.getInitialState());
+      Object.assign(host, { answers: read.promise, unreadable: true });
+      forget(useNeighborRecord);
       await openAgain();
       expect([field().getAttribute('disabled') !== null, alert()]).toEqual([true, undefined]);
       await React.act(async () => read.resolve());
-      expect([field().getAttribute('disabled') !== null, alert()]).toEqual([false, 'handbook.neighborLoadFailed(error=友邻记录文件格式无效。)']);
+      expect([field().getAttribute('disabled') !== null, alert()])
+        .toEqual([false, i18n.t('records.unread', { record: i18n.t('records.names.neighbors') })]);
     });
   });
 
@@ -285,7 +299,7 @@ describe('the list of shops', () => {
     await click('data-wish-shops-find');
     await click('data-wish-shop-bought');
     expect(shops()).toEqual([TWO]);
-    expect(useWishlistStore.getState().wishes).toEqual({ [COAT.id]: { count: 1 } });
+    expect(useWishlistStore.getState().record!.wishes).toEqual({ [COAT.id]: { count: 1 } });
     await React.act(async () => setPurchasesLeft(0));
     expect(at('data-wish-shops-summary')!.textContent).toBe('handbook.living.shops.usedUp');
   });
@@ -331,8 +345,7 @@ describe('the list of shops', () => {
       expect(field().value).toBe('5');
     }
     // Nothing was entered on this day, only bought for neighbors.
-    host.sent = { [ME]: gifts(3) };
-    await React.act(async () => loadGiven());
+    await React.act(async () => neighbors(gifts(3)));
     expect(field().value).toBe('2');
     await React.act(async () => vi.advanceTimersByTime(24 * 3_600_000));
     expect(field().value).toBe('5');

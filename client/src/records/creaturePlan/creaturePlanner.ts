@@ -1,7 +1,7 @@
 import {
-  CONCRETE_SEASONS,
-  CONCRETE_TIMES,
-  CONCRETE_WEATHERS,
+  creatureSeasons,
+  creatureTimes,
+  creatureWeathers,
   creatureById,
   creatureInArea,
   creatures,
@@ -215,7 +215,7 @@ function mergeScenarioCells(cells: readonly ScenarioCell[]): MergedScenario[] {
   }>();
 
   for (const entry of byTimeWeather.values()) {
-    const seasons = CONCRETE_SEASONS.filter((s) => entry.seasons.has(s));
+    const seasons = creatureSeasons.filter((s) => entry.seasons.has(s));
     const seasonsKey = seasons.join(',');
     const key = `${entry.sig}|${seasonsKey}|${entry.weather}`;
     const existing = bySeasonWeather.get(key);
@@ -244,7 +244,7 @@ function mergeScenarioCells(cells: readonly ScenarioCell[]): MergedScenario[] {
   }>();
 
   for (const entry of bySeasonWeather.values()) {
-    const times = CONCRETE_TIMES.filter((t) => entry.times.has(t));
+    const times = creatureTimes.filter((t) => entry.times.has(t));
     const timesKey = times.join(',');
     const key = `${entry.sig}|${entry.seasonsKey}|${timesKey}`;
     const existing = bySeasonTime.get(key);
@@ -262,9 +262,9 @@ function mergeScenarioCells(cells: readonly ScenarioCell[]): MergedScenario[] {
   }
 
   return [...bySeasonTime.values()].map((entry) => ({
-    seasons: normalizeMergedDimension(entry.seasons, CONCRETE_SEASONS, null),
-    times: normalizeMergedDimension(entry.times, CONCRETE_TIMES, 'all'),
-    weathers: normalizeMergedDimension([...entry.weathers], CONCRETE_WEATHERS, 'all'),
+    seasons: normalizeMergedDimension(entry.seasons, creatureSeasons, null),
+    times: normalizeMergedDimension(entry.times, creatureTimes, 'all'),
+    weathers: normalizeMergedDimension([...entry.weathers], creatureWeathers, 'all'),
     coveredIds: entry.coveredIds,
     poolIds: entry.poolIds,
   }));
@@ -403,9 +403,9 @@ export function buildTargetPlans(options: TargetPlannerOptions): FarmingPlan[] {
   const sortBy = options.sortBy ?? 'coverage';
   const maxPlans = options.maxPlans ?? 24;
 
-  const candidateSeasons = resolveAllowedConditionValues(seasonFilter, options.excludeSeasons, CONCRETE_SEASONS);
-  const candidateTimes = resolveAllowedConditionValues(timeFilter, options.excludeTimes, CONCRETE_TIMES);
-  const candidateWeathers = resolveAllowedConditionValues(weatherFilter, options.excludeWeathers, CONCRETE_WEATHERS);
+  const candidateSeasons = resolveAllowedConditionValues(seasonFilter, options.excludeSeasons, creatureSeasons);
+  const candidateTimes = resolveAllowedConditionValues(timeFilter, options.excludeTimes, creatureTimes);
+  const candidateWeathers = resolveAllowedConditionValues(weatherFilter, options.excludeWeathers, creatureWeathers);
 
   if (candidateSeasons.length === 0 || candidateTimes.length === 0 || candidateWeathers.length === 0) {
     return [];
@@ -607,9 +607,9 @@ export function buildPlanFromFilters(
   const habitat = filters.habitat ?? 'any';
 
   const matchMode = filters.matchMode ?? 'pool';
-  const allowedSeasons = resolveAllowedConditionValues(filters.season, filters.excludeSeasons, CONCRETE_SEASONS);
-  const allowedTimes = resolveAllowedConditionValues(filters.time, filters.excludeTimes, CONCRETE_TIMES);
-  const allowedWeathers = resolveAllowedConditionValues(filters.weather, filters.excludeWeathers, CONCRETE_WEATHERS);
+  const allowedSeasons = resolveAllowedConditionValues(filters.season, filters.excludeSeasons, creatureSeasons);
+  const allowedTimes = resolveAllowedConditionValues(filters.time, filters.excludeTimes, creatureTimes);
+  const allowedWeathers = resolveAllowedConditionValues(filters.weather, filters.excludeWeathers, creatureWeathers);
 
   const canonicalDimension = (
     selected: string,
@@ -628,9 +628,9 @@ export function buildPlanFromFilters(
     filters.starseaScope ?? 'any',
     filters.kind,
     habitat,
-    canonicalDimension(filters.season, allowedSeasons, CONCRETE_SEASONS),
-    canonicalDimension(filters.time, allowedTimes, CONCRETE_TIMES),
-    canonicalDimension(filters.weather, allowedWeathers, CONCRETE_WEATHERS),
+    canonicalDimension(filters.season, allowedSeasons, creatureSeasons),
+    canonicalDimension(filters.time, allowedTimes, creatureTimes),
+    canonicalDimension(filters.weather, allowedWeathers, creatureWeathers),
     filters.rank,
     matchMode,
   ].join(':');
@@ -645,13 +645,13 @@ export function buildPlanFromFilters(
     kind: filters.kind,
     habitat,
     seasons: allowedSeasons.length > 0
-      ? normalizeMergedDimension(allowedSeasons, CONCRETE_SEASONS, null)
+      ? normalizeMergedDimension(allowedSeasons, creatureSeasons, null)
       : [],
     times: allowedTimes.length > 0
-      ? normalizeMergedDimension(allowedTimes, CONCRETE_TIMES, 'all')
+      ? normalizeMergedDimension(allowedTimes, creatureTimes, 'all')
       : [],
     weathers: allowedWeathers.length > 0
-      ? normalizeMergedDimension(allowedWeathers, CONCRETE_WEATHERS, 'all')
+      ? normalizeMergedDimension(allowedWeathers, creatureWeathers, 'all')
       : [],
     coveredTargetIds,
     poolIds,

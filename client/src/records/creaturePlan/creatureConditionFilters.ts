@@ -1,7 +1,7 @@
 import {
-  CONCRETE_SEASONS,
-  CONCRETE_TIMES,
-  CONCRETE_WEATHERS,
+  creatureSeasons,
+  creatureTimes,
+  creatureWeathers,
   toggleExcludedConditionValue,
   type CreatureConditionDimension,
   type CreatureExclusions,
@@ -95,18 +95,18 @@ export function applyConditionExclusionToggle<T extends CreatureConditionState>(
   value: string,
 ): T {
   if (dimension === 'season') {
-    const excludeSeasons = toggleExcludedConditionValue(previous.excludeSeasons, value, CONCRETE_SEASONS);
+    const excludeSeasons = toggleExcludedConditionValue(previous.excludeSeasons, value, creatureSeasons);
     const season = excludeSeasons.includes(value) && previous.season === value ? 'any' : previous.season;
     return { ...previous, season, excludeSeasons };
   }
   if (dimension === 'time') {
-    const excludeTimes = toggleExcludedConditionValue(previous.excludeTimes, value, CONCRETE_TIMES);
+    const excludeTimes = toggleExcludedConditionValue(previous.excludeTimes, value, creatureTimes);
     const time = excludeTimes.includes(value) && (previous.time === value || previous.time === 'current')
       ? 'any'
       : previous.time;
     return { ...previous, time, excludeTimes };
   }
-  const excludeWeathers = toggleExcludedConditionValue(previous.excludeWeathers, value, CONCRETE_WEATHERS);
+  const excludeWeathers = toggleExcludedConditionValue(previous.excludeWeathers, value, creatureWeathers);
   const weather = excludeWeathers.includes(value) && previous.weather === value ? 'any' : previous.weather;
   return { ...previous, weather, excludeWeathers };
 }

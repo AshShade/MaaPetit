@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { cuisineById } from '@/catalog/handbookCooking';
+import { recipeById } from '@/catalog/handbookCooking';
 
 export function useRecipeNavigation(open: boolean, isPage: boolean, initialRecipeId?: string | null, jumpSeq?: number) {
   const [tab, setTab] = useState<'recipes' | 'inventory' | 'autoCook' | 'explore'>('recipes');
   const [detailStack, setDetailStack] = useState<string[]>(() => (initialRecipeId ? [initialRecipeId] : []));
   const detailId = detailStack[detailStack.length - 1] ?? null;
   const previousDetailId = detailStack.length > 1 ? detailStack[detailStack.length - 2] : null;
-  const detailRecipe = detailId ? cuisineById.get(detailId) : undefined;
-  const previousDetailRecipe = previousDetailId ? cuisineById.get(previousDetailId) : undefined;
+  const detailRecipe = detailId ? recipeById.get(detailId) : undefined;
+  const previousDetailRecipe = previousDetailId ? recipeById.get(previousDetailId) : undefined;
 
   const openDetail = (id: string) => setDetailStack([id]);
   const pushDetail = (id: string) =>

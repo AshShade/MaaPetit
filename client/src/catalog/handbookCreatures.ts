@@ -13,9 +13,9 @@ export type CreatureSortMode = 'default' | 'missingFirst' | 'rankDesc' | 'priceD
 export type CreatureStarseaScope = 'any' | 'starsea-hexia' | 'starsea-tafa' | 'starsea-snow' | 'starsea';
 export type CreatureConditionDimension = 'season' | 'time' | 'weather';
 
-export const CONCRETE_SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
-export const CONCRETE_TIMES = ['day', 'night'] as const;
-export const CONCRETE_WEATHERS = ['clear', 'rain', 'snow'] as const;
+export const creatureSeasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+export const creatureTimes = ['day', 'night'] as const;
+export const creatureWeathers = ['clear', 'rain', 'snow'] as const;
 
 export interface CreatureExclusions {
   excludeSeasons?: readonly string[];
@@ -170,13 +170,13 @@ export function matchesCreatureSeason(
   matchMode: CreatureMatchMode = 'pool',
   excludedSeasons?: readonly string[],
 ): boolean {
-  const allowed = resolveAllowedConditionValues(season, excludedSeasons, CONCRETE_SEASONS);
+  const allowed = resolveAllowedConditionValues(season, excludedSeasons, creatureSeasons);
   if (allowed.length === 0) return false;
   if (season !== 'any') {
     if (matchMode === 'exclusive') return creature.seasons.includes(season);
     return !creature.seasons.length || creature.seasons.includes(season);
   }
-  if (allowed.length === CONCRETE_SEASONS.length) return true;
+  if (allowed.length === creatureSeasons.length) return true;
   if (!creature.seasons.length) return true;
   return creature.seasons.some((item) => allowed.includes(item));
 }
@@ -202,13 +202,13 @@ export function matchesCreatureTime(
   matchMode: CreatureMatchMode = 'pool',
   excludedTimes?: readonly string[],
 ): boolean {
-  const allowed = resolveAllowedConditionValues(time, excludedTimes, CONCRETE_TIMES);
+  const allowed = resolveAllowedConditionValues(time, excludedTimes, creatureTimes);
   if (allowed.length === 0) return false;
   if (time !== 'any') {
     if (matchMode === 'exclusive') return creature.time === time;
     return creature.time === 'all' || creature.time === time;
   }
-  if (allowed.length === CONCRETE_TIMES.length) return true;
+  if (allowed.length === creatureTimes.length) return true;
   if (creature.time === 'all') return true;
   return allowed.includes(creature.time);
 }
@@ -219,14 +219,14 @@ export function matchesCreatureWeather(
   matchMode: CreatureMatchMode = 'pool',
   excludedWeathers?: readonly string[],
 ): boolean {
-  const allowed = resolveAllowedConditionValues(weather, excludedWeathers, CONCRETE_WEATHERS);
+  const allowed = resolveAllowedConditionValues(weather, excludedWeathers, creatureWeathers);
   if (allowed.length === 0) return false;
   if (weather !== 'any') {
     if (weather === 'clear') return creature.weather === 'all' || creature.weather === 'clear';
     if (matchMode === 'exclusive') return creature.weather === weather;
     return creature.weather === 'all' || creature.weather === weather;
   }
-  if (allowed.length === CONCRETE_WEATHERS.length) return true;
+  if (allowed.length === creatureWeathers.length) return true;
   if (creature.weather === 'all') return true;
   return allowed.includes(creature.weather);
 }

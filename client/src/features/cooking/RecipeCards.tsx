@@ -15,7 +15,7 @@ import {
   getRecipeTagLabel,
   getSlotLabel,
   type CookingApplianceId,
-  type CuisineRecipe,
+  type Recipe,
   type IngredientSlot,
 } from '@/catalog/recipes';
 import { cookingMaterialName } from '@/catalog/cookingMaterialName';
@@ -28,7 +28,7 @@ const APPLIANCE_ICON_MAP: Partial<Record<CookingApplianceId, string>> = {
   juicer: GAME_ICONS.applianceJuicer,
 };
 
-function getZeroSlotHint(recipe: CuisineRecipe, t: TFunction): string {
+function getZeroSlotHint(recipe: Recipe, t: TFunction): string {
   if (recipe.category === 'miracle' && recipe.tags.length > 0) {
     return t('cookingWorkbench.miracleEmptyHint', {
       tag: getRecipeTagLabel(recipe.tags[0]),
@@ -91,7 +91,7 @@ function StaticIngredientChips({
   recipe,
   onOpen,
 }: {
-  recipe: CuisineRecipe;
+  recipe: Recipe;
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
@@ -133,7 +133,7 @@ function StaticIngredientChips({
   );
 }
 
-function CatalogBuffBadge({ recipe }: { recipe: CuisineRecipe }) {
+function CatalogBuffBadge({ recipe }: { recipe: Recipe }) {
   if (recipe.buffFamily === 'none') return null;
   return (
     <span className="inline-flex items-center h-[24px] px-2 rounded-xs bg-[var(--mp-accent-soft)] text-accent text-caption font-semibold leading-none whitespace-nowrap max-w-full truncate">
@@ -187,7 +187,7 @@ export type HighlightedValue = 'efficiency' | 'profit' | null;
 
 /** 材料价、性价比（力气/碎钱）和做好卖掉的收益；没有固定食材的菜不显示 */
 function ValueReadout({ recipe, highlight = null, onOpen, className }: {
-  recipe: CuisineRecipe;
+  recipe: Recipe;
   highlight?: HighlightedValue;
   onOpen: () => void;
   className?: string;
@@ -220,8 +220,8 @@ function ValueReadout({ recipe, highlight = null, onOpen, className }: {
   );
 }
 
-interface CatalogCardProps {
-  recipe: CuisineRecipe;
+interface RecipeCardProps {
+  recipe: Recipe;
   onOpen: () => void;
   /** 当前账号下还没解锁：菜品图标变灰 */
   locked?: boolean;
@@ -233,21 +233,21 @@ interface CatalogCardProps {
 }
 
 /** 菜的底色和游戏里一样：普通菜是蓝的，只有神秘料理是灰的 */
-const dishQualityClass = ({ quality, category }: CuisineRecipe) =>
+const dishQualityClass = ({ quality, category }: Recipe) =>
   qualityClass(quality === 'gold' ? 4 : quality === 'purple' ? 3 : category === 'mysterious' ? 1 : 2);
 
 /** 未解锁的菜图标是灰的，和其他图鉴里还没收集的图标一个样子；只表示状态，不能点 */
 const LOCKED_ICON = 'grayscale opacity-40';
 
 /** Artideck 定稿网格卡 */
-export function CookingCatalogGridCard({
+export function RecipeGridCard({
   recipe,
   onOpen,
   locked = false,
   statusSlot,
   actionSlot,
   highlight,
-}: CatalogCardProps) {
+}: RecipeCardProps) {
   const displayName = getRecipeName(recipe);
 
   return (
@@ -310,13 +310,13 @@ export function CookingCatalogGridCard({
 }
 
 /** 单 DOM 容器响应式列表行：通过 @container cooklist 在 L1(≥940) / L2(480–939) / 手机(<480) 间零重复节点切换 */
-function CookingCatalogListRow({
+function RecipeListRow({
   recipe,
   onOpen,
   locked = false,
   statusSlot,
   highlight,
-}: CatalogCardProps) {
+}: RecipeCardProps) {
   const displayName = getRecipeName(recipe);
 
   return (
@@ -381,14 +381,14 @@ function CookingCatalogListRow({
   );
 }
 
-export function CookingCatalogList({
+export function RecipeList({
   recipes,
   onOpen,
   isLocked,
   renderStatus,
   highlight,
 }: {
-  recipes: readonly CuisineRecipe[];
+  recipes: readonly Recipe[];
   onOpen: (recipeId: string) => void;
   isLocked?: (recipeId: string) => boolean;
   renderStatus?: (recipeId: string) => ReactNode;
@@ -409,7 +409,7 @@ export function CookingCatalogList({
       <div className="mp-cook-list-rows">
         {recipes.map((recipe) => {
           return (
-            <CookingCatalogListRow
+            <RecipeListRow
               key={recipe.id}
               recipe={recipe}
               onOpen={() => onOpen(recipe.id)}

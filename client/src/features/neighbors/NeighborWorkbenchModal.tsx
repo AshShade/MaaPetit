@@ -4,7 +4,7 @@ import { uiLanguage } from '@/i18n';
 import { CollectIconHint } from '@/components/items/CollectIcon';
 import { HandbookBatchMarkButton } from '@/components/items/HandbookBatchMarkButton';
 import { NeighborScanControls } from './NeighborScanControls';
-import { BagControls } from '@/components/items/BackpackControls';
+import { BackpackControls } from '@/components/items/BackpackControls';
 import { neighbors } from '@/catalog/handbookNeighbors';
 import { NeighborListView, NeighborGridView } from './NeighborCollection';
 import { NeighborDetail } from './NeighborDetail';
@@ -18,7 +18,7 @@ import {
 import { AccountPicker } from '@/components/ui/AccountPicker';
 import { PageHeaderTabs } from '@/components/ui/PageFrame';
 import { useNeighborRecord } from '@/records/neighbors/store';
-import { BAG_SECTIONS } from '@/records/inventory';
+import { BACKPACK_SECTIONS } from '@/records/inventory';
 import type { SearchMarket } from '@/components/items/ShopSearchButton';
 
 const TABS = ['browse', 'gifts'] as const;
@@ -99,7 +99,7 @@ export function NeighborWorkbenchModal({
           </>
         ) : undefined
       }
-      actions={isPage ? <>{choosing && <BagControls section={BAG_SECTIONS} />}<NeighborScanControls /></> : undefined}
+      actions={isPage ? <>{choosing && <BackpackControls section={BACKPACK_SECTIONS} />}<NeighborScanControls /></> : undefined}
     >
       {!isPage && accountPicker && <div className="mb-3">{accountPicker}</div>}
       {choosing ? (

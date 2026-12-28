@@ -11,7 +11,7 @@ import { NeighborWorkbenchModal } from '@/features/neighbors/NeighborWorkbenchMo
 import { StarseaWorkbenchModal } from '@/features/starsea/StarseaWorkbenchModal';
 import { isletById, islets } from '@/catalog/handbookStarsea';
 import { planAlbumSync } from '@/records/album/albumSync';
-import { CUISINE_RECIPES } from '@/catalog/recipes';
+import { RECIPES } from '@/catalog/recipes';
 import { MAX_FERTILIZER_INPUT_ITEMS } from '@/utils/cropPlanting';
 import { neighborById } from '@/catalog/handbookNeighbors';
 import { cookingDetails } from '@/catalog/handbookCooking';
@@ -405,7 +405,7 @@ describe('workbench detail navigation', () => {
 
   it('names things only in the language of the interface', async () => {
     const [neighbor, creature, islet] = [neighborById.get('medowlyn')!, creatureById.get('41009')!, isletById.get('insect-chorus')!];
-    const recipe = CUISINE_RECIPES.find(({ name }) => name === '云朵小饼干')!;
+    const recipe = RECIPES.find(({ name }) => name === '云朵小饼干')!;
     const crop = CROP_CATALOG[0];
     const foreign = (names: { 'zh-CN': string; 'zh-TW'?: string; en?: string }) =>
       [names.en, names['zh-TW']].filter((name) => name && name !== names['zh-CN']);
@@ -608,7 +608,7 @@ describe('crop workbench navigation', () => {
   });
 
   it('asks which account the dishes go to before it asks about marks, and does not show the whole UID', async () => {
-    const dishes = planAlbumSync({ dishes: { count: 1, names: [CUISINE_RECIPES[0].name] } });
+    const dishes = planAlbumSync({ dishes: { count: 1, names: [RECIPES[0].name] } });
     useAlbum.setState({
       pendingAccount: { account: 'CN:500000001', dishes },
       pendingStale: { account: null, stale: [{ group: 'crop', ids: [30215], names: ['小麦'] }] },
@@ -964,7 +964,7 @@ describe('cooking handbook filter by neighbor', () => {
     const toggle = dom.document.body.elements('button').find((entry) => entry.getAttribute('data-cooking-filters-toggle') !== null)!;
     await click(toggle);
     const option = dom.document.body.elements('button').find((entry) => entry.getAttribute('data-neighbor-option') === 'harpeno')!;
-    const any = CUISINE_RECIPES.filter((recipe) => giftReactions(recipe, 'harpeno').length > 0).length;
+    const any = RECIPES.filter((recipe) => giftReactions(recipe, 'harpeno').length > 0).length;
     expect(text(option)).toContain(String(any));
     await click(option);
     expect(cards()).toHaveLength(any);

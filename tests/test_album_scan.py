@@ -24,7 +24,7 @@ from maapetit.agent.game_view import GameViewport
 from maapetit.agent.img_types import OCRHit
 from maapetit.agent.layers.l1 import Observation
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
-from maapetit.agent.layers.l4 import task_report as scan_report
+from maapetit.agent.layers.l4 import task_report
 from maapetit.agent.navigation.models import GameWindowClosed
 from maapetit.agent.shared.kept_pictures import load_pictures, pictures_for
 from maapetit.agent.stats_accounts import compute_uid_ocr_roi
@@ -285,9 +285,9 @@ def collected(game: Album, tab: str) -> list[str]:
 def report(tmp_path, monkeypatch):
     path = tmp_path / "cache" / "album-sync.json"
     monkeypatch.setattr(album_scan, "report_path", lambda: path)
-    monkeypatch.setattr(album_scan, "pictures_path", lambda tab: tmp_path / "pictures" / f"{tab}.npz")
-    monkeypatch.setattr(scan_report, "write_message", lambda *_: None)
-    for module in (scan_report, album_scan):
+    monkeypatch.setattr(album_scan, "album_file", lambda tab: tmp_path / "pictures" / f"{tab}.npz")
+    monkeypatch.setattr(task_report, "write_message", lambda *_: None)
+    for module in (task_report, album_scan):
         monkeypatch.setattr(module, "certain_account_key", lambda: "CN:500000001")
     monkeypatch.setattr(album_scan, "knows_other_accounts", lambda key: False)
     return lambda: json.loads(path.read_text(encoding="utf-8"))
@@ -376,7 +376,7 @@ def test_the_log_says_how_the_uid_read_and_names_no_account_to_save_to(report, h
 
 
 def test_an_album_that_could_belong_to_several_accounts_is_read_all_the_same(report, monkeypatch):
-    monkeypatch.setattr(scan_report, "certain_account_key", lambda: None)
+    monkeypatch.setattr(task_report, "certain_account_key", lambda: None)
     game = Album({"fish": items(4, {0})})
     assert scan(game, game.tabs) is True
     assert (report()["account"], report()["account_certain"]) == (None, False)
@@ -679,12 +679,12 @@ def test_parameters_are_brought_into_range():
 
 
 def test_a_note_the_client_blocks_is_dropped_but_a_result_is_not(tmp_path, monkeypatch):
-    monkeypatch.setattr(scan_report, "write_message", lambda *_: None)
+    monkeypatch.setattr(task_report, "write_message", lambda *_: None)
 
     def refuse(*_):
         raise PermissionError("in use")
 
-    monkeypatch.setattr(scan_report, "write_json", refuse)
+    monkeypatch.setattr(task_report, "write_json", refuse)
     report = AlbumReport(AlbumPlan(SESSION, frozenset({"fish"})), tmp_path / "report.json")
     report.note("进行中")
     with pytest.raises(PermissionError):

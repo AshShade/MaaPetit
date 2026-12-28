@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from 'react';
-import { CUISINE_RECIPES, isZeroRareRecipe, type DishCategoryId } from '@/catalog/recipes';
+import { RECIPES, isZeroRareRecipe, type DishCategoryId } from '@/catalog/recipes';
 import { explorable } from '@/records/cookingPlan';
-import { useCuisineRecordStore } from '@/records/cooking/store';
-import { hasCuisineAlbumData, ownedRecipeIds } from '@/records/cooking';
+import { useCookingRecordStore } from '@/records/cooking/store';
+import { hasCuisineAlbumData, collectedRecipeIds } from '@/records/cooking';
 import {
   PROFICIENCY_LEVELS,
-  canCookFromInventory,
+  hasIngredientsFor,
   getRecipeStatus,
   isCookableNow,
   proficiencyKey,
@@ -16,16 +16,16 @@ import {
 
 export function useRecipeRecord(open: boolean) {
   // 按账号的料理记录：烹饪等级、每道菜的状态、库存和图鉴收集（切换账号时跟着换）
-  const cuisineRecord = useCuisineRecordStore((state) => state.view?.record ?? null);
-  const setRecipesCollected = useCuisineRecordStore((state) => state.setRecipesCollected);
-  const owned = useMemo(() => ownedRecipeIds(cuisineRecord), [cuisineRecord]);
+  const cuisineRecord = useCookingRecordStore((state) => state.view?.record ?? null);
+  const setRecipesCollected = useCookingRecordStore((state) => state.setRecipesCollected);
+  const owned = useMemo(() => collectedRecipeIds(cuisineRecord), [cuisineRecord]);
   useEffect(() => {
-    if (open) void useCuisineRecordStore.getState().load();
+    if (open) void useCookingRecordStore.getState().load();
   }, [open]);
   const statusById = useMemo(
     () =>
       new Map(
-        CUISINE_RECIPES.map((recipe) => [recipe.id, getRecipeStatus(recipe, cuisineRecord, owned.has(recipe.id))]),
+        RECIPES.map((recipe) => [recipe.id, getRecipeStatus(recipe, cuisineRecord, owned.has(recipe.id))]),
       ),
     [cuisineRecord, owned],
   );
@@ -34,14 +34,14 @@ export function useRecipeRecord(open: boolean) {
   // 只随库存重算：改状态、勾图鉴时不用把每道菜的槽位组合再试一遍
   const inventory = cuisineRecord?.inventory ?? null;
   const cookableById = useMemo(
-    () => new Map(CUISINE_RECIPES.map((recipe) => [recipe.id, canCookFromInventory(recipe, inventory)])),
+    () => new Map(RECIPES.map((recipe) => [recipe.id, hasIngredientsFor(recipe, inventory)])),
     [inventory],
   );
   const albumKnown = useMemo(() => hasCuisineAlbumData(cuisineRecord, owned), [cuisineRecord, owned]);
   const uncookedById = useMemo(
     () =>
       new Map(
-        CUISINE_RECIPES.map((recipe) => [
+        RECIPES.map((recipe) => [
           recipe.id,
           uncookedReason(statusById.get(recipe.id)!, owned.has(recipe.id), albumKnown),
         ]),
@@ -59,11 +59,11 @@ export function useRecipeRecord(open: boolean) {
   const toggleOwned = (id: string) => markOwned([id], !owned.has(id));
 
   const setCategoryOwnedAll = (catId: DishCategoryId, selectAll: boolean) => {
-    markOwned(CUISINE_RECIPES.filter((r) => r.category === catId).map((r) => r.id), selectAll);
+    markOwned(RECIPES.filter((r) => r.category === catId).map((r) => r.id), selectAll);
   };
 
   const markZeroRareOwned = () => {
-    markOwned(CUISINE_RECIPES.filter(isZeroRareRecipe).map((r) => r.id), true);
+    markOwned(RECIPES.filter(isZeroRareRecipe).map((r) => r.id), true);
   };
 
   // 筛选芯片上的数量按全部菜谱统计，不随其他筛选变化
@@ -77,12 +77,12 @@ export function useRecipeRecord(open: boolean) {
       id,
       count: infos.filter((info) => proficiencyKey(info) === id).length,
     }));
-    const cookable = CUISINE_RECIPES.filter((r) =>
+    const cookable = RECIPES.filter((r) =>
       isCookableNow(statusById.get(r.id)!, cookableById.get(r.id) ?? null),
     ).length;
-    const uncollected = CUISINE_RECIPES.length - CUISINE_RECIPES.filter((r) => owned.has(r.id)).length;
+    const uncollected = RECIPES.length - RECIPES.filter((r) => owned.has(r.id)).length;
     const uncooked = [...uncookedById.values()].filter((reason) => reason !== null).length;
-    const explore = CUISINE_RECIPES.filter((r) =>
+    const explore = RECIPES.filter((r) =>
       explorable(statusById.get(r.id), r, albumKnown ? owned.has(r.id) : null),
     ).length;
     return { unlock, proficiency, cookable, uncollected, uncooked, explore };

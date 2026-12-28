@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ChestMark } from './IsletChest';
-import { useHandbookProgress, useHandbookRecord } from '@/records/marks/store';
+import { useHandbookMarks, useHandbookRecord } from '@/records/marks/store';
 import { handbookName } from '@/catalog/gameNames';
 import { creatures } from '@/catalog/handbookCreatures';
 import { chestIsletIds, getIsletChestCard, getIsletCreatureIds, isletById, type Islet } from '@/catalog/handbookStarsea';
@@ -22,7 +22,7 @@ export function caughtProgress(ids: readonly string[], caught: ReadonlySet<strin
 export function useStarseaProgress(open: boolean, locale: string) {
   const { t } = useTranslation();
   // 只记星屿去没去过；批量标记也只改这一份，不会把岛上的生物记成已收集
-  const { owned, saveFailed, toggle, mark } = useHandbookProgress(
+  const { owned, saveFailed, toggle, mark } = useHandbookMarks(
     'maapetit-starsea-visited-v1',
     IDS,
     open,
@@ -32,7 +32,7 @@ export function useStarseaProgress(open: boolean, locale: string) {
     },
   );
   const caught = useHandbookRecord(CREATURE_RECORD_KEY, CREATURE_IDS, open);
-  const chests = useHandbookProgress('maapetit-starsea-chest-v1', chestIsletIds, open);
+  const chests = useHandbookMarks('maapetit-starsea-chest-v1', chestIsletIds, open);
   const chestOf = (id: string): ChestMark | undefined =>
     chestIsletIds.has(id)
       ? { opened: chests.owned.has(id), onToggle: () => chests.toggle(id), card: getIsletChestCard(id) }

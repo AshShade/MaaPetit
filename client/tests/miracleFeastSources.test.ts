@@ -2,10 +2,10 @@ import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CookingWorkbenchModal } from '@/features/cooking/CookingWorkbenchModal';
-import { CUISINE_RECIPES, isZeroRareRecipe } from '@/catalog/recipes';
+import { RECIPES, isZeroRareRecipe } from '@/catalog/recipes';
 import {
   MIRACLE_FEAST_TOP_COUNT,
-  cuisineByName,
+  recipeByName,
   miracleFeastForRecipe,
   miracleFeastSourceRecipes,
 } from '@/catalog/handbookCooking';
@@ -27,11 +27,11 @@ describe('miracle feast source recipe helpers', () => {
   ];
 
   it('lists every eligible source recipe for all 8 Miracle Feast dishes with easiest dishes first', () => {
-    const feasts = CUISINE_RECIPES.filter((recipe) => recipe.category === 'miracle');
+    const feasts = RECIPES.filter((recipe) => recipe.category === 'miracle');
     expect(feasts).toHaveLength(8);
 
     for (const [feastName, expectedCount, topDishName] of expectedCounts) {
-      const feast = cuisineByName.get(feastName);
+      const feast = recipeByName.get(feastName);
       expect(feast, feastName).toBeDefined();
       const sources = miracleFeastSourceRecipes(feast!);
       expect(sources, feastName).toHaveLength(expectedCount);
@@ -43,7 +43,7 @@ describe('miracle feast source recipe helpers', () => {
   });
 
   it('maps every cookable non-miracle/non-mysterious recipe bidirectionally to its Miracle Feast', () => {
-    const cookable = CUISINE_RECIPES.filter(
+    const cookable = RECIPES.filter(
       (recipe) => recipe.category !== 'miracle' && recipe.category !== 'mysterious',
     );
     expect(cookable).toHaveLength(153);
@@ -55,7 +55,7 @@ describe('miracle feast source recipe helpers', () => {
       expect(miracleFeastSourceRecipes(target!).some((item) => item.id === recipe.id), recipe.name).toBe(true);
     }
 
-    for (const recipe of CUISINE_RECIPES.filter(
+    for (const recipe of RECIPES.filter(
       (entry) => entry.category === 'miracle' || entry.category === 'mysterious',
     )) {
       expect(miracleFeastForRecipe(recipe), recipe.name).toBeNull();

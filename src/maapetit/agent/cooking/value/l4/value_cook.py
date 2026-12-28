@@ -40,7 +40,7 @@ from maapetit.agent.cooking.plans.l4.auto_cook import (
     settings_from,
 )
 from maapetit.agent.cooking.plans.l4.explore import LISTED, QUALITY_RANK
-from maapetit.agent.cooking.slots.l3.slots import SlotChoice, SlotPlan, Survey
+from maapetit.agent.cooking.slots.l3.slots import SlotChoice, ChosenSlot, Survey
 from maapetit.agent.cooking.stock import STAR_LEVELS, Reserve
 from maapetit.agent.cooking.stove.l3.stove import CookRun, StoveMacros
 from maapetit.agent.cooking.text import CookingText
@@ -235,7 +235,7 @@ def cook_combinations(stove: StoveMacros, pantry: Pantry, account: Account, sett
     ``MISSES`` in a row failed, the lists are read again and all may be tried once more, unless
     nothing was cooked since. Returns why it ended and, for some reasons, the detail."""
     current: tuple[Unit, ...] = ()
-    held: Sequence[SlotPlan] = ()  # the slots as the combination before left them
+    held: Sequence[ChosenSlot] = ()  # the slots as the combination before left them
     skip: set[tuple[Unit, ...]] = set()
     misses, detail = 0, ""
     read_at = 0  # portions made when the lists were read last

@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { DisclosureChevron } from '@/components/ui/Disclosure';
 import {
-  CONCRETE_SEASONS,
-  CONCRETE_TIMES,
-  CONCRETE_WEATHERS,
+  creatureSeasons,
+  creatureTimes,
+  creatureWeathers,
   type CreatureConditionDimension,
 } from '@/catalog/handbookCreatures';
 import { ALL_EXCLUDE_DIMENSIONS, type CreatureExcludeState } from '@/records/creaturePlan';
@@ -14,9 +14,9 @@ const EXCLUDE_GROUPS: ReadonlyArray<{
   dimension: CreatureConditionDimension;
   values: readonly string[];
 }> = [
-  { dimension: 'season', values: CONCRETE_SEASONS },
-  { dimension: 'time', values: CONCRETE_TIMES },
-  { dimension: 'weather', values: CONCRETE_WEATHERS },
+  { dimension: 'season', values: creatureSeasons },
+  { dimension: 'time', values: creatureTimes },
+  { dimension: 'weather', values: creatureWeathers },
 ];
 
 export function CreatureExcludeTrigger({

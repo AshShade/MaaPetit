@@ -35,7 +35,7 @@ from maapetit.agent.cooking.ingredients.l2.ingredient_list import (
     MISREAD,
     RING_RADIUS,
     TRACK_X,
-    CookingInventoryVision,
+    IngredientListVision,
     DetectionFailed,
     ListLayout,
     StaleBudget,
@@ -121,7 +121,7 @@ SETTLE_LOOKS = 3
 # A page seen before is found again by dragging the thumb back to where it stood (``seek``), this
 # many thumb px higher: a thumb px moves the content about 8 px, so the stack lands a little lower
 # in the view, where the walk down from there still meets it should the drag fall short.
-SEEK_MARGIN = 4
+BACK_MARGIN = 4
 
 
 @dataclass(frozen=True)
@@ -314,7 +314,7 @@ class IngredientPicker:
     """L2 for one slot's picker. Holds only an L1 ``BasicOps`` and the ingredient pictures, which
     are shared read-only across callbacks (``shared.item_lists.ingredient_pictures``)."""
 
-    def __init__(self, ops: BasicOps, inventory: CookingInventoryVision, pictures: IngredientPictures):
+    def __init__(self, ops: BasicOps, inventory: IngredientListVision, pictures: IngredientPictures):
         self._ops = ops
         self._inventory = inventory
         self._atlas = pictures.atlas
@@ -691,7 +691,7 @@ class IngredientPicker:
         return thumb is None or thumb[0] <= self._list.track[0]
 
     def scroll(self, observation: Observation, *, upward: bool = False) -> Observation | None:
-        """One page of the slot list (``CookingInventoryVision.scroll``), tried in
+        """One page of the slot list (``IngredientListVision.scroll``), tried in
         ``PICKER_SCROLL_ORDER``."""
         following = self._inventory.scroll(observation, upward=upward, order=PICKER_SCROLL_ORDER)
         if following is not None and following is not observation:
@@ -699,7 +699,7 @@ class IngredientPicker:
         return following
 
     def seek(self, observation: Observation, top: int, *, before: int = 0) -> Observation:
-        """Drag the thumb back to a page seen before, whose thumb top was ``top``: ``SEEK_MARGIN``
+        """Drag the thumb back to a page seen before, whose thumb top was ``top``: ``BACK_MARGIN``
         higher, and ``before`` pages higher still. Returns the list once it holds still.
 
         A thumb drag shorter than ``MIN_THUMB_DRAG`` may not register: a target that close below
@@ -713,7 +713,7 @@ class IngredientPicker:
                 return observation
             lo, hi = thumb
             track_top, track_bottom = self._list.track
-            target = top - SEEK_MARGIN - before * thumb_step(hi - lo + 1, self._list)
+            target = top - BACK_MARGIN - before * thumb_step(hi - lo + 1, self._list)
             target = max(track_top, min(target, track_bottom - (hi - lo)))
             mid = (lo + hi) // 2
             if target >= lo:

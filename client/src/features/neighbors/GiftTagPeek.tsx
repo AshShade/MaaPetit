@@ -10,14 +10,14 @@ import { Fragment, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
-import { useBagItemIds } from './useBackpackItemIds';
-import { loadBagShelves, useBag } from '@/flows/backpackScan';
-import { findInBag, type BagEntry } from '@/records/inventory';
+import { useBackpackItemIds } from './useBackpackItemIds';
+import { loadBackpack, useBackpackScan } from '@/flows/backpackScan';
+import { findInBag, type Entry } from '@/records/inventory';
 import { giftTagCount, giftTagItems } from '@/catalog/handbookGiftTags';
 import type { LivingEntries } from '@/catalog/livingLookup';
 import type { FoundState } from '@/records/neighbors';
 import { neighborVersionId } from '@/catalog/neighborVersion';
-import { BagCount } from '@/components/items/BackpackControls';
+import { BackpackCount } from '@/components/items/BackpackControls';
 import { ModalPortal, useModalFocusTrap } from '@/components/ui/Modal';
 import { HandbookItemIcon } from '@/components/items/HandbookItemIcon';
 import { FoundToggle } from './NeighborGifts';
@@ -54,13 +54,13 @@ export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, m
   const list = tag ? giftTagItems(tag.name, living, neighborId) : null;
   const open = Boolean(list);
   useModalFocusTrap({ active: open, containerRef: dialog, onEscape: onClose });
-  const shelves = useBag((state) => state.shelves);
-  const ids = useBagItemIds(open);
+  const shelves = useBackpackScan((state) => state.shelves);
+  const ids = useBackpackItemIds(open);
   useEffect(() => {
-    if (open) void loadBagShelves();
+    if (open) void loadBackpack();
   }, [open]);
   if (!tag || !list) return null;
-  const inBag = new Map<string, BagEntry>();
+  const inBag = new Map<string, Entry>();
   for (const name of [...list.items, ...list.inferred, ...list.unsure, ...list.refused]) {
     const id = ids?.get(name);
     if (id === undefined) continue;
@@ -136,7 +136,7 @@ export function GiftTagPeek({ tag, neighborId, label, onClose, living, opener, m
 
 function ItemGrid({ items, label, opener, inBag, faded = false }: Pick<Props, 'label' | 'opener'> & {
   items: readonly string[];
-  inBag: ReadonlyMap<string, BagEntry>;
+  inBag: ReadonlyMap<string, Entry>;
   /** 淡化图标 */
   faded?: boolean;
 }) {
@@ -149,7 +149,7 @@ function ItemGrid({ items, label, opener, inBag, faded = false }: Pick<Props, 'l
           <>
             <HandbookItemIcon name={item} size={24} className={faded ? 'opacity-40' : undefined} />
             <span className="min-w-0 flex-1 truncate" data-mp-tooltip={label(item)}>{label(item)}</span>
-            <BagCount entry={inBag.get(item) ?? null} compact />
+            <BackpackCount entry={inBag.get(item) ?? null} compact />
           </>
         );
         const open = opener(item);

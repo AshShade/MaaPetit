@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 import pytest
 
-from maapetit.agent.crafting.l2.crafting import CraftDetail, CraftingVision, CraftList, CraftResult
+from maapetit.agent.crafting.l2.crafting import CraftDetail, CraftTableVision, CraftList, CraftResult
 from maapetit.agent.crafting.l3.crafting import CraftMacros
 from maapetit.agent.crafting.l4 import craft_queue
 from maapetit.agent.crafting.l4.craft_queue import CraftPlan, craft_queue_task
@@ -24,7 +24,7 @@ from maapetit.agent.game_keys import Binding, GameKeys
 from maapetit.agent.game_view import GameViewport
 from maapetit.agent.img_types import OCRHit
 from maapetit.agent.layers.l1.runtime_adapter import RuntimeOps
-from maapetit.agent.layers.l4 import task_report as scan_report
+from maapetit.agent.layers.l4 import task_report
 from maapetit.agent.stats_accounts import compute_uid_ocr_roi
 from maapetit.agent.task_control import TaskStopped
 
@@ -229,14 +229,14 @@ def report(tmp_path, monkeypatch):
     path = tmp_path / "craft-queue.json"
     monkeypatch.setattr(craft_queue, "report_path", lambda: path)
     monkeypatch.setattr(craft_queue, "certain_account_key", lambda: "default")
-    monkeypatch.setattr(scan_report, "write_message", lambda *args: None)
+    monkeypatch.setattr(task_report, "write_message", lambda *args: None)
     return path
 
 
 def macros_for(table: Table) -> CraftMacros:
     ops = RuntimeOps(table)
     ops.now = lambda: table.time  # type: ignore[method-assign]
-    vision = CraftingVision(ops, [*NAMES, *table.names], ("碎木", "树胶", "月石"))
+    vision = CraftTableVision(ops, [*NAMES, *table.names], ("碎木", "树胶", "月石"))
     vision.cutscene = lambda observation: table.page == "cut"  # type: ignore[method-assign]
     return CraftMacros(vision)
 
@@ -335,7 +335,7 @@ def test_other_dark_things_beside_a_card_are_no_marks(dark):
     dx, dy, width, height = dark
     left, top = 500 - 57 - width // 2 + dx, 400 - 31 - height // 2 + dy
     picture[top:top + height, left:left + width] = DARK
-    assert CraftingVision._marks(picture, 500, 400) == (False, False)
+    assert CraftTableVision._marks(picture, 500, 400) == (False, False)
 
 
 @pytest.mark.parametrize("uids, current, account", [
@@ -460,7 +460,7 @@ def test_the_end_of_a_longer_name_is_not_taken_for_the_piece(report, monkeypatch
 @pytest.mark.parametrize("enough", [10, 1])
 def test_an_unclear_number_is_not_confirmed(enough, report, monkeypatch):
     table = Table({"碎木": 5 * enough})
-    monkeypatch.setattr(CraftingVision, "count", lambda self, observation, detail: None)
+    monkeypatch.setattr(CraftTableVision, "count", lambda self, observation, detail: None)
     done, result = run(table, report, ("家具甲一", 2))
     assert not done and table.confirms == 0 and "没有读清" in result["lines"][-1]
 
@@ -473,7 +473,7 @@ def test_a_missing_bar_says_nothing_away_from_the_detail(now, looks, report, mon
     The page changes before the quantity is looked at, or after one look."""
     table = Table({"碎木": 5}, names=NAMES[:6])
     table.bar = False
-    capture, set_count = table.capture, CraftingVision.set_count
+    capture, set_count = table.capture, CraftTableVision.set_count
 
     def changing():
         nonlocal looks
@@ -486,7 +486,7 @@ def test_a_missing_bar_says_nothing_away_from_the_detail(now, looks, report, mon
         table.capture = changing
         return set_count(vision, detail, target)
 
-    monkeypatch.setattr(CraftingVision, "set_count", set_count_then)
+    monkeypatch.setattr(CraftTableVision, "set_count", set_count_then)
     done, result = run(table, report, ("家具甲一", 1))
     assert table.confirms == 0 and table.made == {}
     assert not done and states(result) == [("家具甲一", 0, "failed")] and "没有读清" in result["lines"][-1]
@@ -511,7 +511,7 @@ def test_it_starts_from_any_page_of_the_table(page, report):
 def test_a_detail_is_read_with_its_materials(view):
     table = Table({"碎木": 533, "树胶": 26}, view=view, page="detail")
     table.name, table.icons = "家具甲二", "冰"
-    vision = CraftingVision(RuntimeOps(table), NAMES, ("碎木", "树胶"))
+    vision = CraftTableVision(RuntimeOps(table), NAMES, ("碎木", "树胶"))
     observation, detail = vision.find_page(CraftDetail)
     assert isinstance(detail, CraftDetail)
     assert detail.name == "家具甲二" and detail.enabled and detail.limit == 8
@@ -525,7 +525,7 @@ def test_a_detail_is_read_with_its_materials(view):
 def test_a_detail_with_a_part_missing_is_no_page_yet():
     table = Table({"碎木": 533, "树胶": 26}, page="detail")
     table.name = "家具甲二"
-    vision = CraftingVision(RuntimeOps(table), NAMES)
+    vision = CraftTableVision(RuntimeOps(table), NAMES)
     whole = table.texts()
     for left_out in ("26/3", "树胶", "确认制作", "家具甲二"):
         table.texts = lambda left_out=left_out: [text for text in whole if text[0] != left_out]
@@ -546,14 +546,14 @@ def test_a_line_read_again_has_the_proportions_of_the_game(size):
         return read(image, roi, zoom=zoom, width_scale=width_scale, **options)
 
     ops.read = spy  # type: ignore[method-assign]
-    CraftingVision(ops, NAMES).page(ops.observe())
+    CraftTableVision(ops, NAMES).page(ops.observe())
     (left, top, _, _), stretched = seen[0]
     assert min(left, top) >= 0 and stretched == pytest.approx(table.frame_viewport.vertical_scale)
 
 
 def test_names_are_only_taken_when_they_are_exact():
     table = Table({}, names=["家具甲一", "家具甲", "星意礼物纸"])
-    page = CraftingVision(RuntimeOps(table), NAMES).page(RuntimeOps(table).observe())
+    page = CraftTableVision(RuntimeOps(table), NAMES).page(RuntimeOps(table).observe())
     assert isinstance(page, CraftList)
     assert [card.name for card in page.cards] == ["家具甲一"] and page.unread == ("家具甲", "星意礼物纸")
 
@@ -563,7 +563,7 @@ def test_a_result_needs_a_known_name_and_a_number():
     for said, expected in (("家具甲一 ×12", ("家具甲一", 12)), ("家具甲一", (None, None)), ("家具 ×2", (None, None)),
                            ("家具甲一 ×0", (None, None)), ("家具甲一 ×05", (None, None))):
         table.said = said
-        page = CraftingVision(RuntimeOps(table), NAMES).page(RuntimeOps(table).observe())
+        page = CraftTableVision(RuntimeOps(table), NAMES).page(RuntimeOps(table).observe())
         assert isinstance(page, CraftResult) and (page.name, page.count) == expected
 
 

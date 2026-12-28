@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useHandbookProgress } from '@/records/marks/store';
+import { useHandbookMarks } from '@/records/marks/store';
 import { handbookName } from '@/catalog/gameNames';
 import { filterNeighbors, neighborById } from '@/catalog/handbookNeighbors';
 import { metByRecord } from '@/records/neighbors';
@@ -15,7 +15,7 @@ export function useNeighborBrowser(
   const [id, setId] = useState(initialNeighborId);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<ProgressFilter>('all');
-  const { owned: marked, saveFailed, toggle, mark } = useHandbookProgress(
+  const { owned: marked, saveFailed, toggle, mark } = useHandbookMarks(
     'maapetit-neighbor-met-v1',
     neighborIds,
     open,

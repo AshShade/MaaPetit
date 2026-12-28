@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import type { CuisineRecipe } from '@/catalog/recipes';
+import type { Recipe } from '@/catalog/recipes';
 import { useAutoCookPlanStore, useExplorePlanStore } from '@/records/cookingPlan/store';
 import { AUTO_COOK_MAX_DISHES } from '@/records/cookingPlan';
 
 /** 按当前排序和清单剩余容量预览。做菜与探索分别订阅各自的清单。 */
-export function useRecipePlans(recipes: readonly CuisineRecipe[]) {
+export function useRecipePlans(recipes: readonly Recipe[]) {
   const autoCookCount = useAutoCookPlanStore(state => state.plan.entries.length);
   const entries = useExplorePlanStore(state => state.plan.entries);
   const addMany = useExplorePlanStore(state => state.addMany);

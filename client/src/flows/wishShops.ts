@@ -9,14 +9,14 @@ import { useAppStore } from '@/stores/appStore';
 import { useWishlistStore } from '@/records/wishlist/store';
 import type { LivingItem } from '@/catalog/livingCatalog';
 import { loggers } from '@/utils/logger';
-import { giftsBought, type NeighborRecordView } from '@/records/neighbors';
+import { giftsBought, type NeighborRecord } from '@/records/neighbors';
 import { groupWishes, DAILY_PURCHASES, MAX_SHOP_WISHES } from '@/records/wishlist';
 import { aggregatorFetch, aggregatorWindowKey } from '@/services/aggregatorService';
 import { watchJournal } from '@/utils/hostClient';
 import { fetchOwnNeighborRecord } from '@/records/neighbors/store';
 import { normalizeVisitStarCode } from '@/services/starVisitService';
 
-const LISTINGS_PER_WISH = 50;
+const LISTINGS_PER_ITEM = 50;
 /** 连着几件都查不了，就不再往下查 */
 const MAX_FAILURES = 2;
 const GONE = ['closed', 'fulfilled', 'sold_out', 'sold', 'completed'];
@@ -43,7 +43,7 @@ interface WishShops {
   /** 不算买来送友邻的，还能买几件，和它是哪个账号、哪一天的 */
   quota: { account: string | null; day: string; left: number };
   /** 愿望单那个账号送过友邻什么（`loadGiven`）。没读出来时 `error` 是原因，当作没有送过 */
-  given: { account: string | null; sent: NeighborRecordView['sent']; error: string | null };
+  given: { account: string | null; sent: NeighborRecord['sent']; error: string | null };
 }
 
 export const shopDay = () => aggregatorWindowKey('shop_items');
@@ -54,11 +54,11 @@ export const useWishShops = create<WishShops>(() => ({
 }));
 
 /** 今天买来送友邻的 */
-const gifts = (sent: NeighborRecordView['sent']) => giftsBought(sent, petitServerDayKey(Date.now(), useAppStore.getState().gameServer));
+const gifts = (sent: NeighborRecord['sent']) => giftsBought(sent, petitServerDayKey(Date.now(), useAppStore.getState().gameServer));
 const pieces = (count: number) => Math.min(DAILY_PURCHASES, Math.max(0, Math.round(count)));
 
 /** 一个账号今天还能买几件：减去它买来送友邻的，那些记在它的友邻记录里（`sent`），撤销送礼就加回来。换了一天就重新是全部 */
-export const purchasesLeft = ({ quota }: Pick<WishShops, 'quota'>, account: string | null, sent: NeighborRecordView['sent']): number =>
+export const purchasesLeft = ({ quota }: Pick<WishShops, 'quota'>, account: string | null, sent: NeighborRecord['sent']): number =>
   pieces((quota.account === account && quota.day === shopDay() ? quota.left : DAILY_PURCHASES) - gifts(sent));
 
 /**
@@ -122,7 +122,7 @@ const onSale = (listing: AggregatorItem) => !GONE.includes(String(listing.status
 
 /** 今天谁的店在卖这件东西 */
 async function sellersOf(name: string, day: string): Promise<string[]> {
-  const response = await aggregatorFetch<AggregatorListData>({ endpoint: 'shop_items', search: name, page: 1, limit: LISTINGS_PER_WISH });
+  const response = await aggregatorFetch<AggregatorListData>({ endpoint: 'shop_items', search: name, page: 1, limit: LISTINGS_PER_ITEM });
   if (response.stale || response.windowKey !== day) throw new Error('不是今天的数据');
   return (response.data.items ?? [])
     .filter((listing) => String(listing.item_name ?? '').trim() === name && onSale(listing))

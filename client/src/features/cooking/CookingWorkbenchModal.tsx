@@ -22,9 +22,9 @@ import {
   handbookSelected,
   type HandbookLayout,
 } from '@/components/ui/HandbookUI';
-import { CookingCatalogGridCard, CookingCatalogList } from './RecipeCards';
+import { RecipeGridCard, RecipeList } from './RecipeCards';
 import { cookingMaterialName } from '@/catalog/cookingMaterialName';
-import { cookingItems, cuisineById } from '@/catalog/handbookCooking';
+import { cookingItems, recipeById } from '@/catalog/handbookCooking';
 import { useTranslation } from 'react-i18next';
 import { AlbumControls } from '@/components/items/AlbumControls';
 import clsx from 'clsx';
@@ -42,7 +42,7 @@ import {
 import {
   BUFF_FAMILIES,
   COOKING_APPLIANCES,
-  CUISINE_RECIPES,
+  RECIPES,
   DISH_CATEGORIES,
   DISH_QUALITIES,
   getApplianceLabel,
@@ -55,7 +55,7 @@ import {
   getRecipeName,
   type BuffFamilyId,
   type CookingApplianceId,
-  type CuisineRecipe,
+  type Recipe,
   type DishCategoryId,
   type DishQuality,
 } from '@/catalog/recipes';
@@ -77,7 +77,7 @@ import { useRecipeNavigation } from '@/features/cooking/useRecipeNavigation';
 import { useRecipeRecord } from '@/features/cooking/useRecipeRecord';
 import { useRecipePlans } from '@/features/cooking/useRecipePlans';
 
-function BuffBadge({ recipe }: { recipe: CuisineRecipe }) {
+function BuffBadge({ recipe }: { recipe: Recipe }) {
   const { t } = useTranslation();
   if (recipe.buffFamily === 'none') {
     return (
@@ -152,7 +152,7 @@ export function CookingWorkbenchModal({
     cuisineRecord, inventory, owned, albumKnown, isLocked, statusById, cookableById, uncookedById,
     statusChipOptions, markOwned, toggleOwned, setCategoryOwnedAll, markZeroRareOwned,
   } = useRecipeRecord(open);
-  const planButton = (recipe: CuisineRecipe) => <PlanButton recipe={recipe} info={statusById.get(recipe.id)} />;
+  const planButton = (recipe: Recipe) => <PlanButton recipe={recipe} info={statusById.get(recipe.id)} />;
   // 切到没有库存的账号时「库存可做」按钮会隐藏，这里一并关掉这个筛选，免得列表变空又看不到是谁筛掉的
   if (!inventory && statusFilters.cookableOnly) setStatusFilters((prev) => ({ ...prev, cookableOnly: false }));
 
@@ -164,7 +164,7 @@ export function CookingWorkbenchModal({
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const r of CUISINE_RECIPES) {
+    for (const r of RECIPES) {
       counts[r.category] = (counts[r.category] ?? 0) + 1;
     }
     return counts;
@@ -172,7 +172,7 @@ export function CookingWorkbenchModal({
 
   const levelChipOptions = useMemo(() => {
     const counts = new Map<UnlockLevelKey, number>();
-    for (const recipe of CUISINE_RECIPES) {
+    for (const recipe of RECIPES) {
       const key = unlockLevelKey(recipe);
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -244,12 +244,12 @@ export function CookingWorkbenchModal({
     setShowCollection((value) => !value);
   };
 
-  const totalRecipes = CUISINE_RECIPES.length;
+  const totalRecipes = RECIPES.length;
 
   const applianceStats = useMemo(
     () =>
       COOKING_APPLIANCES.map((app) => {
-        const list = CUISINE_RECIPES.filter((r) => r.appliance === app.id);
+        const list = RECIPES.filter((r) => r.appliance === app.id);
         const count = list.filter((r) => owned.has(r.id)).length;
         return {
           ...app,
@@ -264,7 +264,7 @@ export function CookingWorkbenchModal({
   const categoryStats = useMemo(
     () =>
       DISH_CATEGORIES.map((cat) => {
-        const list = CUISINE_RECIPES.filter((r) => r.category === cat.id);
+        const list = RECIPES.filter((r) => r.category === cat.id);
         return {
           id: cat.id,
           label: getCategoryLabel(cat.id),
@@ -742,7 +742,7 @@ export function CookingWorkbenchModal({
                   >
                     {filteredRecipes.map((recipe) => {
                       return (
-                        <CookingCatalogGridCard
+                        <RecipeGridCard
                           key={recipe.id}
                           recipe={recipe}
                           onOpen={() => openDetail(recipe.id)}
@@ -763,7 +763,7 @@ export function CookingWorkbenchModal({
                     })}
                   </div>
                 ) : (
-                  <CookingCatalogList
+                  <RecipeList
                     recipes={filteredRecipes}
                     highlight={highlight}
                     onOpen={openDetail}
@@ -777,7 +777,7 @@ export function CookingWorkbenchModal({
                           uncooked={uncookedById.get(recipeId) ?? null}
                           compact
                         />
-                        {cuisineById.get(recipeId) && planButton(cuisineById.get(recipeId)!)}
+                        {recipeById.get(recipeId) && planButton(recipeById.get(recipeId)!)}
                       </>
                     )}
                   />

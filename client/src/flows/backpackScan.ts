@@ -3,14 +3,14 @@ import { create } from 'zustand';
 import i18n from '@/i18n';
 import { loadLivingCatalogs, markCollected } from '@/records/album';
 import {
-  BAG_SECTIONS,
-  bagEntry,
+  BACKPACK_SECTIONS,
+  entryOf,
   bagShelves,
   collectedInBag,
   countBag,
   materialShelf,
   type BagResults,
-  type BagSectionId,
+  type BackpackSectionId,
   type BagShelves,
   starSlots,
   type BackpackView,
@@ -18,28 +18,28 @@ import {
 import { loggers } from '@/utils/logger';
 import { queueWrite } from '@/records/account';
 import { editBackpack, fetchBackpack, saveBackpackScan } from '@/records/inventory/store';
-import type { CuisineInventory, EnteredCounts } from '@/records/cooking';
+import type { Inventory, EnteredCounts } from '@/records/cooking';
 import { watchJournal } from '@/utils/hostClient';
-import { createScanRun, type ScanProgress, type ScanReport } from '@/runs';
+import { createScanRun, type RunProgress, type TaskReport } from '@/runs';
 
-interface BagReport extends ScanReport {
+interface BackpackReport extends TaskReport {
   results?: BagResults | null;
 }
 
-interface BagState extends ScanProgress {
-  sections: BagSectionId[];
+interface BackpackScanState extends RunProgress {
+  sections: BackpackSectionId[];
   /** shelves 和 ingredients 是哪个账号的；还没读到时为 null */
   account: string | null;
   shelves: BagShelves;
   /** 其中的食材，按星级分开的数量 */
-  ingredients: CuisineInventory | null;
+  ingredients: Inventory | null;
   /** 识别到账号以前记下的还单独留着，没有并进这个账号 */
   beforeAccount: boolean;
   /** 存过的件数读不出来 */
   loadFailed: boolean;
 }
 
-export const useBag = create<BagState>(() => ({
+export const useBackpackScan = create<BackpackScanState>(() => ({
   busy: false,
   stopping: false,
   sections: ['furniture'],
@@ -56,18 +56,18 @@ let unwatch: (() => void) | null = null;
 let requests = 0;
 
 function show(request: number, { selected_key: account, sections, ingredients, before_account: beforeAccount = false }: BackpackView): void {
-  if (request === requests) useBag.setState({ account, shelves: bagShelves(sections, ingredients), ingredients, beforeAccount, loadFailed: false });
+  if (request === requests) useBackpackScan.setState({ account, shelves: bagShelves(sections, ingredients), ingredients, beforeAccount, loadFailed: false });
 }
 
 /** 读出当前账号存过的件数；之后别处存了新的会自动重读 */
-export async function loadBagShelves(): Promise<void> {
-  unwatch ??= watchJournal('cuisine-record-changed', () => void loadBagShelves());
+export async function loadBackpack(): Promise<void> {
+  unwatch ??= watchJournal('cuisine-record-changed', () => void loadBackpack());
   const request = ++requests;
   try {
     show(request, await fetchBackpack());
   } catch (error) {
     loggers.app.warn('读取背包记录失败:', error);
-    if (request === requests) useBag.setState({ loadFailed: true });
+    if (request === requests) useBackpackScan.setState({ loadFailed: true });
   }
 }
 
@@ -80,12 +80,12 @@ function notifyToast(kind: 'success' | 'error', message: string): void {
  * 记给页面上显示的那个账号，上一次改的写完再写这一次。没有存下时提示、重读，返回 false
  */
 export async function setMaterialCount(id: string, counts: EnteredCounts): Promise<boolean> {
-  const { account, shelves } = useBag.getState();
+  const { account, shelves } = useBackpackScan.getState();
   const shelf = materialShelf(id);
   // 食材的记录里没有「拿掉」，删了就分不清是没有还是没看过，所以写成 0
   const change = shelf === 'ingredients' ? counts ?? Array<number>(starSlots(id)).fill(0) : counts?.[0] || null;
   // 别的页签里也有时是同一份，那边以前数到的一起拿掉，不然拿掉以后又变回旧数
-  const elsewhere = BAG_SECTIONS.filter((key) => key !== shelf && bagEntry(shelves[key], id));
+  const elsewhere = BACKPACK_SECTIONS.filter((key) => key !== shelf && entryOf(shelves[key], id));
   try {
     if (account === null) throw new Error('还没有读到背包记录');
     await queueWrite(account, async () => {
@@ -95,32 +95,32 @@ export async function setMaterialCount(id: string, counts: EnteredCounts): Promi
         ...Object.fromEntries(elsewhere.map((key) => [key, { [id]: null }])),
       });
       // 排队时换了账号的，不把页面换回去
-      if (useBag.getState().account === account) show(request, view);
+      if (useBackpackScan.getState().account === account) show(request, view);
     });
     return true;
   } catch (error) {
     loggers.app.warn('保存手动改的件数失败:', error);
-    void loadBagShelves();
+    void loadBackpack();
     notifyToast('error', i18n.t('bag.saveFailed'));
     return false;
   }
 }
 
 /** 打开窗口时只选当前页面的那几类 */
-export function presetBagSection(section: BagSectionId | readonly BagSectionId[]): void {
-  if (!scan.running()) useBag.setState({ sections: typeof section === 'string' ? [section] : [...section] });
+export function presetBackpackSection(section: BackpackSectionId | readonly BackpackSectionId[]): void {
+  if (!scan.running()) useBackpackScan.setState({ sections: typeof section === 'string' ? [section] : [...section] });
 }
 
-export function toggleBagSection(section: BagSectionId): void {
-  const { sections } = useBag.getState();
+export function toggleBackpackSection(section: BackpackSectionId): void {
+  const { sections } = useBackpackScan.getState();
   if (scan.running() || (sections.includes(section) && sections.length === 1)) return;
-  useBag.setState({
-    sections: BAG_SECTIONS.filter((key) => (key === section ? !sections.includes(key) : sections.includes(key))),
+  useBackpackScan.setState({
+    sections: BACKPACK_SECTIONS.filter((key) => (key === section ? !sections.includes(key) : sections.includes(key))),
   });
 }
 
 /** 把报告里读完的几类存进扫描时登录的账号，并把其中的生物、家具和服装标成已收集 */
-async function keepResults(report: BagReport, signal: AbortSignal): Promise<void> {
+async function keepResults(report: BackpackReport, signal: AbortSignal): Promise<void> {
   const living = (['furniture', 'clothing'] as const).filter((section) => report.results?.[section]);
   await loadLivingCatalogs(living);
   signal.throwIfAborted();
@@ -134,7 +134,7 @@ async function keepResults(report: BagReport, signal: AbortSignal): Promise<void
       // 扫描后换了账号：页面显示的是现在的账号，不能换成刚存下的这份
       // 图鉴的收集进度不分账号，另一个账号的东西不往里标
       scan.addLine(i18n.t('bag.otherAccount'));
-      void loadBagShelves();
+      void loadBackpack();
       return;
     }
   } catch (error) {
@@ -150,17 +150,17 @@ async function keepResults(report: BagReport, signal: AbortSignal): Promise<void
   }
 }
 
-const scan = createScanRun<BagReport>({
+const scan = createScanRun<BackpackReport>({
   instanceId: 'maapetit-bag-scan',
   taskName: 'bag_scan',
   entry: 'MaaPetit_BagScanNext',
   report: 'bag-scan',
   texts: 'bag',
-  state: { get: useBag.getState, set: useBag.setState },
+  state: { get: useBackpackScan.getState, set: useBackpackScan.setState },
   hasResults: ({ results }) => Object.keys(results ?? {}).length > 0,
   keepsPartial: true,
   keep: keepResults,
 });
 
-export const stopBagScan = scan.stop;
-export const startBagScan = (): Promise<void> => scan.start({ tabs: useBag.getState().sections });
+export const stopBackpackScan = scan.stop;
+export const startBackpackScan = (): Promise<void> => scan.start({ tabs: useBackpackScan.getState().sections });

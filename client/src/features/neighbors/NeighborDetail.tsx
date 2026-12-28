@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { daysUntilBirthday, handbookName, hasNeighborText, neighborBondUnlock, neighborText } from '@/catalog/gameNames';
-import { cuisineByName } from '@/catalog/handbookCooking';
+import { recipeByName } from '@/catalog/handbookCooking';
 import { neighborById, type Gift, type neighbors } from '@/catalog/handbookNeighbors';
 import { HandbookHero, HandbookLink, HandbookSection, handbookControl } from '@/components/ui/HandbookUI';
 import { isletById } from '@/catalog/handbookStarsea';
@@ -54,7 +54,7 @@ export function NeighborDetail({
   const isZh = language.toLowerCase().startsWith('zh');
   // Player nicknames have no official non-Chinese source; show only translated ones for non-zh locales.
   const playerNicknames = (isZh ? neighbor.playerNicknames : neighbor.playerNicknames.filter((nick) => hasNeighborText(nick, language))).map(nt);
-  const recipe = cuisineByName.get(neighbor.recipe.names['zh-CN']);
+  const recipe = recipeByName.get(neighbor.recipe.names['zh-CN']);
   const friend = neighbor.friendId ? neighborById.get(neighbor.friendId) : undefined;
   const birthday = daysUntilBirthday(neighbor.birthday.month, neighbor.birthday.day);
 

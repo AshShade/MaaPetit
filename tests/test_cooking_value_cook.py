@@ -28,8 +28,8 @@ from maapetit.agent.cooking.value.l4.value_plan import (
     sale,
     schedule,
 )
-from maapetit.agent.cooking.recipes.l2.recipe_list import CookingCatalogVision
-from maapetit.agent.cooking.recipes.l3.recipe_list import PENDING, RecipeCatalogMacros
+from maapetit.agent.cooking.recipes.l2.recipe_list import RecipeListVision
+from maapetit.agent.cooking.recipes.l3.recipe_list import PENDING, RecipeListMacros
 from maapetit.agent.cooking.slots.l2.picker import SlotIcon
 from maapetit.agent.cooking.stove.l3.stove import CookRun
 from maapetit.agent.layers.l1 import Observation
@@ -220,7 +220,7 @@ class SelectedDishTest(unittest.TestCase):
 
     def selected(self, *panels):
         self.ops = self.Ops(*panels)
-        return RecipeCatalogMacros(CookingCatalogVision(self.ops), None).selected_dish({"时鱼汤", "果香鱼壶"})
+        return RecipeListMacros(RecipeListVision(self.ops), None).selected_dish({"时鱼汤", "果香鱼壶"})
 
     def test_the_word_on_the_panel_is_the_proficiency(self):
         for word, tier in (("入门", 1), ("掌握", 2), ("熟练", 3), ("完美", 4)):
@@ -238,7 +238,7 @@ class SelectedDishTest(unittest.TestCase):
         self.ops = self.Ops(("", ""))
         self.ops.stopped = True
         with self.assertRaises(TaskStopped):
-            RecipeCatalogMacros(CookingCatalogVision(self.ops), None).selected_dish({"时鱼汤"})
+            RecipeListMacros(RecipeListVision(self.ops), None).selected_dish({"时鱼汤"})
 
 
 FISH = [(68 * column, 196) for column in range(3, 10)]

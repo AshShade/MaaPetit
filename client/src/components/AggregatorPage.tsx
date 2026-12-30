@@ -1,8 +1,8 @@
 import { useTabEntry } from '@/components/ui/useTabEntry';
 import { catalogTagLabel } from '@/i18n/catalogLabels';
-import { marketSource, serverForSource, AGGREGATOR_SOURCES, type AggregatorSource } from '@/types/config';
+import { AGGREGATOR_SOURCES } from '@/types/config';
 import { aggregatorWindowStartMs, pickItemStarCode } from '@/market/listingRules';
-import { SortControl, selectedSort, type SortField } from './ui/SortControl';
+import { SortControl } from './ui/SortControl';
 import { CropPriceListings, cropLayout } from './aggregator/CropPriceListings';
 import { VirtualMarketRows } from './aggregator/VirtualMarketRows';
 import { GlennShop, shopLayout } from './aggregator/GlennShop';
@@ -16,17 +16,15 @@ import { useOptionalShell, type ShellContextValue } from './shell/ShellContext';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { flushSaveConfigAsync, useAppStore } from '@/stores/appStore';
-import { invoke } from '@tauri-apps/api/core';
-import { useWeixinSession } from '@/utils/weixinSession';
+import { useAppStore } from '@/stores/appStore';
 import { isTauri } from '@/utils/paths';
 import { maskUid } from '@/utils/uid';
 import { Clock, FunnelX, RefreshCw, Plus, ExternalLink, LayoutGrid, List, UserRound, Heart, ShoppingCart, Copy, HandHeart, Check, PackageX, Flag, ClipboardList, TrendingUp, House, Globe, Search } from 'lucide-react';
 import { useIsMobile, useMediaQuery } from '@/hooks/useIsMobile';
 import { useStarVisitAvailability } from '@/hooks/useStarVisitAvailability';
-import { aggregatorFetch, aggregatorMutate, getAggregatorClientToken, getAggregatorIdentity, getAggregatorIdentityStore, getAggregatorOwnerTokens, setAggregatorOwnerToken, vegetablePrices, type CropPrice } from '@/services/aggregatorService';
-import type { AggregatorChannel, AggregatorFetchResponse, AggregatorItem, AggregatorListData, AggregatorMutateRequest, WantedOffersData } from '@/market/contract';
-import { marketCardGrid, shopCardGrid, CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, buildAggregatorPageView, formatPagePrices, resetDuration, formatItemTimestamp, getChannelSiteUrl, getItemAuthorName, getItemAuthorUid, getItemStarCode, getItemLikes, getItemOfferCount, getItemDisplayPrice, getWantedMatchChannel, nextChannelResetMs, loadSavedViewMode, saveViewMode, copyTextToClipboard, openExternalUrl, getMyWantedOfferIds, setMyWantedOfferId, validateIdentityInput, type AggregatorViewMode, type LocalItemOrder } from './aggregator/aggregatorUtils';
+import { aggregatorFetch, aggregatorMutate, getAggregatorClientToken, getAggregatorIdentity, getAggregatorIdentityStore, setAggregatorOwnerToken, type CropPrice } from '@/services/aggregatorService';
+import type { AggregatorChannel, AggregatorItem, WantedOffersData } from '@/market/contract';
+import { marketCardGrid, shopCardGrid, CHANNEL_OWNER_ENDPOINT, FEATURED_FLOWER_TYPES, formatPagePrices, resetDuration, formatItemTimestamp, getChannelSiteUrl, getItemAuthorName, getItemAuthorUid, getItemStarCode, getItemLikes, getItemOfferCount, getItemDisplayPrice, getWantedMatchChannel, copyTextToClipboard, openExternalUrl, setMyWantedOfferId, validateIdentityInput, type AggregatorViewMode, getAggregatorErrorKey, getVegetableReportTarget } from './aggregator/aggregatorUtils';
 import { AggregatorDialog, Field, inputClass, buttonClass, primaryClass } from './aggregator/AggregatorDialog';
 import { IdentityDialog, IdentityFields, IdentitySwitcher, PublishDialog } from './aggregator/AggregatorForms';
 import { MyPostsDialog } from './aggregator/MyPostsDialog';
@@ -35,50 +33,28 @@ import { resolveAggregatorItemIcons } from './aggregator/aggregatorIcons';
 import { AggregatorItemVisual } from './aggregator/AggregatorItemVisual';
 import type { TabRailItem } from './ui/TabRail';
 import { marketItemName } from './aggregator/aggregatorLocale';
-import { shopCatalogItems } from './aggregator/shopCatalogFallback';
 import { AggregatorShopFilterBar } from './aggregator/AggregatorShopFilterBar';
 import {
-  clearShopFilterGroup,
-  collectAggregatorShopFacets,
-  CORE_SHOP_CATEGORIES,
-  EMPTY_SHOP_FACETS,
-  EMPTY_SHOP_FILTERS,
   extractShopItemMetadata,
   formatShopClassificationBadge,
-  hasActiveShopFilters,
-  removeShopFilterChip,
   SHOP_COLOR_SWATCHES,
-  toggleShopFilterValue,
-  type AggregatorShopFilters,
-  type ShopFilterGroupKey,
 } from './aggregator/aggregatorShopFilters';
-import { useShopCollection } from './aggregator/shopCollection';
 import { StarCode, StarVisitButton } from './aggregator/StarVisitButton';
-import { loadShoppingList, MAX_SHOPPING_ITEMS, normalizeShoppingName, planShoppingRemoval, saveShoppingList, setShoppingQuantity, type ShoppingItem } from '@/aggregator/shoppingList';
+import { normalizeShoppingName } from '@/aggregator/shoppingList';
 import { QuantityControl, ShoppingList } from './aggregator/ShoppingList';
-import { aggregatorLikeKey, loadAggregatorLikes, optimisticAggregatorLikeCount, rollbackAggregatorLikeCount, saveAggregatorLikes, setAggregatorLikeState } from './aggregator/aggregatorLikes';
-import {
-  AGGREGATOR_ITEM_SUBSCRIPTIONS_UPDATED,
-  loadAggregatorItemSubscriptions,
-  saveAggregatorItemSubscriptions,
-} from '@/aggregator/aggregatorItemSubscriptions';
-import type { AggregatorItemSubscription } from '@/aggregator/aggregatorItemSubscriptions';
+import { aggregatorLikeKey } from './aggregator/aggregatorLikes';
 import { AggregatorVegetablePriceSubscriptionsPanel } from './aggregator/AggregatorVegetablePriceSubscriptionsPanel';
-import { AGGREGATOR_VEGETABLE_PRICE_SUBSCRIPTIONS_UPDATED, loadAggregatorVegetablePriceSubscriptions, saveAggregatorVegetablePriceSubscriptions } from '@/aggregator/aggregatorVegetablePriceSubscriptions';
-import type { AggregatorVegetablePriceSubscription } from '@/aggregator/aggregatorVegetablePriceSubscriptions';
 import clsx from 'clsx';
-import { feedFailureDetail, getAggregatorErrorKey, getVegetableReportTarget } from './aggregator/aggregatorUtils';
-import { marketFor, useMarketFeed } from './aggregator/useMarketFeed';
+import { activeListingStatus } from '@/features/aggregator/channelState';
+import { useAggregatorChannel } from '@/features/aggregator/useAggregatorChannel';
+import { useAggregatorSubscriptions } from '@/features/aggregator/useAggregatorSubscriptions';
 import {
   useStarVisitStore,
   type StarVisitAvailability,
   type StarVisitState,
 } from '@/services/starVisitService';
 
-type Overlay = { type: 'removeShoppingItem'; product: Omit<ShoppingItem, 'quantity'> } | { type: 'identity' } | { type: 'my_posts' } | { type: 'publish' } | { type: 'confirm'; item: AggregatorItem; action: AggregatorMutateRequest } | { type: 'help'; item: AggregatorItem } | { type: 'offers'; item: AggregatorItem } | { type: 'matches'; items: AggregatorItem[] } | { type: 'report_risk'; item: AggregatorItem } | null;
-type AggregatorPanel = 'channel' | 'shoppingList' | 'priceSubscriptions';
-const activeStatus = (item: AggregatorItem) => !['closed', 'fulfilled', 'sold_out', 'sold', 'completed'].includes(String(item.status ?? 'active'));
-const EMPTY_OWNERS: Record<string, string> = {};
+const activeStatus = activeListingStatus;
 
 const tradeCardLayout = 'mp-card min-w-0 p-3 flex flex-col gap-2';
 const tradeItemLayout = 'flex items-center gap-2 min-w-0 @min-[480px]:@max-[680px]:col-span-full';
@@ -178,20 +154,56 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
   const isDesktopRuntime = isTauri();
-  const externalNotification = useAppStore((state) => state.externalNotification);
-  const aggregatorSource = useAppStore((state) => marketSource(state.gameServer));
-  const market = marketFor(aggregatorSource);
-  const visibleChannels = market.channels;
-  const publishIcon = market.canPost ? <Plus className="size-4" /> : <ExternalLink className="size-4" />;
-  const { canReceiveAutomatically } = useWeixinSession();
-  const [notificationConfigured, setNotificationConfigured] = useState<boolean | null>(null);
   const starVisit = useStarVisitStore();
   const starVisitAvailability = useStarVisitAvailability();
-  // 从花朵图鉴「去聚合站搜」跳来时，格连商店频道直接带着种子名搜索
-  const initialQuery = initialSearch ? marketItemName(initialSearch, i18n.language) : '';
-  const [channel, setChannel] = useState<AggregatorChannel>('shop'), [search, setSearch] = useState(initialQuery), [debounced, setDebounced] = useState(initialQuery);
-  const [exactShopTarget, setExactShopTarget] = useState<{ display: string; canonical: string } | null>(null);
-  const currentSiteUrl = getChannelSiteUrl(channel, aggregatorSource, i18n.language);
+  const model = useAggregatorChannel({
+    initialSearch,
+    initialPanel,
+    clearInitialSearch,
+    isDesktopRuntime,
+    language: i18n.language,
+    t,
+  });
+  const {
+    source: aggregatorSource,
+    market,
+    currentSiteUrl,
+    channel,
+    activePanel,
+    setActivePanel,
+    switchSource,
+    switchChannel,
+    trade,
+    useShopCatalog,
+    overlay,
+    setOverlay,
+    view,
+    changeViewMode,
+    search,
+    filters,
+    shop,
+    feed: feedGroup,
+    pageView,
+    actions,
+    openMatchInChannel,
+  } = model;
+  const visibleChannels = market.channels;
+  const feed = feedGroup.state;
+  const { isProductCatalog, items, listings, total } = pageView;
+  const {
+    notificationConfigured,
+    shoppingList,
+    quantities,
+    totalQuantity,
+    changeQuantity,
+    subscriptions,
+    saveSubscriptions,
+    reminderProduct,
+    setReminderProduct,
+    priceSubscriptions,
+    savePriceSubscriptions,
+  } = useAggregatorSubscriptions({ activePanel, isDesktopRuntime, setOverlay, t });
+  const publishIcon = market.canPost ? <Plus className="size-4" /> : <ExternalLink className="size-4" />;
   const handlePublishClick = () => {
     if (!market.canPost) {
       void openExternalUrl(currentSiteUrl).catch(() => toast.error(t('aggregator.operationFailed')));
@@ -199,268 +211,17 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
     }
     setOverlay({ type: 'publish' });
   };
-  const [serverSearchFallback, setServerSearchFallback] = useState(false);
-  const [flower, setFlower] = useState(''), [habitat, setHabitat] = useState(false);
-  const [priceSort, setPriceSort] = useState('');
-  const [shopFilters, setShopFilters] = useState<AggregatorShopFilters>(EMPTY_SHOP_FILTERS);
-  const [uncollectedOnly, setUncollectedOnly] = useState(false);
-  const canFilterCollection = channel === 'shop' && aggregatorSource === 'cn';
-  const filterCollection = canFilterCollection && uncollectedOnly;
-  const shopCollection = useShopCollection(filterCollection);
-  const [shopFilterOpen, setShopFilterOpen] = useState(false);
-  const [view, setView] = useState<AggregatorViewMode>(loadSavedViewMode), [offerIds, setOfferIds] = useState(getMyWantedOfferIds);
-  const [overlay, setOverlay] = useState<Overlay>(null), [busyKeys, setBusyKeys] = useState<string[]>([]);
-  const [shoppingList, setShoppingList] = useState(loadShoppingList), [activePanel, setActivePanel] = useState<AggregatorPanel>(isDesktopRuntime && initialPanel ? initialPanel : 'channel');
-  useEffect(() => {
-    if (!isDesktopRuntime || (activePanel !== 'shoppingList' && activePanel !== 'priceSubscriptions')) return;
-    let active = true;
-    setNotificationConfigured(null);
-    void flushSaveConfigAsync().then(async () => {
-      if (active) return invoke<boolean>('subscription_notification_available');
-    }).then(
-      available => { if (active && available !== undefined) setNotificationConfigured(available); },
-      () => { if (active) setNotificationConfigured(false); },
-    );
-    return () => { active = false; };
-  }, [activePanel, isDesktopRuntime, externalNotification, canReceiveAutomatically]);
-  const [subscriptions, setSubscriptions] = useState(loadAggregatorItemSubscriptions);
-  const [reminderProduct, setReminderProduct] = useState<string | null>(null);
-  const [priceSubscriptions, setPriceSubscriptions] = useState(loadAggregatorVegetablePriceSubscriptions);
-  const [selectedOrder, setLocalOrder] = useState<LocalItemOrder>('recent');
-  const prevSourceRef = useRef(aggregatorSource);
-  const resetForSource = useCallback((source: AggregatorSource) => {
-    prevSourceRef.current = source;
-    setPriceSort('');
-    setFlower('');
-    setHabitat(false);
-    setShopFilters(EMPTY_SHOP_FILTERS);
-    setUncollectedOnly(false);
-    setShopFilterOpen(false);
-    setExactShopTarget(null);
-    setServerSearchFallback(false);
-    setOverlay(null);
-    setChannel(current => marketFor(source).channels.includes(current) ? current : 'shop');
-  }, []);
-  useEffect(() => {
-    if (prevSourceRef.current !== aggregatorSource) resetForSource(aggregatorSource);
-  }, [aggregatorSource, resetForSource]);
-  const switchSource = (source: AggregatorSource) => {
-    if (source === aggregatorSource) return;
-    resetForSource(source);
-    useAppStore.getState().setGameServer(serverForSource(source));
-  };
-  const trade = channel === 'consignment' || channel === 'wanted' || channel === 'featured_flower';
-  const useShopCatalog = channel === 'shop';
-  const hasShopFilters = useShopCatalog && (filterCollection || hasActiveShopFilters(shopFilters));
-  const byName: SortField<LocalItemOrder> = {
-    label: t('sorting.name'), value: 'name', direction: 'asc', reverse: 'nameDesc',
-  };
-  const fields: SortField<LocalItemOrder>[] = [];
-  if (useShopCatalog) {
-    fields.push({ label: t('aggregator.catalogPlanets'), value: 'planetsDesc', direction: 'desc', reverse: 'planetsAsc' });
-    fields.push(byName, { label: t('aggregator.price'), value: 'priceAsc', direction: 'asc', reverse: 'priceDesc' });
-  } else {
-    fields.push({ label: t('sorting.published'), value: 'recent', direction: 'desc', reverse: 'oldest' }, byName);
-    if (market.canPost) fields.push({ label: t('sorting.likes'), value: 'likes', direction: 'desc', reverse: 'likesAsc' });
-  }
-  const localOrder = selectedSort(fields, selectedOrder) ? selectedOrder : fields[0].value;
-  const pending = useRef(new Set<string>());
-  const [clientToken] = useState(getAggregatorClientToken);
-  const [initialLikes] = useState(() => loadAggregatorLikes(clientToken));
-  const likedItems = useRef(initialLikes);
-  const confirmedLikes = useRef(new Set(initialLikes));
-  const [liked, setLiked] = useState(() => new Set(initialLikes));
-  const searchTimer = useRef<number | null>(null);
-  const cancelSearchDebounce = () => { if (searchTimer.current !== null) { window.clearTimeout(searchTimer.current); searchTimer.current = null; } };
-  const applySearchImmediate = (next: string, exactCanonical?: string) => {
-    cancelSearchDebounce();
-    const trimmed = next.trim();
-    if (trimmed !== debounced) setServerSearchFallback(false);
-    setExactShopTarget(exactCanonical && trimmed ? { display: trimmed, canonical: exactCanonical } : null);
-    setSearch(next);
-    setDebounced(trimmed);
-  };
-  useEffect(() => {
-    const trimmed = search.trim();
-    if (trimmed === debounced) return;
-    searchTimer.current = window.setTimeout(() => { searchTimer.current = null; setDebounced(trimmed); }, 350);
-    return cancelSearchDebounce;
-  }, [search, debounced]);
-  const { query, feed, localFilters, aggregateAllPages, localPinyinSearch, habitatLocalPinyin, clientSearch } = useMarketFeed({
-    source: aggregatorSource, channel, language: i18n.language, search: debounced,
-    exact: exactShopTarget?.display === debounced ? exactShopTarget.canonical : null,
-    serverSearchFallback, filters: shopFilters, fullShop: filterCollection || selectedOrder !== 'recent',
-    habitat, flower,
-  });
-  const response = feed.response && feed.responseMatchesRequest !== false && feed.response.endpoint === query.endpoint && (!aggregateAllPages || feed.aggregated === true) && responseBelongsToWindow(feed.response, feed.now, aggregatorSource) ? feed.response : null;
-  const shopScopeKey = JSON.stringify([aggregatorSource, channel, debounced, habitat, shopFilters]);
-  const [shopSnapshot, setShopSnapshot] = useState<{
-    scopeKey: string;
-    response: AggregatorFetchResponse<AggregatorListData> | null;
-    items: AggregatorItem[];
-    aggregated: boolean;
-  }>({ scopeKey: '', response: null, items: [], aggregated: false });
-  const keepShopDisplayDuringScan = channel === 'shop'
-    && !response
-    && !hasShopFilters
-    && !feed.error
-    && !feed.reset
-    && shopSnapshot.scopeKey === shopScopeKey
-    && shopSnapshot.response !== null
-    && responseBelongsToWindow(shopSnapshot.response, feed.now, aggregatorSource);
-  const displayResponse = response ?? (keepShopDisplayDuringScan ? shopSnapshot.response : null);
-  const effectiveLocalSearchPaginated = keepShopDisplayDuringScan ? shopSnapshot.aggregated : aggregateAllPages;
-  const season = useMemo(() => {
-    if (channel !== 'vegetable_price') return [];
-    if (feed.crops?.length) return feed.crops;
-    return [...new Set(displayResponse?.data.items.flatMap(item => vegetablePrices(item).map(row => row.crop)))];
-  }, [channel, feed.crops, displayResponse]);
-  const priceFields = season.map(crop => ({
-    crop, label: marketItemName(crop, i18n.language),
-    value: `desc:${crop}`, reverse: `asc:${crop}`, direction: 'desc' as const,
-  }));
-  const activePrice = priceFields.find(field => field.value === priceSort || field.reverse === priceSort) ?? priceFields[0];
-  const sortCrop = activePrice?.crop;
-  const ascending = activePrice?.reverse === priceSort;
-  // Rebuild the catalog on window rollover, not on every countdown tick.
-  const windowStart = aggregatorWindowStartMs(query.endpoint, feed.now, aggregatorSource);
-  const { isProductCatalog, baseItems, items, listings, total } = useMemo(
-    () => buildAggregatorPageView(channel, displayResponse, {
-      search: clientSearch,
-      shopFilters: useShopCatalog ? localFilters : undefined,
-      shopCollection,
-      localOrder,
-      cropOrder: sortCrop ? { crop: sortCrop, ascending } : undefined,
-      localSearchPaginated: effectiveLocalSearchPaginated,
-      continuous: true,
-      now: windowStart,
-      language: i18n.language, source: aggregatorSource,
-    }),
-    [channel, aggregatorSource, displayResponse, clientSearch, useShopCatalog, localFilters, shopCollection, localOrder, sortCrop, ascending, effectiveLocalSearchPaginated, windowStart, i18n.language],
-  );
   // Only the generic listing table switches to a compact view at this width.
   const isCompactList = useMediaQuery(view === 'list' && !trade && !isProductCatalog ? '(max-width: 1023px)' : 'not all');
-  useEffect(() => {
-    if (channel !== 'shop') {
-      setShopSnapshot(prev => (prev.scopeKey === '' && prev.response === null && prev.items.length === 0
-        ? prev
-        : { scopeKey: '', response: null, items: [], aggregated: false }));
-      return;
-    }
-    if (response) {
-      setShopSnapshot({ scopeKey: shopScopeKey, response, items: baseItems, aggregated: Boolean(feed.aggregated) });
-    } else {
-      setShopSnapshot(prev => (prev.scopeKey === shopScopeKey
-        ? prev
-        : { scopeKey: shopScopeKey, response: null, items: [], aggregated: false }));
-    }
-  }, [channel, shopScopeKey, response, baseItems, feed.aggregated]);
-  const facetSourceItems = useMemo(() => {
-    if (!useShopCatalog) return [];
-    const loaded = response ? baseItems : shopSnapshot.scopeKey === shopScopeKey ? shopSnapshot.items : [];
-    if (!market.groupedProducts) return loaded;
-    return loaded.concat(shopCatalogItems);
-  }, [useShopCatalog, market, response, baseItems, shopSnapshot, shopScopeKey]);
-  const shopFacets = useMemo(
-    () => (useShopCatalog
-      ? collectAggregatorShopFacets(facetSourceItems, shopFilters, {
-        defaultCategories: !debounced && !habitat && !(response && feed.aggregated) ? CORE_SHOP_CATEGORIES : undefined,
-      })
-      : EMPTY_SHOP_FACETS),
-    [useShopCatalog, facetSourceItems, shopFilters, debounced, habitat, response, feed.aggregated],
-  );
-  const appendPage = useCallback(() => { void feed.load(false, true); }, [feed.load]);
-  const shopScannedCount = response?.data.items?.length ?? 0;
-  const shopUpstreamTotal = Number(response?.data.pagination?.upstreamTotal ?? response?.data.pagination?.total ?? shopScannedCount);
-  const toggleShopFilter = (group: ShopFilterGroupKey, value: string) => {
-    const normalized = value.trim();
-    if (!normalized) return;
-    setShopFilters(current => toggleShopFilterValue(current, group, normalized, facetSourceItems));
-  };
-  const clearShopGroup = (group: ShopFilterGroupKey) => {
-    setShopFilters(current => clearShopFilterGroup(current, group, facetSourceItems));
-  };
-  const removeShopChip = (group: ShopFilterGroupKey, value: string) => {
-    setShopFilters(current => removeShopFilterChip(current, group, value, facetSourceItems));
-  };
-  const clearShopFiltersOnly = () => {
-    setShopFilters(EMPTY_SHOP_FILTERS);
-    setUncollectedOnly(false);
-  };
-  const owners = market.canPost ? getAggregatorOwnerTokens(CHANNEL_OWNER_ENDPOINT[channel], feed.now) : EMPTY_OWNERS;
-  const cooldown = Math.max(0, Math.ceil(((response?.cooldownUntil ?? 0) - feed.now) / 1000));
-  const nextReset = market.hasResetSchedule ? nextChannelResetMs(channel, feed.now) : null;
-  const switchChannel = (next: AggregatorChannel) => {
-    if (next === channel) { setActivePanel('channel'); return; }
-    cancelSearchDebounce(); setChannel(next); setActivePanel('channel'); setSearch(''); setDebounced(''); setExactShopTarget(null); setServerSearchFallback(false); setPriceSort(''); setFlower(''); setHabitat(false); setShopFilters(EMPTY_SHOP_FILTERS); setUncollectedOnly(false); setShopFilterOpen(false); setLocalOrder('recent'); setOverlay(null);
-  };
-  const updateSearch = (value: string) => { setSearch(value); setExactShopTarget(null); setServerSearchFallback(false); };
-  useEffect(() => {
-    const refreshSubscriptions = () => setSubscriptions(loadAggregatorItemSubscriptions());
-    window.addEventListener(AGGREGATOR_ITEM_SUBSCRIPTIONS_UPDATED, refreshSubscriptions);
-    return () => window.removeEventListener(AGGREGATOR_ITEM_SUBSCRIPTIONS_UPDATED, refreshSubscriptions);
-  }, []);
-  useEffect(() => {
-    const refreshSubscriptions = () => setPriceSubscriptions(loadAggregatorVegetablePriceSubscriptions());
-    window.addEventListener(AGGREGATOR_VEGETABLE_PRICE_SUBSCRIPTIONS_UPDATED, refreshSubscriptions);
-    return () => window.removeEventListener(AGGREGATOR_VEGETABLE_PRICE_SUBSCRIPTIONS_UPDATED, refreshSubscriptions);
-  }, []);
-  const saveSubscriptions = (next: AggregatorItemSubscription[]) => {
-    if (!saveAggregatorItemSubscriptions(next)) return false;
-    setSubscriptions(next);
-    return true;
-  };
-  const savePriceSubscriptions = (next: AggregatorVegetablePriceSubscription[]) => {
-    if (!saveAggregatorVegetablePriceSubscriptions(next)) return false;
-    setPriceSubscriptions(next);
-    return true;
-  };
   const copy = useCallback(async (value: string) => {
     if (await copyTextToClipboard(value)) toast.success(t('aggregator.copied'));
     else toast.error(t('aggregator.copyFailed'));
   }, [t]);
-  const quantities = useMemo(() => new Map(shoppingList.map(item =>
-    [normalizeShoppingName(item.itemName), item.quantity])), [shoppingList]);
-  const totalQuantity = shoppingList.reduce((total, item) => total + item.quantity, 0);
-  const changeQuantity = (product: Omit<ShoppingItem, 'quantity'>, quantity: number, confirmed = false) => {
-    if (!quantities.has(normalizeShoppingName(product.itemName)) && shoppingList.length >= MAX_SHOPPING_ITEMS) {
-      toast.info(t('aggregator.shoppingLimit', { count: MAX_SHOPPING_ITEMS }));
-      return;
-    }
-    const key = normalizeShoppingName(product.itemName);
-    if (quantity === 0 && quantities.has(key)) {
-      const saved = loadAggregatorItemSubscriptions();
-      const { remaining, needsConfirmation } = planShoppingRemoval(product.itemName, saved);
-      if (needsConfirmation && !confirmed) {
-        setOverlay({ type: 'removeShoppingItem', product });
-        return;
-      }
-      if (remaining.length !== saved.length && !saveSubscriptions(remaining)) {
-        toast.error(t('aggregator.subscriptions.saveFailed'));
-        return;
-      }
-      if (key === reminderProduct) setReminderProduct(null);
-    }
-    const next = setShoppingQuantity(shoppingList, product, quantity);
-    setShoppingList(next);
-    saveShoppingList(next);
-  };
   const openNotificationSettings = () => {
     const store = useAppStore.getState();
     store.setSettingsTargetSection('notification');
     store.setCurrentPage('settings');
   };
-  // 页面已经开着时也要换到格连商店频道搜：每次跳来都按当前语言的物品名精确搜这种种子
-  useEffect(() => {
-    if (!initialSearch) return;
-    switchChannel('shop');
-    setHabitat(false);
-    clearShopFiltersOnly();
-    setShopFilterOpen(false);
-    applySearchImmediate(initialQuery, initialSearch);
-    clearInitialSearch?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialSearch, clearInitialSearch]);
   const desktopTabs = useMemo<TabRailItem<string>[]>(() => {
     return [
       {
@@ -516,52 +277,19 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
       switchChannel(nextValue.slice('channel:'.length) as AggregatorChannel);
     }
   };
-  const run = useCallback(async (key: string, request: AggregatorMutateRequest, refresh = true) => {
-    if (pending.current.has(key)) return false;
-    pending.current.add(key); setBusyKeys([...pending.current]);
-    try { await aggregatorMutate(request); if (refresh) await feed.load(true); return true; }
-    catch (cause) { toast.error(t(getAggregatorErrorKey(cause))); return false; }
-    finally { pending.current.delete(key); setBusyKeys([...pending.current]); }
-  }, [feed.load, t]);
-  const like = async (item: AggregatorItem, updateSeller?: (delta: number) => void) => {
-    const id = String(item.id), key = `like:${channel}:${id}`;
-    if (pending.current.has(key)) return;
-    const itemLikeKey = aggregatorLikeKey(channel, id);
-    const wasLiked = likedItems.current.has(itemLikeKey), nextLiked = setAggregatorLikeState(likedItems.current, itemLikeKey, !wasLiked);
-    likedItems.current = nextLiked; setLiked(nextLiked);
-    const countChange = optimisticAggregatorLikeCount(getItemLikes(item), wasLiked);
-    if (updateSeller) updateSeller(countChange.appliedDelta);
-    else feed.updateItem(id, old => ({ ...old, likes: countChange.next }));
-    const ok = await run(key, { action: 'like_item', id, data: { targetType: channel === 'vegetable_price' ? 'vegetable_price' : channel, likerToken: clientToken } }, false);
-    if (ok) {
-      confirmedLikes.current = setAggregatorLikeState(confirmedLikes.current, itemLikeKey, !wasLiked);
-      saveAggregatorLikes(clientToken, confirmedLikes.current);
-      return;
-    }
-    const rolledBack = setAggregatorLikeState(likedItems.current, itemLikeKey, wasLiked);
-    likedItems.current = rolledBack; setLiked(rolledBack);
-    saveAggregatorLikes(clientToken, confirmedLikes.current);
-    if (updateSeller) updateSeller(-countChange.appliedDelta);
-    else feed.updateItem(id, old => ({ ...old, likes: rollbackAggregatorLikeCount(getItemLikes(old), countChange.appliedDelta) }));
-  };
-  const searchSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const preserved = exactShopTarget && search.trim() === exactShopTarget.display ? exactShopTarget.canonical : undefined;
-    applySearchImmediate(search, preserved);
-  };
   const published = (matches: AggregatorItem[]) => { setOverlay(matches.length ? { type: 'matches', items: matches } : null); void feed.load(true); };
   const markingSoldOut = overlay?.type === 'confirm' && overlay.action.action === 'mark_consignment_sold_out';
   const compactBtn = `${buttonClass} ${trade ? 'mp-btn-xs' : 'mp-btn-sm'}`;
   const itemActions = (item: AggregatorItem, showCompletedInline = true, updateSeller?: (delta: number) => void) => {
-    const id = String(item.id), ownerToken = owners[id], isBusy = busyKeys.some(key => key.endsWith(`:${id}`));
+    const id = String(item.id), ownerToken = feedGroup.owners[id], isBusy = actions.busyKeys.some(key => key.endsWith(`:${id}`));
     const closeAction = channel === 'shop' ? 'close_shop_item' : channel === 'vegetable_price' ? 'delete_vegetable_price' : channel === 'consignment' ? 'delete_consignment_item' : 'close_wanted_item';
-    const actions: ReactNode[] = [];
+    const buttons: ReactNode[] = [];
     const writable = market.canPost && channel !== 'featured_flower' && !item.codes;
     if (writable) {
-      const isLiked = liked.has(aggregatorLikeKey(channel, id));
+      const isLiked = actions.liked.has(aggregatorLikeKey(channel, id));
       const itemLabel = String(item.item_name ?? item.title ?? '');
-      actions.push(
-        <button key="like" type="button" className={`mp-btn ${channel === 'vegetable_price' || trade ? 'mp-btn-xs px-1' : 'mp-btn-sm'} mp-btn-ghost mp-heart-btn ${isLiked ? 'is-liked' : ''} font-semibold tabular-nums`} disabled={isBusy} onClick={() => void like(item, updateSeller)} aria-label={`${t(isLiked ? 'aggregator.unlike' : 'aggregator.like')} ${itemLabel}`} aria-pressed={isLiked} data-mp-tooltip={t(isLiked ? 'aggregator.unlike' : 'aggregator.like')}><Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />{getItemLikes(item)}</button>,
+      buttons.push(
+        <button key="like" type="button" className={`mp-btn ${channel === 'vegetable_price' || trade ? 'mp-btn-xs px-1' : 'mp-btn-sm'} mp-btn-ghost mp-heart-btn ${isLiked ? 'is-liked' : ''} font-semibold tabular-nums`} disabled={isBusy} onClick={() => void actions.like(item, updateSeller)} aria-label={`${t(isLiked ? 'aggregator.unlike' : 'aggregator.like')} ${itemLabel}`} aria-pressed={isLiked} data-mp-tooltip={t(isLiked ? 'aggregator.unlike' : 'aggregator.like')}><Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />{getItemLikes(item)}</button>,
       );
     }
     if (channel === 'shop' && !updateSeller) {
@@ -574,7 +302,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
           catalogQuality: typeof item.catalog_quality === 'string' ? item.catalog_quality : undefined,
         };
         const add = t('aggregator.addShoppingItem');
-        actions.push(
+        buttons.push(
           <div key="cart" className={view === 'list' ? 'flex w-[94px] justify-center' : 'flex'}>
             {quantity > 0
               ? <QuantityControl item={{ ...product, quantity }} allowRemoval
@@ -593,20 +321,20 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
       }
     }
     if (writable && channel === 'vegetable_price' && !ownerToken && activeStatus(item)) {
-      actions.push(
+      buttons.push(
         <Button key="report-risk" variant="quiet" size="sm" iconOnly icon={<Flag size={15} />}
           ariaLabel={t('aggregator.reportRiskAction')} tooltip={t('aggregator.reportRiskAction')}
           onClick={() => setOverlay({ type: 'report_risk', item })} />,
       );
     }
     if (writable && ownerToken && activeStatus(item)) {
-      actions.push(
+      buttons.push(
         <button key="close" type="button" className={compactBtn} onClick={() => setOverlay({ type: 'confirm', item, action: { action: closeAction, id, data: { ownerToken } } })}>{channel === 'vegetable_price' || channel === 'consignment' ? t('common.delete') : t('aggregator.closePost')}</button>,
       );
     }
     if (writable && channel === 'consignment' && activeStatus(item)) {
       const ruleId = `consignment-sold-out-${id}`;
-      actions.push(
+      buttons.push(
         <button
           key="sold-out"
           type="button"
@@ -624,42 +352,29 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
     }
     if (writable && channel === 'wanted') {
       if (ownerToken) {
-        actions.push(
+        buttons.push(
           <button key="offers" type="button" className={`${compactBtn} mp-btn-selected`} onClick={() => setOverlay({ type: 'offers', item })}>{t('aggregator.viewHelpers')} ({getItemOfferCount(item)})</button>,
         );
       } else if (activeStatus(item)) {
-        if (offerIds.includes(id)) {
-          actions.push(
+        if (actions.offerIds.includes(id)) {
+          buttons.push(
             <span key="offered" className="inline-flex items-center gap-1 min-h-8 px-2 sm:px-2.5 rounded-md border border-success/35 bg-success/12 text-xs font-medium text-success whitespace-nowrap"><Check className="w-3.5 h-3.5" />{t('aggregator.offered')}</span>,
-            <button key="withdraw" type="button" disabled={isBusy} className={compactBtn} onClick={async () => { if (await run(`withdraw:${id}`, { action: 'withdraw_wanted_offer', id, data: { clientToken: getAggregatorClientToken() } })) setOfferIds(setMyWantedOfferId(id, false)); }}>{t('aggregator.withdraw')}</button>,
+            <button key="withdraw" type="button" disabled={isBusy} className={compactBtn} onClick={async () => { if (await actions.run(`withdraw:${id}`, { action: 'withdraw_wanted_offer', id, data: { clientToken: getAggregatorClientToken() } })) actions.setOfferIds(setMyWantedOfferId(id, false)); }}>{t('aggregator.withdraw')}</button>,
           );
         } else {
-          actions.push(
+          buttons.push(
             <button key="help" type="button" className={`${compactBtn} mp-btn-selected`} onClick={() => setOverlay({ type: 'help', item })}><HandHeart className="w-3.5 h-3.5" />{t('aggregator.offerHelp')}</button>,
           );
         }
       }
     }
     if (showCompletedInline && !activeStatus(item)) {
-      actions.push(<span key="completed" className="text-xs text-text-muted">{t('aggregator.completed')}</span>);
+      buttons.push(<span key="completed" className="text-xs text-text-muted">{t('aggregator.completed')}</span>);
     }
-    if (!actions.length) return null;
-    return <div className={channel === 'vegetable_price' ? 'flex flex-wrap justify-center items-center' : 'flex flex-wrap items-center gap-1.5 min-w-0'}>{actions}</div>;
+    if (!buttons.length) return null;
+    return <div className={channel === 'vegetable_price' ? 'flex flex-wrap justify-center items-center' : 'flex flex-wrap items-center gap-1.5 min-w-0'}>{buttons}</div>;
   };
   const localName = (name: string) => marketItemName(name, i18n.language);
-  const openMatchInChannel = (item: AggregatorItem) => {
-    const targetChannel = getWantedMatchChannel(item) ?? 'shop';
-    const rawName = String(item.item_name ?? item.flower ?? item.title ?? '').trim();
-    const displayQuery = rawName ? localName(rawName) : '';
-    switchChannel(targetChannel);
-    if (targetChannel === 'shop') {
-      setHabitat(false);
-      clearShopFiltersOnly();
-      setShopFilterOpen(false);
-    }
-    setOverlay(null);
-    if (displayQuery) applySearchImmediate(displayQuery, targetChannel === 'shop' ? rawName : undefined);
-  };
   const itemName = (item: AggregatorItem) => {
     const raw = item.item_name ?? item.flower ?? item.title;
     return raw == null ? t('aggregator.unnamed') : localName(String(raw));
@@ -706,14 +421,14 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
       {hasShopAttrs && shopMeta && (
         <div data-shop-item-attrs="true" className="flex flex-wrap items-center gap-1 min-w-0">
           {shopMeta.colors.map(color => {
-            const active = shopFilters.colors.includes(color);
+            const active = shop.filters.colors.includes(color);
             const swatch = SHOP_COLOR_SWATCHES[color];
             return (
               <button
                 key={`c:${color}`}
                 type="button"
                 aria-pressed={active}
-                onClick={() => toggleShopFilter('colors', color)}
+                onClick={() => shop.toggleTag('colors', color)}
                 className={`inline-flex items-center gap-1 h-5 px-1.5 rounded-xs border text-caption transition-colors cursor-pointer ${active ? 'border-accent bg-[var(--mp-accent-soft)] text-accent font-medium' : 'border-border/80 bg-bg-canvas text-text-muted hover:text-text-primary hover:border-border-strong'}`}
               >
                 {swatch && <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${color === '白色' || color === '银色' ? 'ring-1 ring-border-strong' : 'ring-1 ring-black/15 dark:ring-white/20'}`} style={{ background: swatch }} />}
@@ -722,13 +437,13 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
             );
           })}
           {shopMeta.materials.map(material => {
-            const active = shopFilters.materials.includes(material);
+            const active = shop.filters.materials.includes(material);
             return (
               <button
                 key={`m:${material}`}
                 type="button"
                 aria-pressed={active}
-                onClick={() => toggleShopFilter('materials', material)}
+                onClick={() => shop.toggleTag('materials', material)}
                 className={`inline-flex items-center h-5 px-1.5 rounded-xs border text-caption transition-colors cursor-pointer ${active ? 'border-accent bg-[var(--mp-accent-soft)] text-accent font-medium' : 'border-border/80 bg-bg-canvas text-text-muted hover:text-text-primary hover:border-border-strong'}`}
               >
                 {catalogTagLabel(material, i18n.language)}
@@ -736,13 +451,13 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
             );
           })}
           {shopMeta.styles.map(style => {
-            const active = shopFilters.styles.includes(style);
+            const active = shop.filters.styles.includes(style);
             return (
               <button
                 key={`s:${style}`}
                 type="button"
                 aria-pressed={active}
-                onClick={() => toggleShopFilter('styles', style)}
+                onClick={() => shop.toggleTag('styles', style)}
                 className={`inline-flex items-center h-5 px-1.5 rounded-xs border text-caption transition-colors cursor-pointer ${active ? 'border-accent bg-[var(--mp-accent-soft)] text-accent font-medium' : 'border-border/80 bg-bg-canvas text-text-muted hover:text-text-primary hover:border-border-strong'}`}
               >
                 {catalogTagLabel(style, i18n.language)}
@@ -799,16 +514,14 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
   const tableActions = view === 'list' && !isCompactList && !trade && channel !== 'vegetable_price'
     ? listings.map(({ records }) => itemActions(records[0])) : [];
   const showActionColumn = tableActions.some(Boolean);
-  const clearAllFilters = () => { applySearchImmediate(''); setServerSearchFallback(false); setFlower(''); setHabitat(false); setShopFilters(EMPTY_SHOP_FILTERS); setUncollectedOnly(false); };
-  const hasActiveFilters = Boolean(search.trim() || debounced.trim() || flower || habitat || hasShopFilters);
 
   const isCropChannel = channel === 'vegetable_price';
   const copyPricesButton = isCropChannel && (
     <Button variant="quiet" iconOnly icon={<Copy size={16} />}
       ariaLabel={t('aggregator.copyPagePrices')} tooltip={t('aggregator.copyPagePrices')}
-      disabled={!listings.length || feed.loading || feed.resetPending || search.trim() !== debounced}
+      disabled={!listings.length || feed.loading || feed.resetPending || search.value.trim() !== search.debounced}
       onClick={async () => {
-        if (!response || !responseBelongsToWindow(response, Date.now(), aggregatorSource)) return toast.info(t('aggregator.resetNotice'));
+        if (!feedGroup.response || !responseBelongsToWindow(feedGroup.response, Date.now(), aggregatorSource)) return toast.info(t('aggregator.resetNotice'));
         const rows = formatPagePrices(listings, localName);
         if (rows.length && await copyTextToClipboard(rows.join('\n'))) {
           toast.success(t('aggregator.pricesCopied', { count: rows.length }));
@@ -820,18 +533,18 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
   const sortControl = isCropChannel ? (
     <SortControl
       ariaLabel={t('aggregator.sort')}
-      value={ascending ? activePrice.reverse : activePrice?.value ?? ''}
-      options={priceFields}
-      onChange={next => { setPriceSort(next); }}
+      value={filters.ascending ? filters.activePrice.reverse : filters.activePrice?.value ?? ''}
+      options={filters.priceFields}
+      onChange={next => { filters.setPriceSort(next); }}
     />
   ) : (
-    <SortControl ariaLabel={t(useShopCatalog ? 'aggregator.catalogSort' : 'aggregator.pageSort')} value={localOrder}
-      options={fields} onChange={next => { setLocalOrder(next); }} />
+    <SortControl ariaLabel={t(useShopCatalog ? 'aggregator.catalogSort' : 'aggregator.pageSort')} value={filters.localOrder}
+      options={filters.fields} onChange={next => { filters.setLocalOrder(next); }} />
   );
   const habitatFilter = market.groupedProducts && channel === 'shop' && (
-    <button type="button" className="mp-dex-chip shrink-0" aria-pressed={habitat}
+    <button type="button" className="mp-dex-chip shrink-0" aria-pressed={filters.habitat}
       data-mp-tooltip={t('aggregator.habitatHint')}
-      onClick={() => { setHabitat(value => !value); }}>
+      onClick={() => { filters.setHabitat(value => !value); }}>
       <House size={14} />{t('aggregator.habitatOnly')}
     </button>
   );
@@ -841,8 +554,8 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
       onClick={() => void openExternalUrl(currentSiteUrl).catch(() => toast.error(t('aggregator.operationFailed')))} />
     {['', ...FEATURED_FLOWER_TYPES].map(value => (
       <button key={value} type="button" className="mp-dex-chip shrink-0"
-        aria-pressed={flower === value}
-        onClick={() => { setFlower(value); }}>
+        aria-pressed={filters.flower === value}
+        onClick={() => { filters.setFlower(value); }}>
         {value ? localName(value) : t('aggregator.all')}
       </button>
     ))}
@@ -850,15 +563,15 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
   const clearFiltersButton = (
     <Button variant="quiet" iconOnly icon={<FunnelX size={16} />}
       ariaLabel={t('aggregator.clearFilters')} tooltip={t('aggregator.clearFilters')}
-      data-testid="shop-filter-clear-all" disabled={!hasActiveFilters} onClick={clearAllFilters} />
+      data-testid="shop-filter-clear-all" disabled={!filters.hasActive} onClick={filters.clearAll} />
   );
   const searchInput = (
     <SearchInput
       aria-label={t('aggregator.search')}
       placeholder={t('aggregator.searchHint')}
-      value={search}
-      onChange={updateSearch}
-      clear={{ label: t('aggregator.clearFilters'), onClick: () => applySearchImmediate('') }}
+      value={search.value}
+      onChange={search.update}
+      clear={{ label: t('aggregator.clearFilters'), onClick: () => search.applyImmediate('') }}
     />
   );
 
@@ -868,10 +581,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
       size="sm"
       ariaLabel={`${t('aggregator.cardView')} / ${t('aggregator.listView')}`}
       value={view}
-      onChange={(mode) => {
-        setView(mode);
-        saveViewMode(mode);
-      }}
+      onChange={changeViewMode}
       options={[
         {
           value: 'card',
@@ -914,31 +624,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
     },
   ];
 
-  const scrollKey = useShopCatalog
-    ? JSON.stringify([activePanel, shopScopeKey, filterCollection, selectedOrder, view])
-    : JSON.stringify([activePanel, channel, aggregatorSource, priceSort, flower, debounced, localOrder, view]);
-  const reportedFailure = useRef<typeof feed.failure>(null);
-  useEffect(() => {
-    const failure = feed.failure;
-    if (!failure || reportedFailure.current === failure) return;
-    reportedFailure.current = failure;
-    if (activePanel !== 'channel') return;
-    const description = feedFailureDetail(failure.reason, key => t(key));
-    toast.error(t('aggregator.loadFailed'), {
-      id: 'market-sync', duration: 5000,
-      description: failure.cached ? description + '  ' + t('aggregator.errors.cached') : description,
-    });
-  }, [activePanel, feed.failure, t]);
-  const loadMore = feed.hasNextPage && !feed.loading && !feed.error && feed.visible ? appendPage : undefined;
-  // Keep the header mounted across tabs. The cart owns its scroll panes.
-  // With no local matches there is no virtual row to trigger the next page.
-  const searchingTrades = activePanel === 'channel' && trade && localPinyinSearch
-    && search.trim() === debounced && !items.length && feed.hasNextPage && !feed.failure;
-  useEffect(() => {
-    if (searchingTrades) loadMore?.();
-  }, [searchingTrades, loadMore]);
-
-  return <PageFrame as="section" scrollKey={scrollKey} className={clsx('aggregator-surface w-full', activePanel === 'shoppingList' && 'mp-page-split')} aria-label={t('aggregator.tabTitle')} data-testid="aggregator-page">
+  return <PageFrame as="section" scrollKey={feedGroup.scrollKey} className={clsx('aggregator-surface w-full', activePanel === 'shoppingList' && 'mp-page-split')} aria-label={t('aggregator.tabTitle')} data-testid="aggregator-page">
     <PageHeader
       title={t('aggregator.tabTitle')}
       navigation={
@@ -1005,7 +691,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
       {isMobile ? (
         <div className="shrink-0 flex flex-col gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <form role="search" onSubmit={searchSubmit} className="relative flex-1 min-w-0">{searchInput}</form>
+            <form role="search" onSubmit={search.submit} className="relative flex-1 min-w-0">{searchInput}</form>
             {viewModeControl}
             <Button
               variant="quiet"
@@ -1013,8 +699,8 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
               iconOnly
               icon={<RefreshCw className={clsx('size-4', feed.loading && 'animate-spin')} />}
               ariaLabel={t('aggregator.refresh')}
-              tooltip={cooldown ? `${cooldown}s` : t('aggregator.refresh')}
-              disabled={activePanel !== 'channel' || feed.loading || cooldown > 0 || feed.resetPending}
+              tooltip={feedGroup.cooldown ? `${feedGroup.cooldown}s` : t('aggregator.refresh')}
+              disabled={activePanel !== 'channel' || feed.loading || feedGroup.cooldown > 0 || feed.resetPending}
               onClick={() => void feed.load(true, Boolean(feed.error && feed.failure?.append))}
             />
           </div>
@@ -1024,14 +710,14 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
               {habitatFilter}
               {copyPricesButton}
               {flowerFilters}
-              {hasActiveFilters && clearFiltersButton}
+              {filters.hasActive && clearFiltersButton}
             </div>
           </div>
         </div>
       ) : (
       <div className="flex flex-wrap lg:flex-nowrap items-start lg:items-center justify-between gap-2 min-w-0">
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0 flex-1">
-          <form role="search" onSubmit={searchSubmit} className="relative flex-1 min-w-[160px] max-w-[268px] lg:flex-none lg:w-[210px] xl:w-[248px] shrink-0">{searchInput}</form>
+          <form role="search" onSubmit={search.submit} className="relative flex-1 min-w-[160px] max-w-[268px] lg:flex-none lg:w-[210px] xl:w-[248px] shrink-0">{searchInput}</form>
           {habitatFilter}
           {channel === 'featured_flower' && <div data-tab-wheel-scroll="true" className="flex items-center gap-1.5 min-w-0 overflow-x-auto overflow-y-hidden overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{flowerFilters}</div>}
           {sortControl}
@@ -1039,7 +725,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
           {clearFiltersButton}
         </div>
         <div className="flex items-center gap-2 shrink-0 ml-auto">
-          {nextReset && <ResetCountdown key={nextReset} resetAt={nextReset}
+          {feedGroup.nextReset && <ResetCountdown key={feedGroup.nextReset} resetAt={feedGroup.nextReset}
             hint={t(channel === 'shop' ? 'aggregator.shopReset' : 'aggregator.vegetableReset')} />}
           {viewModeControl}
           <Button
@@ -1048,8 +734,8 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
             iconOnly
             icon={<RefreshCw className={clsx('size-4', feed.loading && 'animate-spin')} />}
             ariaLabel={t('aggregator.refresh')}
-            tooltip={cooldown ? `${cooldown}s` : t('aggregator.refresh')}
-            disabled={activePanel !== 'channel' || feed.loading || cooldown > 0 || feed.resetPending}
+            tooltip={feedGroup.cooldown ? `${feedGroup.cooldown}s` : t('aggregator.refresh')}
+            disabled={activePanel !== 'channel' || feed.loading || feedGroup.cooldown > 0 || feed.resetPending}
             onClick={() => void feed.load(true, Boolean(feed.error && feed.failure?.append))}
           />
         </div>
@@ -1058,36 +744,36 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
 
       {useShopCatalog && (
         <AggregatorShopFilterBar
-          filters={shopFilters}
-          facets={shopFacets}
-          expanded={shopFilterOpen}
+          filters={shop.filters}
+          facets={shop.facets}
+          expanded={shop.open}
           isMobile={isMobile}
-          loading={aggregateAllPages && (feed.loading || (!feed.aggregated && !feed.error) || (filterCollection && !shopCollection))}
-          uncollectedOnly={filterCollection}
-          unmarkedCatalogs={shopCollection?.unmarked}
-          onToggleUncollected={canFilterCollection ? () => setUncollectedOnly(value => !value) : undefined}
-          aggregated={Boolean(response && feed.aggregated)}
-          scannedCount={shopScannedCount}
-          upstreamTotal={shopUpstreamTotal}
+          loading={feedGroup.aggregateAllPages && (feed.loading || (!feed.aggregated && !feed.error) || (shop.filterCollection && !shop.collection))}
+          uncollectedOnly={shop.filterCollection}
+          unmarkedCatalogs={shop.collection?.unmarked}
+          onToggleUncollected={shop.canFilterCollection ? () => shop.setUncollectedOnly(value => !value) : undefined}
+          aggregated={Boolean(feedGroup.response && feed.aggregated)}
+          scannedCount={shop.scannedCount}
+          upstreamTotal={shop.upstreamTotal}
           matchedCount={total}
-          onToggleExpanded={() => setShopFilterOpen(open => !open)}
-          onToggleTag={toggleShopFilter}
-          onClearGroup={clearShopGroup}
-          onRemoveChip={removeShopChip}
+          onToggleExpanded={() => shop.setOpen(open => !open)}
+          onToggleTag={shop.toggleTag}
+          onClearGroup={shop.clearGroup}
+          onRemoveChip={shop.removeChip}
           extraChips={[
-            ...(habitat ? [{ key: 'habitat', label: t('aggregator.habitatOnly'), remove: () => { setHabitat(false); } }] : []),
-            ...(debounced.trim() ? [{ key: 'search', label: debounced.trim(), remove: () => applySearchImmediate('') }] : []),
+            ...(filters.habitat ? [{ key: 'habitat', label: t('aggregator.habitatOnly'), remove: () => { filters.setHabitat(false); } }] : []),
+            ...(search.debounced.trim() ? [{ key: 'search', label: search.debounced.trim(), remove: () => search.applyImmediate('') }] : []),
           ]}
         />
       )}
       </div>
 
-      {localPinyinSearch && <div role="note" className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-border bg-bg-elevated text-xs text-text-secondary">
-        <span>{habitatLocalPinyin ? t('aggregator.pinyinSearchHabitatHint') : t('aggregator.pinyinSearchPageHint')}</span>
-        {!habitatLocalPinyin && <button type="button" className="mp-btn mp-btn-sm mp-btn-ghost shrink-0" onClick={() => { setServerSearchFallback(true); }}>{t('aggregator.searchTextFallback')}</button>}
+      {search.localPinyin && <div role="note" className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-border bg-bg-elevated text-xs text-text-secondary">
+        <span>{search.habitatLocalPinyin ? t('aggregator.pinyinSearchHabitatHint') : t('aggregator.pinyinSearchPageHint')}</span>
+        {!search.habitatLocalPinyin && <button type="button" className="mp-btn mp-btn-sm mp-btn-ghost shrink-0" onClick={() => { search.setServerFallback(true); }}>{t('aggregator.searchTextFallback')}</button>}
       </div>}
 
-      {searchingTrades || (feed.loading || (aggregateAllPages && !feed.aggregated && !feed.error && !feed.reset)) && !displayResponse ? (
+      {feedGroup.searchingTrades || (feed.loading || (feedGroup.aggregateAllPages && !feed.aggregated && !feed.error && !feed.reset)) && !feedGroup.displayResponse ? (
         <MarketSkeleton view={view} channel={channel} writable={market.canPost} count={24} />
       )
         : !items.length ? (
@@ -1096,7 +782,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
           </p>
         )
           : isCropChannel ? (
-            <CropPriceListings season={season} listings={listings} view={view} note={meaningfulNote}
+            <CropPriceListings season={filters.season} listings={listings} view={view} note={meaningfulNote}
               seller={({ item, records }) => identity(item, formatItemTimestamp(item.published_at ?? item.created_at, feed.now),
                 records.some(activeStatus))}
               writable={market.canPost} actions={record => itemActions(record, false)}
@@ -1104,8 +790,8 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
           )
           : isProductCatalog ? <>
             <GlennShop items={items}
-              loadMore={loadMore}
-              key={`${shopScopeKey}:${displayResponse?.fetchedAt}`} renderSeller={(seller, update) => <>
+              loadMore={feedGroup.loadMore}
+              key={`${shop.scopeKey}:${feedGroup.displayResponse?.fetchedAt}`} renderSeller={(seller, update) => <>
                 <div className="min-w-0">
                   {identity(seller)}
                   {seller.notes && <p className="text-xs text-text-secondary break-words">{seller.notes}</p>}
@@ -1116,14 +802,14 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
               renderCode={codeControl} />
           </>
           : trade ? <VirtualMarketRows key={channel} items={listings} card={view === 'card'} gridClass={marketCardGrid}
-            cardHeight={channel === 'featured_flower' ? 66 : 128} loadMore={loadMore}
+            cardHeight={channel === 'featured_flower' ? 66 : 128} loadMore={feedGroup.loadMore}
             render={({ key, item, records }) => {
               const flower = channel === 'featured_flower';
               const card = view === 'card';
               const name = itemName(item);
               const price = getItemDisplayPrice(item);
               const note = meaningfulNote(item, null);
-              const actions = itemActions(records[0], false);
+              const rowActions = itemActions(records[0], false);
               const timestamp = formatItemTimestamp(item.published_at ?? item.created_at, feed.now);
               return <article key={key} data-aggregator-card={card ? channel : undefined}
                 data-aggregator-list-row={!card ? channel : undefined} className={flower
@@ -1136,7 +822,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
                       <h3 className="font-semibold break-words min-w-0 line-clamp-2" data-mp-tooltip={name}>{name}</h3>
                       {(!flower || Number(item.item_count) > 1) && <span className="font-medium text-accent tabular-nums"><span className="sr-only">{t('aggregator.quantity')}</span>×{item.item_count ?? 1}</span>}
                       {price !== null && <span className="text-caption tabular-nums text-text-secondary"><strong className="text-accent">{price}</strong> {t('aggregator.currency')}</span>}
-                      {records.some(record => owners[String(record.id)]) && <span className="mp-pill mp-pill-accent">{t('aggregator.mine')}</span>}
+                      {records.some(record => feedGroup.owners[String(record.id)]) && <span className="mp-pill mp-pill-accent">{t('aggregator.mine')}</span>}
                       {!activeStatus(item) && <span className="mp-pill mp-pill-neutral">{t('aggregator.completed')}</span>}
                     </div>
                     {flower && card && <time className="block text-caption text-text-muted tabular-nums">{timestamp}</time>}
@@ -1144,13 +830,13 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
                   </div>
                 </div>
                 <div className={flower ? (card ? 'max-w-full ms-auto' : 'min-w-0 flex-[1_1_210px]') : card ? 'mt-auto min-w-0' : 'min-w-0'}>
-                  {identity(item, flower && card ? undefined : timestamp, records.some(activeStatus), card ? actions : undefined)}
+                  {identity(item, flower && card ? undefined : timestamp, records.some(activeStatus), card ? rowActions : undefined)}
                 </div>
-                {!card && actions && <div className="min-w-0 justify-self-end [&>div]:justify-end">{actions}</div>}
+                {!card && rowActions && <div className="min-w-0 justify-self-end [&>div]:justify-end">{rowActions}</div>}
               </article>;
             }} />
           : view === 'card' ? <div className={marketCardGrid}>{listings.map(({ key, item, records }) => {
-            const isMine = records.some(record => owners[String(record.id)]);
+            const isMine = records.some(record => feedGroup.owners[String(record.id)]);
             const isSingleClosed = !activeStatus(item);
             const timestamp = formatItemTimestamp(item.published_at ?? item.created_at, feed.now);
             const actionsNode = itemActions(records[0], false);
@@ -1173,7 +859,7 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
             </article>;
           })}</div>
             : isCompactList ? <div data-aggregator-mobile-list="true" data-aggregator-compact-list="true" className="mp-card mp-card-panel w-full min-w-0 shrink-0 divide-y divide-border overflow-hidden">{listings.map(({ key, item, records }) => {
-              const isMine = records.some(record => owners[String(record.id)]);
+              const isMine = records.some(record => feedGroup.owners[String(record.id)]);
               const isSingleClosed = !activeStatus(item);
               const timestamp = formatItemTimestamp(item.published_at ?? item.created_at, feed.now);
               const actionsNode = itemActions(records[0], false);
@@ -1261,13 +947,13 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
     {overlay?.type === 'confirm' && (
       <AggregatorDialog
         title={markingSoldOut ? t('aggregator.soldOut') : t('aggregator.confirmTitle')}
-        busy={busyKeys.length > 0}
+        busy={actions.busyKeys.length > 0}
         onClose={() => setOverlay(null)}
         footer={<>
-          <button className={buttonClass} disabled={busyKeys.length > 0} onClick={() => setOverlay(null)}>{t('common.cancel')}</button>
-          <button className={primaryClass} disabled={busyKeys.length > 0} onClick={async () => {
+          <button className={buttonClass} disabled={actions.busyKeys.length > 0} onClick={() => setOverlay(null)}>{t('common.cancel')}</button>
+          <button className={primaryClass} disabled={actions.busyKeys.length > 0} onClick={async () => {
             const id = String(overlay.item.id);
-            if (await run(`confirm:${id}`, overlay.action)) {
+            if (await actions.run(`confirm:${id}`, overlay.action)) {
               if (!markingSoldOut) setAggregatorOwnerToken(CHANNEL_OWNER_ENDPOINT[channel], id, null);
               setOverlay(null);
             }
@@ -1280,8 +966,8 @@ const MarketContent = memo(function MarketContent({ initialSearch, initialPanel,
         {markingSoldOut && <p className="text-sm text-text-secondary">{t('aggregator.soldOutRule')}</p>}
       </AggregatorDialog>
     )}
-    {overlay?.type === 'help' && <HelpDialog item={overlay.item} onClose={() => setOverlay(null)} onSuccess={id => { setOfferIds(setMyWantedOfferId(id, true)); setOverlay(null); void feed.load(true); }} />}
-    {overlay?.type === 'offers' && <OffersDialog item={overlay.item} ownerToken={owners[String(overlay.item.id)]} starVisit={starVisit} starVisitAvailability={starVisitAvailability} onClose={() => setOverlay(null)} onClaimed={() => { setOverlay(null); void feed.load(true); }} />}
+    {overlay?.type === 'help' && <HelpDialog item={overlay.item} onClose={() => setOverlay(null)} onSuccess={id => { actions.setOfferIds(setMyWantedOfferId(id, true)); setOverlay(null); void feed.load(true); }} />}
+    {overlay?.type === 'offers' && <OffersDialog item={overlay.item} ownerToken={feedGroup.owners[String(overlay.item.id)]} starVisit={starVisit} starVisitAvailability={starVisitAvailability} onClose={() => setOverlay(null)} onClaimed={() => { setOverlay(null); void feed.load(true); }} />}
     {overlay?.type === 'matches' && <WantedMatchesDialog items={overlay.items} onClose={() => setOverlay(null)} itemName={itemName} renderCode={codeControl} renderUid={copyUid} onOpenInChannel={openMatchInChannel} />}
   </PageFrame>;
 });

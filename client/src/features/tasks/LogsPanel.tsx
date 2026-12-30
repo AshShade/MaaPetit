@@ -1,4 +1,5 @@
 import { RunHistory } from './RunHistory';
+import { IntegrityBanner, useIntegrityBannerVisible } from '@/components/shell/IntegrityNotice';
 import {
   memo,
   useRef,
@@ -136,6 +137,7 @@ export interface LogsPanelProps {
   onToggleDrawer?: () => void;
   drawerHeight?: number;
   resizeHandle?: React.ReactNode;
+  canShowIntegrityBanner?: boolean;
 }
 
 export function LogsPanel({
@@ -145,9 +147,11 @@ export function LogsPanel({
   onToggleDrawer,
   drawerHeight,
   resizeHandle,
+  canShowIntegrityBanner = false,
 }: LogsPanelProps = {}) {
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
+  const showIntegrityBanner = useIntegrityBannerVisible(Boolean(drawerMode && canShowIntegrityBanner));
   const logsContainerRef = useRef<HTMLDivElement>(null);
   const logsEndRef = useRef<HTMLDivElement>(null);
   const isFollowingTailRef = useRef(true);
@@ -357,11 +361,18 @@ export function LogsPanel({
   return (
     <div
       id="logs-panel"
+      data-open={drawerMode ? drawerOpen : undefined}
+      style={
+        drawerMode && drawerHeight
+          ? ({ '--mp-logs-height': `${drawerHeight}px` } as React.CSSProperties)
+          : undefined
+      }
       className={clsx(
         'flex flex-col overflow-hidden',
         drawerMode
           ? 'mp-island-logs relative shrink-0 max-md:border-t max-md:border-border bg-[var(--mp-log-bg)]'
           : 'bg-bg-secondary rounded-lg ring-1 ring-inset ring-border',
+        drawerMode && !isMobile && 'mp-logs-drawer',
         !drawerMode &&
           (instanceId ? 'h-full min-h-0' : isMobile ? 'h-[calc(100dvh-3rem)]' : 'flex-1 min-h-50'),
       )}
@@ -370,17 +381,25 @@ export function LogsPanel({
       {/* 标题栏（抽屉模式：折叠开关与导出/清空按钮同级，避免按键误折叠；旧模式保持原交互） */}
       {drawerMode ? (
         <div
+          data-mp-no-press
+          onClick={onToggleDrawer}
           className={clsx(
-            'h-10 flex items-center justify-between gap-3 shrink-0 select-none bg-bg-elevated',
+            'h-10 flex items-center justify-between gap-3 shrink-0 select-none bg-bg-elevated cursor-pointer',
             drawerOpen && 'border-b border-border',
             isMobile ? 'px-3' : 'mp-flow-logs-head pl-[var(--mp-page-gutter)] pr-4',
           )}
         >
           <button
             type="button"
-            onClick={onToggleDrawer}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleDrawer?.();
+            }}
             aria-expanded={drawerOpen}
-            className="flex-1 min-w-0 h-full flex items-center gap-2 text-left hover:text-text-primary transition-colors"
+            className={clsx(
+              'h-full flex items-center gap-2 text-left hover:text-text-primary transition-colors',
+              showIntegrityBanner ? 'shrink-0' : 'flex-1 min-w-0',
+            )}
           >
             {isMobile && (
               <ChevronUp
@@ -399,13 +418,17 @@ export function LogsPanel({
                 {visibleLogs.length}
               </span>
             )}
-            {!drawerOpen && latestLog && (
+            {!drawerOpen && !showIntegrityBanner && latestLog && (
               <span className="text-xs font-mono text-text-muted truncate">
                 [{formatLogTime(latestLog.timestamp, uiLanguage(i18n.language))}] {latestLog.message}
               </span>
             )}
           </button>
-          <div className="flex items-center gap-1.5 shrink-0">
+          {canShowIntegrityBanner && <IntegrityBanner />}
+          <div
+            className="flex items-center gap-1.5 shrink-0 cursor-default"
+            onClick={(e) => e.stopPropagation()}
+          >
             <RunHistory instance={activeInstanceId} />
             {(!isMobile || isTauri()) && (
               <button
@@ -571,14 +594,14 @@ export function LogsPanel({
       ) : (
         <div
           ref={logsContainerRef}
-          style={drawerMode && drawerOpen && drawerHeight ? { height: `${drawerHeight}px` } : undefined}
+          inert={drawerMode && !drawerOpen}
+          style={drawerMode && drawerHeight ? { height: `${drawerHeight}px` } : undefined}
           className={clsx(
             'min-h-0 overflow-y-auto pr-4 py-3 font-mono text-body leading-5',
             drawerMode ? 'mp-flow-logs-body pl-[var(--mp-page-gutter)]' : 'pl-4',
             drawerMode
               ? clsx(!drawerHeight && 'h-[var(--mp-log-height)]', 'bg-bg-elevated')
               : 'flex-1 bg-bg-tertiary dark:bg-bg-secondary',
-            drawerMode && !drawerOpen && 'hidden',
           )}
           onScroll={handleLogsScroll}
           onContextMenu={handleContextMenu}

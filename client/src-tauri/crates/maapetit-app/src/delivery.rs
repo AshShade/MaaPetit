@@ -117,6 +117,7 @@ impl Summary {
                     FishingScene::Coast => ReportOutcome::Coastal,
                     FishingScene::Pond => ReportOutcome::InlandLake,
                     FishingScene::Bazaar => ReportOutcome::BazaarBridge,
+                    FishingScene::SixPond => ReportOutcome::SixPond,
                 },
                 run.trigger,
                 start,
@@ -1446,6 +1447,7 @@ mod tests {
                 "BazaarFishing",
                 FishingScene::Bazaar,
             ),
+            ("six_fishing", "SixFishing", FishingScene::SixPond),
         ] {
             let toggle = format!("{prefix}_IntervalNotify");
             let input = format!("{prefix}_IntervalMinutes");

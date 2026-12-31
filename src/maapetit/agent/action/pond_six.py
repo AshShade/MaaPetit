@@ -1415,6 +1415,7 @@ class PoolTracker(lake.CoastalAdaptiveTracker):
 
 
 class SixFishing(PairFishing):
+    stats_mode = "six_ponds"
     patrol_name = "six_ponds"
     label = "双排六池钓鱼"
     live_counts = True

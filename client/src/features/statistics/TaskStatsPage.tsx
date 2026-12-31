@@ -66,7 +66,6 @@ import {
   formatDuration,
   MODE_META,
   RadiantBadge,
-  type FishingMode,
 } from '@/components/FishingReportPanel';
 import {
   countFishMapByRarity,
@@ -74,6 +73,7 @@ import {
   raritySortRank,
   type FishRarity,
 } from '@/utils/fishRarity';
+import { FISHING_MODES } from '@/utils/fishingStats';
 import {
   buildFishingStatsExportFilename,
   formatFishingAccountOption,
@@ -107,7 +107,6 @@ import {
   type StatsReportKind,
 } from '@/utils/harvestStats';
 
-const MODE_ORDER: readonly FishingMode[] = ['coastal', 'bazaar_bridge', 'inland_lake', 'spot', 'assist'];
 type SpeciesRarityFilter = 'all' | 'rare' | 'gold' | 'purple' | 'radiant';
 
 interface SpeciesFilters {
@@ -366,7 +365,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
 
   const modeRows = useMemo(() => {
     const map = totals?.by_mode ?? {};
-    return MODE_ORDER.filter((mode) => mode !== 'spot' || map.spot?.sessions || modeRarityTotals.spot).map((mode) => {
+    return FISHING_MODES.filter((mode) => mode !== 'spot' || map.spot?.sessions || modeRarityTotals.spot).map((mode) => {
       const rec = map[mode] ?? {
         sessions: 0,
         completed: 0,

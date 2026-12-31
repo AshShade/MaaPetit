@@ -143,6 +143,14 @@ impl Runner {
                     return None;
                 }
             }
+            ProgressKind::Fishing(FishingScene::SixPond) => {
+                // Gate the timer as well as dispatch. A rejected change to route_only
+                // must not accrue time or produce the no-statistics fallback.
+                let current = group.progress_guard(key, Some(native_id?), FishingScene::SixPond.entry());
+                if !current() {
+                    return None;
+                }
+            }
             ProgressKind::Fishing(FishingScene::Bazaar) if native_id.is_none() => return None,
             _ => {}
         }
@@ -1001,11 +1009,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn fishing_restarts_after_edits_even_if_the_period_was_restored_between_polls() {
-        for mode in [
-            FishingScene::Coast,
-            FishingScene::Pond,
-            FishingScene::Bazaar,
-        ] {
+        for mode in FishingScene::ALL {
             let mut timer = None;
             let mut tick = |revision, seconds| {
                 let interval = ProgressInterval {

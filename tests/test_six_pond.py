@@ -316,8 +316,10 @@ def test_recovery_requires_two_fresh_matching_frames_and_releases_forward(
 ):
     from contextlib import contextmanager
 
-    route = make_route(tmp_path)
-    recovery = six.SixRecovery(NS(route=route, visit_leg=None, count=NS(catches=3)))
+    session, recovery = recovery_fixture(tmp_path)
+    route = session.route
+    session.visit_leg = None
+    session.count.catches = 3
     frame = route.rt.capture()
     fresh = frame.copy()
     recovery.idle_frame = Mock(side_effect=[frame, frame, fresh])
@@ -686,8 +688,10 @@ def test_six_fishing_initializes_visual_sampler(tmp_path, monkeypatch):
     assert session.sampler.enabled is False
 
 
-def test_six_fishing_cast_forwards_sampler(tmp_path, monkeypatch):
+@pytest.mark.parametrize("audio", [False, True])
+def test_six_fishing_cast_forwards_sampler_and_knock_gate(tmp_path, monkeypatch, audio):
     session = make_six_fishing(tmp_path, monkeypatch)
+    session.knock_gate = Mock() if audio else None
     session.pond = "A1"
     monkeypatch.setattr(session, "cast_setup", lambda frame: (session.adapter, {}))
     fish_target = Mock(return_value=NS(status="caught", cancel_reason=""))
@@ -700,3 +704,4 @@ def test_six_fishing_cast_forwards_sampler(tmp_path, monkeypatch):
     assert result.status == "caught"
     fish_target.assert_called_once()
     assert fish_target.call_args.kwargs["sampler"] is session.sampler
+    assert fish_target.call_args.kwargs["knock_gate"] is session.knock_gate
